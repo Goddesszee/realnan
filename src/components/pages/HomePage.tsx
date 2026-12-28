@@ -13,7 +13,7 @@ import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-c
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
-import { DashboardPage } from './DashboardPage'
+import { DashboardPage, type DashboardData } from './DashboardPage'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
@@ -149,7 +149,7 @@ export function HomePage() {
   const ws = useWorkspace(proxAddress)
   const isBiz = ws.kind === 'business'
   const desktopScreen = useIsDesktop()
-  const dashboardHome = desktopScreen && !isBiz
+  const dashboardHome = desktopScreen
   const prox = useProximAccounts(proxAddress)
   // The business account's own wallet (USDC and EURC, approved with the person's PIN) and its deposit address. Read only while that workspace is open.
   const { bizArc, wallet: bizWallet, bw } = useBusinessMode()
@@ -377,11 +377,40 @@ export function HomePage() {
       .map(({ code }) => ({ id: code, label: code, flag: currencyFlag(code) })),
   ]
 
+  // What the desktop Home shows: the balance in the chosen currency (with its flag), what makes it up, and this workspace's own activity.
+  const asMoney = (usd: number) => totalLocalNumber ? `${currencySymbol(localCcy.code)}${localCcy.localNumber(usd)}` : `$${fmt2(usd)}`
+  const walletUsdc = isBiz ? (bizWallet ? bw.usdc : 0) : Number(portfolio.byToken.USDC.quantity) || 0
+  const walletEurcUsd = isBiz ? (bizWallet ? (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0) : (Number(portfolio.byToken.EURC.quantity) || 0) * eurUsd
+  const fiatRows = Object.entries(prox.fiatHeld).map(([code, amt]) => ({ code, usd: perUsd[code] ? amt / perUsd[code] : 0 })).filter(r => r.usd > 0)
+  const knownUsd = walletUsdc + walletEurcUsd + heldOnBankUsd + fiatRows.reduce((n, r) => n + r.usd, 0)
+  const otherUsd = Math.max(0, (Number.isFinite(totalUsdNum) ? totalUsdNum : 0) - knownUsd)
+  const dashboardData: DashboardData | undefined = dashboardHome ? {
+    loading: homeLoading,
+    headline: onBank ? bankText : (totalLocalNumber ?? displayTotal),
+    symbol: onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$',
+    code: onBank ? bank : shownCode,
+    flag: currencyFlag(onBank ? bank : shownCode),
+    label: onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Available balance' : 'Total balance',
+    subline: onBank ? null : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })}` : null,
+    totalUsd: Number.isFinite(totalUsdNum) ? totalUsdNum : 0,
+    totalText: asMoney(Number.isFinite(totalUsdNum) ? totalUsdNum : 0),
+    strip, stripSel: bank, onStrip: setBank,
+    holdings: [
+      { label: 'USDC', flag: currencyFlag('USD'), color: C.blue, text: asMoney(walletUsdc) },
+      { label: 'EURC', flag: currencyFlag('EUR'), color: '#0099CC', text: asMoney(walletEurcUsd) },
+      ...(heldOnBankUsd > 0 ? [{ label: 'USDC at bank', flag: currencyFlag('USD'), color: '#6366F1', text: asMoney(heldOnBankUsd) }] : []),
+      ...fiatRows.map(r => ({ label: r.code, flag: currencyFlag(r.code), color: r.code === 'NGN' ? '#00A651' : '#F59E0B', text: asMoney(r.usd) })),
+      ...(otherUsd >= 0.01 ? [{ label: 'Other', color: '#8A94A6', text: asMoney(otherUsd) }] : []),
+    ],
+    recent, fmtTx, equivTx,
+    ...(isBiz ? { business: { name: ws.label, onMoveMoney: () => setMoveOpen(true) }, onDeposit: () => setReceiveOpen(true) } : {}),
+  } : undefined
+
   return (
     <div className={dashboardHome ? undefined : 'nan-home'} style={{ fontFamily: F }}>
       {dashboardHome ? (
-        // Desktop, personal account: Home is the Dashboard layout. Add Money and Send open Home's own cards, which are below.
-        <DashboardPage onAddMoney={addMoney} onSend={() => setSendOpen(true)} />
+        // Desktop, personal and business: Home is the Dashboard layout, fed with the same unified balance, bank accounts and activity as the phone. Add Money and Send open Home's own cards, which are below.
+        <DashboardPage onAddMoney={addMoney} onSend={() => setSendOpen(true)} data={dashboardData} />
       ) : (
       <HomeCalm
         C={C}

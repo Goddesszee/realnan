@@ -28,7 +28,6 @@ import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
-import { HomeHistoryPanel } from '../home/HomeHistoryPanel'
 import { RewardsSheet } from '../pages/RewardsSheet'
 import { requestAddMoney } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
@@ -849,7 +848,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Full-bleed views (dashboard) get no max-width cap. */}
             {(() => {
               // The dashboard and the agent chat fill the page. Every other feature sits in one card, so each page looks the same.
-              const dashLike = activeView === 'dashboard' || (activeView === 'home' && !business)
+              const dashLike = activeView === 'dashboard' || activeView === 'home'
               const bare = dashLike || activeView === 'agent' || activeView === 'home'
               return (
                 <div style={{
@@ -863,18 +862,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   flexDirection: activeView === 'agent' ? 'column' : undefined,
                 }}>
                   <ShellBackBar view={activeView} C={C} />
-                  {activeView === 'home' && business ? (
-                    // The phone's Home on desktop: the same blue header, balance, currency flags and shortcuts, in a rounded frame.
-                    <div className="nan-home-split">
-                      <style>{`
-                        .nan-home-split { display: grid; grid-template-columns: minmax(0, 560px) minmax(300px, 1fr); gap: 20px; align-items: start; }
-                        .nan-home-split > aside { position: sticky; top: 8px; }
-                        @media (max-width: 1160px) { .nan-home-split { grid-template-columns: minmax(0, 560px); justify-content: center; } .nan-home-split > aside { position: static; } }
-                      `}</style>
-                      <div style={{ padding: '6px 16px 20px', overflow: 'hidden', borderRadius: 24, boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', border: `1px solid ${C.bdr}` }}>{children}</div>
-                      <HomeHistoryPanel />
-                    </div>
-                  ) : bare ? children : (
+                  {bare ? children : (
                     <section key={activeView} style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '28px 32px', boxSizing: 'border-box', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)' }}>
                       {children}
                     </section>
