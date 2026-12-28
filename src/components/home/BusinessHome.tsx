@@ -7,6 +7,7 @@ import { TransactionRow } from './TransactionRow'
 import type { Insight, Period } from './InsightCards'
 import { RemindersSheet, invoicesNeedingReminder } from './RemindersSheet'
 import { tint } from './BusinessTools'
+import { BusinessVerifyBanner } from '../cards/BusinessVerifyGate'
 
 interface Props {
   C: NanTheme
@@ -116,6 +117,8 @@ export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd,
           <Stat C={C} label="Upcoming payments" value={formatUsd(upcoming)} hidden={hidden} onClick={() => go('recurring')} />
         </div>
       </section>
+
+      <BusinessVerifyBanner />
 
       {needReminder > 0 && (
         <button onClick={() => setRemindersOpen(true)} className="nan-home-hit" style={{ marginTop: 12, width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 18, border: `1px solid ${C.bdr2}`, background: C.blueDim, color: C.text, fontFamily: F, fontSize: 13.5, textAlign: 'left', cursor: 'pointer' }}>

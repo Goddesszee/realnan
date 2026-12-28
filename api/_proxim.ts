@@ -76,7 +76,13 @@ export interface ProximOptions {
   /** Caller-supplied key so a retry of the same operation replays instead of paying twice. Generated when omitted. */
   idempotencyKey?: string
   timeoutMs?: number
+  /** Internal: how many times this call was already tried again after a busy partner. */
+  busyRetries?: number
 }
+
+/** Opening a bank account can answer 503 while the partner bank is busy. Proxim rolls a failed account back, so trying again (with a fresh key) is safe. */
+const OPEN_ACCOUNT_RETRIES = 2
+const busyWaitMs = () => { const n = Number(process.env.PROXIM_BUSY_RETRY_MS); return Number.isFinite(n) && n >= 0 ? n : 1500 }
 
 export interface ProximResponse<T = unknown> {
   status: number
@@ -197,6 +203,12 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   try { parsed = text ? JSON.parse(text) : {} } catch { /* non-JSON body */ }
 
   if (!r.ok) {
+    // A busy partner bank (503) on opening an account usually clears within seconds: try again quietly, and only tell the owner if it stays down.
+    const tried = opts.busyRetries ?? 0
+    if (r.status === 503 && method === 'POST' && /^\/global\/accounts(\?|$)/.test(path) && tried < OPEN_ACCOUNT_RETRIES) {
+      await new Promise(res => setTimeout(res, busyWaitMs() * (tried + 1)))
+      return proximRequest<T>(path, { ...opts, idempotencyKey: undefined, busyRetries: tried + 1 })
+    }
     const err = toError(r.status, parsed, num(r.headers.get('retry-after')))
     // Tell the owner about faults that are ours or the partner's (a server error, our key refused, our account not approved), never about a person's wrong PIN or input.
     if (r.status >= 500 || (r.status === 401 && /api_key|unauthor/i.test(err.code)) || (r.status === 403 && /^developer_/i.test(err.code))) alertError(`proxim ${method} ${watchPath(path)}`, `${r.status} ${err.code}`, err.message)

@@ -45,6 +45,7 @@ function Body({ address }: { address: string }) {
   if (state === 'business-setup') {
     return (
       <>
+        <div style={{ fontFamily: F, fontSize: 13.5, lineHeight: 1.5, color: T2, margin: '0 2px 12px' }}>Your wallet is ready. Next, choose a PIN and verify your business. Bank accounts, cards and payouts open once it is approved.</div>
         <Setup address={address} kind="business" onDone={a => ready(a)} />
       </>
     )
