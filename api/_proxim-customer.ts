@@ -117,9 +117,9 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   }
   // Converting naira held in the naira account: the partner pays that account's money out only to a bank account in the holder's own name, and its own
   // conversion step can be refused for it. Nothing has moved, so say so plainly, and tell the owner, who has to take it up with the partner.
-  if (err.status === 400 && /holder'?s name|account holder|own name|your name/i.test(err.message)) {
+  if (err.status === 400 && HOLDER_NAME_RE.test(err.message)) {
     alertError('proxim-customer', 'naira_convert_refused', err.message.slice(0, 160))
-    return fail(res, 400, 'naira_convert_unavailable', "Converting your naira account to USDC isn't available right now. Your naira is safe and nothing was taken. Please try again later, or contact support.")
+    return fail(res, 400, 'naira_convert_unavailable', NAIRA_CONVERT_PAUSED_MESSAGE)
   }
   // The partner bank is busy (HTTP 503 on opening an account). Proxim rolls a failed account back by itself, so trying again is safe.
   if (err.status === 503 && err.code === 'partner_busy') {
@@ -212,17 +212,41 @@ async function readBalanceWithRetry<T>(path: string): Promise<T> {
     throw e
   }
 }
+/** Said when the partner will not convert the naira account right now. Nothing moved; the naira can still be sent to the person's own bank account. */
+const NAIRA_CONVERT_PAUSED_MESSAGE = "Converting your naira account to USDC isn't available right now. Your naira is safe and nothing was taken. You can still send it to your own bank account, or try again later."
+const NAIRA_PAUSE_SECONDS = 15 * 60
+const nairaPauseKey = (gid: string | number) => `proxim:nairapause:${proximEnvironment()}:${gid}`
+const nairaConvertPaused = async (gid: string | number): Promise<boolean> => { const kv = getRedis(); return kv ? !!(await kv.get(nairaPauseKey(gid)).catch(() => null)) : false }
+/**
+ * POST /wallets/:id/convert. When the partner refuses a naira account conversion ("not in the account holder's name": its payout step wants the
+ * holder's own bank account), that account is left alone for a short while, so the same refusal is not asked for again on every sweep or tap.
+ */
+async function postConvert<T>(gid: string | number, body: Record<string, unknown>, key: string): Promise<T> {
+  try { return await post<T>(`/wallets/${gid}/convert`, body, key) } catch (e) {
+    if (body.accountRail === 'naira_va' && e instanceof ProximError && e.status === 400 && HOLDER_NAME_RE.test(e.message)) {
+      const kv = getRedis(); if (kv) await kv.set(nairaPauseKey(gid), '1', { ex: NAIRA_PAUSE_SECONDS }).catch(() => undefined)
+    }
+    throw e
+  }
+}
+const HOLDER_NAME_RE = /holder'?s name|account holder|own name|your name/i
+
 /**
  * Naira can sit in the dedicated naira account or in a global naira pocket. Proxim converts the naira account only when told to (accountRail "naira_va",
  * minimum 500 naira); asking for NGN without it looks in the global pocket, which is empty, and Proxim answers with an error. This picks the one that holds the money.
  */
-async function nairaConvertRail(gid: string | number, major: number): Promise<{ accountRail?: 'naira_va' } | { error: string }> {
+async function nairaConvertRail(gid: string | number, major: number): Promise<{ accountRail?: 'naira_va' } | { error: string; code?: string }> {
   const r = await readBalanceWithRetry<{ nairaVaBalanceNgn?: number; fiatBalances?: unknown }>(`/wallets/${gid}/balance`)
   const va = Number(r.nairaVaBalanceNgn)
   const inAccount = Number.isFinite(va) && va > 0 ? va : 0
   const inPocket = readFiatBalances(r.fiatBalances).NGN ?? 0
   const fmt = (n: number) => `\u20A6${Math.floor(n).toLocaleString('en')}`
-  if (inAccount >= major) return major >= 500 ? { accountRail: 'naira_va' } : { error: 'The smallest naira conversion is \u20A6500.' }
+  if (inAccount >= major) {
+    if (major < 500) return { error: 'The smallest naira conversion is \u20A6500.' }
+    // The partner refused this account's conversion a moment ago: do not ask again until the pause ends (nothing is taken meanwhile).
+    if (await nairaConvertPaused(gid)) return { error: NAIRA_CONVERT_PAUSED_MESSAGE, code: 'naira_convert_unavailable' }
+    return { accountRail: 'naira_va' }
+  }
   if (inPocket >= major) return {}
   const most = Math.max(inAccount, inPocket)
   return { error: most > 0 ? `You can convert up to ${fmt(most)} of naira at a time. Enter a smaller amount.` : 'There is no naira to convert.' }
@@ -1322,8 +1346,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
         // Converting held money to USDC is free: receiving money in another currency and converting it costs nothing. NAN's 3% is taken when the money is sent out (payout-send).
         let rail: { accountRail?: 'naira_va' } = {}
-        if (currency === 'NGN' && rawAmt) { const pick = await nairaConvertRail(gid, Number(rawAmt)); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
-        const converted = await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
+        if (currency === 'NGN' && rawAmt) { const pick = await nairaConvertRail(gid, Number(rawAmt)); if ('error' in pick) return fail(res, 400, pick.code ?? 'bad_request', pick.error); rail = pick }
+        const converted = await postConvert(gid, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
         await gate.done()
         // A naira account conversion is still settling (about 30 to 60 seconds): say so, never present it as done.
         const info = readConvertReply(converted)
@@ -1354,8 +1378,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           // is what made it answer with a server error, so NAN's fee is not taken on this step.
           // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
           let rail: { accountRail?: 'naira_va' } = {}
-          if (cur === 'NGN') { const pick = await nairaConvertRail(gid, major); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
-          const conv = await post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
+          if (cur === 'NGN') { const pick = await nairaConvertRail(gid, major); if ('error' in pick) return fail(res, 400, pick.code ?? 'bad_request', pick.error); rail = pick }
+          const conv = await postConvert<Record<string, unknown>>(gid, { currency: cur, amountMajor: major, ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
           converted = true
           // From the naira account the conversion settles in about 30 to 60 seconds: the USDC is not there yet, so nothing is sent on now.
           // It is moved to the person's wallet by itself (settle) once it lands. Say that, and show what was taken and the fee.
@@ -1425,7 +1449,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
               // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
               let rail: { accountRail?: 'naira_va' } = {}
               if (code === 'NGN') { const pick = await nairaConvertRail(uid, major); if ('error' in pick) { left.push(code); continue }; rail = pick }
-              await post(`/wallets/${uid}/convert`, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
+              await postConvert(uid, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
               converted.push(code)
             } catch (e) {
               if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 })

@@ -31,6 +31,7 @@ let pinStatus = 200
 beforeEach(() => {
   store.clear(); calls = []; pinStatus = 200
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
+  process.env.PROXIM_BUSY_RETRY_MS = '0'
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
@@ -837,4 +838,42 @@ test('converting a naira account the partner refuses ("not in the account holder
   expect(r.body?.code).toBe('naira_convert_unavailable')
   expect(String(r.body?.error)).toContain('safe')
   expect(String(r.body?.error)).not.toMatch(/virtual account|holder|proxim/i)
+})
+
+test('opening an account: a partner that is busy once (503) is retried quietly with a fresh key and then succeeds', async () => {
+  const token = await activate()
+  const keys: string[] = []
+  let n = 0
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (String(url).endsWith('/global/accounts')) {
+      keys.push(String((init?.headers as Record<string, string>)?.['Idempotency-Key']))
+      n += 1
+      return n < 3 ? json({ success: false, error: 'One of our partner services is temporarily unavailable.' }, 503) : json({ success: true, accounts: [{ currency: 'USD' }] })
+    }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'global-account-open', address: ME, token, currency: 'USD' })
+  expect(r.code).toBe(200)
+  expect(n).toBe(3)
+  expect(new Set(keys).size).toBe(3)
+})
+
+test('a refused naira account conversion pauses that account: the partner is not asked again, the naira stays, and the message points at the bank', async () => {
+  const token = await activate()
+  let converts = 0
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
+    if (u.endsWith('/wallets/-777/convert')) { converts += 1; return json({ success: false, error: "This bank account isn't in the account holder's name" }, 400) }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const first = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'e'.repeat(20), currency: 'NGN', amountMajor: 1500 })
+  expect(first.code).toBe(400)
+  expect(first.body?.code).toBe('naira_convert_unavailable')
+  const second = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'f'.repeat(20), currency: 'NGN', amountMajor: 1500 })
+  expect(second.body?.code).toBe('naira_convert_unavailable')
+  expect(String(second.body?.error)).toContain('your own bank account')
+  expect(converts).toBe(1)
 })
