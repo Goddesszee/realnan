@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useAccount } from 'wagmi'
-import { ShoppingCart, AlertCircle, Check, X, RefreshCw, Loader2, ArrowLeft, Mail } from 'lucide-react'
+import { ShoppingCart, AlertCircle, Check, X, RefreshCw, Loader2, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { onrampFee } from '../../lib/fees'
-import { InlineAuthPicker } from '../InlineAuthPicker'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HideInFrame } from '../ui/HideInFrame'
 import { useOnrampFee } from '../../hooks/useOnrampFee'
@@ -58,9 +57,10 @@ const PRESETS = [20, 50, 100, 200]
 
 export function OnrampPage() {
   const goBack = useGoBack('onramp')
-  const { address: wagmiAddress, isConnected } = useAccount()
-  const { auth, onrampPrefill, setOnrampPrefill, setAuth, setActiveView, setShowWelcome } = useAppStore()
-  const userAddress = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
+  const { address: wagmiAddress } = useAccount()
+  const { auth, onrampPrefill, setOnrampPrefill } = useAppStore()
+  // Signed-in users (email, Google, passkey or a connected wallet) all have a wallet address here.
+  const userAddress = wagmiAddress ?? ((auth?.circleWalletAddress ?? auth?.walletAddress) as `0x${string}` | undefined)
 
   // When a merchant destinationAddress is in the prefill, USDC goes straight to the merchant.
   // The customer doesn't need their own wallet — they just need to authenticate for KYC.
@@ -71,10 +71,6 @@ export function OnrampPage() {
   // The 1% Nαn fee is on USDC that lands in the buyer's own wallet. A purchase paid straight to a merchant never does.
   const fee = useOnrampFee(merchantDest ? undefined : userAddress)
   const { refresh: refreshFee, record: recordFee } = fee
-
-  // In merchant-pay mode the user needs to be logged in (for KYC appUserId) but
-  // USDC doesn't go to their wallet — they can log in with email right here.
-  const isReady = isConnected || !!userAddress || !!auth?.userToken
 
   const prefillAmount = onrampPrefill?.amount && onrampPrefill.amount > 0 ? onrampPrefill.amount : null
   const [amount, setAmount] = useState(prefillAmount ?? 100)
@@ -276,24 +272,6 @@ export function OnrampPage() {
         </div>
       )}
 
-      {/* ── Not ready — auth picker ── */}
-      {!isReady && (
-        <div style={{ marginBottom: 16, padding: '20px 18px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-          <InlineAuthPicker
-            dark={false}
-            onWalletConnected={() => {
-              // wagmi wallet connected — isReady will flip true on next render
-            }}
-            onCircleSuccess={(walletAddress, userToken, email, encryptionKey) => {
-              const existing = useAppStore.getState().auth
-              setAuth({ ...existing, email, sessionToken: userToken, userToken, encryptionKey: encryptionKey ?? existing?.encryptionKey, walletAddress, walletId: existing?.walletId ?? walletAddress, circleWalletAddress: walletAddress, circleWalletId: existing?.circleWalletId ?? walletAddress })
-              setShowWelcome(false)
-              setActiveView('onramp')
-            }}
-          />
-        </div>
-      )}
-
       {/* ── IDLE / AMOUNT PICKER ── */}
       {(state === 'idle' || state === 'error') && (
         <>
@@ -378,7 +356,7 @@ export function OnrampPage() {
             onClick={() => { void fetchSession() }}
             disabled={amount <= 0}
             style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 15, fontWeight: 600, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(18,89,245,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
-            {!isReady ? <><Mail size={16} /> Sign in &amp; pay with card</> : merchantDest ? `Pay $${amount} with card` : `Buy $${amount} of USDC`}
+            {merchantDest ? `Pay $${amount} with card` : `Buy $${amount} of USDC`}
           </button>
         </>
       )}

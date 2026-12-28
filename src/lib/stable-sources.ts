@@ -21,8 +21,8 @@ export interface ArcStables { usdc: number; eurc: number }
 export async function readArcStables(wallet: string): Promise<ArcStables> {
   const client = createPublicClient({ chain: ARC, transport: arcTransport() })
   const [u, e] = await Promise.all([
-    client.readContract({ address: ARC_USDC as `0x${string}`, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
-    client.readContract({ address: ARC_EURC as `0x${string}`, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
+    client.readContract({ address: ARC_USDC, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
+    client.readContract({ address: ARC_EURC, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
   ])
   return { usdc: Number(u) / 1e6, eurc: Number(e) / 1e6 }
 }

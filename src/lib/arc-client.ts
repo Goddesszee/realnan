@@ -10,7 +10,7 @@ const clients = new Map<number, PublicClient>()
 export function resilientPublicClient({ chain }: { chain: Chain }): PublicClient {
   let client = clients.get(chain.id)
   if (!client) {
-    client = createPublicClient({ chain, transport: chain.id === 5042 ? arcTransport() : http(undefined, { retryCount: 5, retryDelay: 400, timeout: 20_000, batch: { wait: 20 } }) }) as unknown as PublicClient
+    client = createPublicClient({ chain, transport: chain.id === 5042 ? arcTransport() : http(undefined, { retryCount: 5, retryDelay: 400, timeout: 20_000, batch: { wait: 20 } }) })
     clients.set(chain.id, client)
   }
   return client
