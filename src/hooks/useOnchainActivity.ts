@@ -1,4 +1,5 @@
-import { createPublicClient, http, parseAbiItem, formatUnits } from 'viem'
+import { createPublicClient, parseAbiItem, formatUnits } from 'viem'
+import { arcTransport } from '../lib/arc-rpc'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { ActivityItem } from '../store/appStore'
 
@@ -20,7 +21,7 @@ function getClient() {
       nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: chain.nativeCurrency.decimals },
       rpcUrls: { default: { http: [chain.rpcUrls[0]] } },
     },
-    transport: http(chain.rpcUrls[0]),
+    transport: arcTransport(),
   })
   return _client
 }

@@ -7,9 +7,10 @@
  * Real ABI: register(string,uint8), renew(string,uint8), resolve(string),
  *           primaryName(address), isAvailable(string), getNamesForAddress(address)
  */
+import { arcTransport } from '../lib/arc-rpc'
 import { useCallback } from 'react'
 import { usePublicClient } from 'wagmi'
-import { createPublicClient, http } from 'viem'
+import { createPublicClient } from 'viem'
 
 // Arc Mainnet NANNameRegistry — fallback to known deployed address if env var not set
 export const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? '').trim()
@@ -56,7 +57,7 @@ const ARC_CHAIN = {
 let _fallbackClient: ReturnType<typeof createPublicClient> | null = null
 function getFallbackClient() {
   if (!_fallbackClient) {
-    _fallbackClient = createPublicClient({ transport: http(ARC_RPC, { timeout: 10_000, retryCount: 2 }), chain: ARC_CHAIN })
+    _fallbackClient = createPublicClient({ transport: arcTransport(), chain: ARC_CHAIN })
   }
   return _fallbackClient
 }

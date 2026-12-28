@@ -7,7 +7,7 @@ import React, { useState, useCallback, useRef } from 'react'
 import { swapKeyConfig } from '../../lib/swap-key'
 import { swapCustomFee } from '../../lib/fee-config'
 import { useAccount, useChainId, useSwitchChain, useReadContract, useBalance } from 'wagmi'
-import { AppKit, type SwapEstimate } from '@circle-fin/app-kit'
+import { AppKit, isRateLimitError, isRetryableError, type SwapEstimate } from '@circle-fin/app-kit'
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { erc20Abi, type EIP1193Provider } from 'viem'
 import { ArrowUpDown, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
@@ -169,6 +169,16 @@ function SummaryRow({ label, value, c, last = false }: { label: string; value: s
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
+/** Runs `job`, and when Circle says its failure is retryable (rate limit, network, service) asks again after a short wait, up to three times in all. */
+async function withBackoff<T>(job: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await job() } catch (e) {
+      if (attempt >= 2 || !isRetryableError(e)) throw e
+      await new Promise(r => setTimeout(r, 1200 * (attempt + 1)))
+    }
+  }
+}
+
 export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   const c = useNanTheme()
   const { connector, isConnected, address: wagmiAddress } = useAccount()
@@ -365,6 +375,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   // ── Normalise raw Circle service errors into friendly messages ───────────
   const friendlySwapError = (e: unknown): string => {
     const msg = e instanceof Error ? e.message : String(e)
+    if (isRateLimitError(e)) return 'The swap service is busy right now. Please wait a few seconds and try again.'
+    if (isRetryableError(e)) return 'The network was slow to respond. Nothing was sent. Please try again.'
     if (msg.toLowerCase().includes('no route') || msg.toLowerCase().includes('route or resource not found') || msg.toLowerCase().includes('no swap route'))
       return `No swap route available for ${tokenIn} → ${tokenOut} on Arc right now. Please wait a few seconds and try again.`
     if (msg.toLowerCase().includes('insufficient')) return `Insufficient balance to swap ${amountIn} ${tokenIn}.`
@@ -385,11 +397,12 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     setPhase('estimating'); setErrMsg('')
     try {
       const adapter  = await getAdapter()
-      const estimate = await appKit.estimateSwap({
+      // A quote only reads prices, so a busy service or network (Circle marks these errors retryable) is simply asked again after a short wait.
+      const estimate = await withBackoff(() => appKit.estimateSwap({
         from: { adapter, chain: CHAIN_KEY },
         tokenIn, tokenOut, amountIn,
         config: { slippageBps, ...swapKeyConfig(), ...swapCustomFee() },
-      })
+      }))
       setReviewed({ estimate, tokenIn, tokenOut, amountIn, slippageBps, account: address })
       setPhase('reviewed')
     } catch (e: unknown) {

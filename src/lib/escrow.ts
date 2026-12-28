@@ -5,7 +5,8 @@
  * dispute window. The contract address comes from VITE_ESCROW_ADDRESS. Until a mainnet deployment is set there,
  * the feature shows as unavailable and nothing is sent.
  */
-import { createPublicClient, formatUnits, http, parseAbi, parseEventLogs, parseUnits, type PublicClient } from 'viem'
+import { arcTransport } from './arc-rpc'
+import { createPublicClient, formatUnits, parseAbi, parseEventLogs, parseUnits, type PublicClient } from 'viem'
 import { requireChain } from '@/onchain-facts'
 
 const ARC_ID = 5042
@@ -66,7 +67,7 @@ export function escrowClient(): PublicClient {
       rpcUrls: { default: { http: [chain.rpcUrls[0]] } },
     },
     // Batch so reading many orders is one request, not one per order.
-    transport: http(chain.rpcUrls[0], { batch: true }),
+    transport: arcTransport(),
   })
   return client
 }

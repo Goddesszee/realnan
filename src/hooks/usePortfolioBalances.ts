@@ -13,6 +13,7 @@
  *     the portfolio total.
  */
 
+import { rpcCandidates } from '../lib/arc-rpc'
 import { BALANCES_REFRESH_EVENT } from '../lib/balance-refresh'
 import { useMemo, useEffect, useState, useCallback } from 'react'
 import { useReadContracts } from 'wagmi'
@@ -38,21 +39,23 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = READ_TIMEOU
 
 /** Returns null when the read failed, so a failed read is never mistaken for a zero balance. */
 async function ethCallDirect(rpc: string, to: string, data: string): Promise<bigint | null> {
-  try {
-    const res = await fetchWithTimeout(rpc, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }),
-    })
-    if (!res.ok) return null
-    const json = await res.json() as { result?: string; error?: unknown }
-    if (json.error) return null
-    const hex = json.result
-    if (!hex || hex === '0x' || hex === '0x0') return 0n
-    return BigInt(hex)
-  } catch {
-    return null
+  // Arc has several public endpoints: when one is busy or silent, the next one answers.
+  for (const url of rpcCandidates(rpc)) {
+    try {
+      const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }),
+      })
+      if (!res.ok) continue
+      const json = await res.json() as { result?: string; error?: unknown }
+      if (json.error) continue
+      const hex = json.result
+      if (!hex || hex === '0x' || hex === '0x0') return 0n
+      return BigInt(hex)
+    } catch { /* try the next endpoint */ }
   }
+  return null
 }
 
 /** One entry per (chainId, symbol) pair we want to read directly */

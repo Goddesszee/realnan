@@ -3,6 +3,7 @@
  * Built with Arc Studio — https://studio.arc.io
  */
 
+import { arcTransport } from './lib/arc-rpc'
 import { http, createConfig } from 'wagmi'
 import { mainnet, base, arbitrum, optimism, polygon, avalanche, zkSync } from 'wagmi/chains'
 import { arc as arcBase } from 'viem/chains'
@@ -86,8 +87,8 @@ export const config = createConfig({
     })] : []),
   ],
   transports: {
-    // Retries with a wait when the public node says it is busy, and groups reads into fewer requests.
-    [arc.id]:         http('https://rpc.mainnet.arc.io', { retryCount: 5, retryDelay: 400, batch: { wait: 20 } }),
+    // Every Arc endpoint Arc lists, tried in turn when one is busy, with reads grouped into fewer requests.
+    [arc.id]:         arcTransport(),
     [mainnet.id]:     http(),
     [base.id]:        http(),
     [arbitrum.id]:    http(),

@@ -11,6 +11,7 @@
  *  5. After QR/Copy: tx hash confirmation field → /api/invoice-claim
  *  6. No NAN account required on either side
  */
+import { arcTransport } from '../../lib/arc-rpc'
 import React, { useState, useEffect } from 'react'
 import {
   Wallet, ArrowUpRight, AlertCircle,
@@ -32,7 +33,7 @@ import { PayBankDetails } from '../pay/PayBankDetails'
 import { PayNairaPanel } from '../pay/PayNairaPanel'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
-import { createPublicClient, http } from 'viem'
+import { createPublicClient } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -70,7 +71,7 @@ const ARC_CHAIN = {
 
 let _publicClient: ReturnType<typeof createPublicClient> | null = null
 function getPublicClient() {
-  if (!_publicClient) _publicClient = createPublicClient({ transport: http(ARC_RPC, { timeout: 8000, retryCount: 1 }), chain: ARC_CHAIN })
+  if (!_publicClient) _publicClient = createPublicClient({ transport: arcTransport(), chain: ARC_CHAIN })
   return _publicClient
 }
 
