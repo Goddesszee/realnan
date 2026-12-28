@@ -151,10 +151,10 @@ export function LandingPage() {
         <style>{'@keyframes nanStory{from{width:0}to{width:100%}}'}</style>
 
         {/* Top: one thin bar per slide that fills as the slide plays; tap a bar to jump to that slide */}
-        <div style={{ display: 'flex', gap: 6, padding: 'calc(env(safe-area-inset-top,0px) + 10px) 24px 0', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 6, padding: '10px 24px 0', flexShrink: 0 }}>
           {SLIDES.map((_, i) => (
             <button key={i} onClick={() => go(i)} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} aria-current={i === slide ? 'true' : undefined}
-              style={{ flex: 1, height: 18, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+              style={{ flex: 1, height: 14, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
               <span style={{ display: 'block', width: '100%', height: 4, borderRadius: 2, background: DOTS_INACTIVE, overflow: 'hidden' }}>
                 <span key={i === slide ? `play-${slide}` : `s-${i}`} style={{
                   display: 'block', height: '100%', background: BLUE, borderRadius: 2,
@@ -167,7 +167,7 @@ export function LandingPage() {
         </div>
 
         {/* Logo top-left, then the headline */}
-        <div style={{ padding: '8px 24px 12px', flexShrink: 0 }}>
+        <div style={{ padding: '6px 24px 12px', flexShrink: 0 }}>
           <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
             <svg viewBox="0 0 324 480" width="17" height="24" fill="none" aria-label="Nαn">
               <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
