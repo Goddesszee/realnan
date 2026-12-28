@@ -4,6 +4,7 @@
  *  - AcctFeeRow: for an account that is open: its monthly fee, the next charge, and the way to close it (stopping the fee).
  */
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { Btn, Err, F, T2, T3, TEXT, BDR, SURF2, BLUE, errText } from './ui'
 import { useCardFee } from './useCardFee'
@@ -15,6 +16,16 @@ export interface AcctFees {
   /** Each currency's monthly price in dollars. */
   monthly?: Record<string, { usd: number }>
   subs: Array<{ currency: string; status: 'active' | 'past_due' | 'closed'; nextChargeAt: number; agreedAt: number; monthlyUsd?: number }>
+}
+/** A tick box that always shows: the app's global input styling hides a plain checkbox. */
+function Tick({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} aria-label="I agree"
+      onClick={e => { e.stopPropagation(); onChange(!checked) }}
+      style={{ width: 22, height: 22, minWidth: 22, minHeight: 22, flexShrink: 0, padding: 0, marginTop: 1, borderRadius: 6, border: `2px solid ${checked ? BLUE : '#9AA3B2'}`, background: checked ? BLUE : '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+      {checked && <Check size={14} color="#fff" strokeWidth={3} />}
+    </button>
+  )
 }
 const usd = (n: number) => `$${n.toFixed(2)}`
 /** The monthly price of an account in one currency. */
@@ -55,12 +66,12 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
       <Row k="Opening fee (once)" v={usd(fees.openFeeUsd)} />
       <Row k="Monthly fee" v={usd(priceOf(fees, currency))} />
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
-        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it. Money you receive in this currency costs 3%, taken when it arrives.
+        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it.
       </div>
-      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
-        <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
+      <div onClick={() => setAgree(!agree)} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
+        <Tick checked={agree} onChange={setAgree} />
         <span>I agree to pay {usd(priceOf(fees, currency))} every month for this account, charged by Nαn.</span>
-      </label>
+      </div>
       {owed > 0 && <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={owed} />}
       {owed > 0 && source === 'held' && <PinInput value={pin} onChange={setPin} label="Enter your PIN" length={4} />}
       {error && <Err text={error} />}
@@ -96,7 +107,7 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
       {error && <Err text={error} />}
       {sub ? (
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
-          {usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)} · money received costs 3%
+          {usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)}
           {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
           <div style={{ marginTop: 8 }}>
             <Btn small ghost onClick={() => void payFromWallet()} disabled={!!paying}>{paying || `Pay ${usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} from my wallet`}</Btn>
@@ -106,10 +117,10 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
       ) : (
         <div>
           <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 8 }}>This account costs {usd(priceOf(fees, currency))} a month, charged at 12:00am on the 1st. Approve it to keep the account open.</div>
-          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: TEXT, marginBottom: 8, cursor: 'pointer' }}>
-            <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
+          <div onClick={() => setAgree(!agree)} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: TEXT, marginBottom: 8, cursor: 'pointer' }}>
+            <Tick checked={agree} onChange={setAgree} />
             <span>I agree to pay {usd(priceOf(fees, currency))} every month for this account.</span>
-          </label>
+          </div>
           <Btn small onClick={() => void run('acct-fee-agree')} disabled={!agree || busy}>{busy ? 'Saving…' : 'Approve monthly fee'}</Btn>
         </div>
       )}
