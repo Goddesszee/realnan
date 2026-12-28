@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeskCard } from '../ui/deskCard'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { Download, Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
@@ -20,6 +21,7 @@ function dayLabel(d: Date): string {
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
 export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
+  const desk = useDeskCard(C)
   useCloseOnNav(onClose)
   const [side, setSide] = useState<Side>('sent')
   const [query, setQuery] = useState('')
@@ -72,7 +74,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
-      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box', ...(desk.background ? { background: desk.background, border: desk.border, borderRadius: 22, height: 'calc(100% - 48px)', margin: '24px auto', maxWidth: 720, overflow: 'hidden' } : {}) }}>
         <OverlayHeader title="History" onBack={onClose} backRef={backRef} action={
           <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
         } />

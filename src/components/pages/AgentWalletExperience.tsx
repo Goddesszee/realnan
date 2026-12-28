@@ -27,6 +27,7 @@ import {
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { useDeskCard } from '../ui/deskCard'
 import { AgentRobot } from './AgentRobot'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
 import { AuthError, bindAgentCircle, dropAgentSession } from '../../lib/auth-client'
@@ -128,6 +129,7 @@ async function saveServerLimits(userToken: string, limits: ServerLimits): Promis
 }
 
 function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSaved?: () => void; C: ReturnType<typeof useNanTheme> }) {
+  const desk = useDeskCard(C)
   const { agentPermissions, setAgentPermissions, agentWallet } = useAppStore()
   const [perTx,   setPerTx]   = useState(String(agentPermissions.perTxLimit || ''))
   const [daily,   setDaily]   = useState(String(agentPermissions.dailyLimit || ''))
@@ -181,7 +183,7 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
       aria-label="Spending limits"
       style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 3000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto' }}
     >
-      <div style={{ width: '100%', maxWidth: 520, padding: '12px 20px max(28px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 520, padding: '12px 20px max(28px, env(safe-area-inset-bottom))', boxSizing: 'border-box', ...(desk.background ? { ...desk, maxWidth: 640, alignSelf: 'flex-start' } : {}) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 6 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} color={C.text} />
@@ -235,6 +237,7 @@ function ActionDrawer({ view, onClose, C }: {
   onClose: () => void
   C: ReturnType<typeof useNanTheme>
 }) {
+  const desk = useDeskCard(C)
   const content = (() => {
     if (view === 'capabilities') {
       const { agentPermissions: perms, setAgentPermissions: setPerms } = useAppStore.getState()
@@ -300,6 +303,7 @@ function ActionDrawer({ view, onClose, C }: {
         width: '100%', maxWidth: 560, height: '100%',
         padding: '0 0 calc(var(--nan-nav-h, 0px) + 24px)',
         display: 'flex', flexDirection: 'column',
+        ...(desk.background ? { background: desk.background, border: desk.border, borderRadius: 22, height: 'calc(100% - 48px)', margin: '24px auto', maxWidth: 720, overflow: 'hidden' } : {}),
       }}>
         {/* Header with back arrow */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '12px 16px 8px' }}>

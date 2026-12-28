@@ -21,7 +21,7 @@ import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
-import { DesktopToggles } from './DesktopToggles'
+import { DesktopToggles, ThemeToggle } from './DesktopToggles'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { payerAddress } from '../../lib/ramp-fund'
 import { NotificationBell } from '../ui/NotificationBell'
@@ -869,7 +869,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               ))}
             </div>
-            <div style={{ padding: '8px 8px 12px', borderTop: `1px solid ${C.bdr}`, flexShrink: 0 }}>
+            <div style={{ padding: '10px 8px 12px', borderTop: `1px solid ${C.bdr}`, flexShrink: 0 }}>
+              <ThemeToggle />
               <SideNavBtn _id="logout" label="Log out" Icon={LogOut} desc="End your session" isActive={false} onClick={handleLogout} C={C} showDesc={false} />
             </div>
           </nav>
@@ -910,7 +911,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })()}
           </main>
         </div>
-        <DesktopToggles left={SIDEBAR_W + 20} showAi={!business} />
+        <DesktopToggles showAi={!business} />
         {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
       </div>
     )

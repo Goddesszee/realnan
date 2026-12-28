@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useDeskCard } from '../ui/deskCard'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { toast } from 'sonner'
@@ -25,6 +26,7 @@ interface Props {
 
 /** One order in full: amounts, the escrow timeline built from the chain, who is involved, and the rules. */
 export function OrderDetails({ C, order, note, role, status, onClose, notices, actions, party }: Props) {
+  const desk = useDeskCard(C)
   useCloseOnNav(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -44,7 +46,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Order ${orderRef(id)}`} style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
-      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px 40px' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px 40px', ...(desk.background ? { ...desk, maxWidth: 720 } : {}) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
