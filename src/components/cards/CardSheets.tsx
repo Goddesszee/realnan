@@ -27,6 +27,7 @@ const act = <T,>(address: string, card: VirtualCard, action: string, extra: Reco
 /** Asks for the PIN, then hands the card number, expiry and CVV to the Cards page, which draws them on the card. Nothing is kept here. */
 export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onReveal: (d: CardDetails) => void }) {
   const [pin, setPin] = useState('')
+  const [note, setNote] = useState('')
   const { busy, error, run } = useRun()
   // The PIN is always asked for. The business owner's Proxim PIN is exactly four digits; a wallet PIN may be an older six.
   const owner = pinMode === 'owner'
@@ -34,7 +35,20 @@ export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onRevea
     <div>
       {error && <Err text={error} />}
       <PinInput value={pin} onChange={setPin} label={owner ? 'Business account PIN' : 'Enter your PIN'} length={4} exact={owner} autoFocus />
-      <Btn onClick={() => void run(async () => { const r = await act<{ card: CardDetails }>(address, card, 'card-details', { pin }); setPin(''); onReveal(r.card) })} disabled={busy || pin.length < 4}>{busy ? 'Checking…' : 'Show card details'}</Btn>
+      {note && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{note}</div>}
+      <Btn onClick={() => void run(async () => {
+        // A card that was just made can take a few seconds to be ready at the card partner, which says "not found" until then. Asking again with the same PIN is safe.
+        let r: { card: CardDetails } | null = null
+        for (let i = 0; i < 6 && !r; i++) {
+          try { r = await act<{ card: CardDetails }>(address, card, 'card-details', { pin }) } catch (e) {
+            const missing = e instanceof Error && /not found|could not find/i.test(e.message)
+            if (!missing || i === 5) { setNote(''); throw e }
+            setNote('Your card is still being set up. Trying again…')
+            await new Promise(res => setTimeout(res, 2500))
+          }
+        }
+        setNote(''); setPin(''); if (r) onReveal(r.card)
+      })} disabled={busy || pin.length < 4}>{busy ? 'Checking…' : 'Show card details'}</Btn>
     </div>
   )
 }

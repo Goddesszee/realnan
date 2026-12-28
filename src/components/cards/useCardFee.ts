@@ -39,9 +39,9 @@ export function useCardFee(address: string) {
 
   /** Asks the server to read the payment on the chain. Waits while the network is still showing it. Throws if it is never confirmed. */
   const claim = useCallback(async (p: Pending, notify: (m: string) => void, action = 'card-fee-claim', pk = kind) => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       try { await callCustomer(address, action, { quoteId: p.quoteId, txHash: p.hash }); clearPending(address, pk); return } catch (e) {
-        if (e instanceof CustomerError && e.code === 'fee_pending') { notify('Confirming your fee payment…'); await sleep(3000); continue }
+        if (e instanceof CustomerError && e.code === 'fee_pending') { notify('Confirming your fee payment…'); await sleep(1500); continue }
         // A claim the server will never accept (expired, not a payment from this wallet) is dropped so it cannot block the next try.
         if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address, pk)
         throw e
