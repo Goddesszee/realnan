@@ -72,7 +72,8 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
     const amount = Math.abs(useSource ? src : Number.isFinite(usd) ? usd : plain)
     const code = useSource ? text(e.sourceCurrency).toUpperCase() : Number.isFinite(usd) ? 'USD' : text(e.currency).toUpperCase()
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
-    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund/.test(dir) ? 'credit' : null
+    // A naira account funding or settlement is money in, and a negative amount is money out. Anything still unclear is dropped, never guessed.
+    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
     out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed', note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
   }

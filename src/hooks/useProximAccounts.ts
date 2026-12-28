@@ -1,6 +1,7 @@
 /** Your Proxim bank accounts for the Home page: naira plus USD, EUR, GBP, CAD and AED. Quiet when not set up. */
 import { useEffect, useMemo, useState } from 'react'
 import { notifyNewDeposits } from '../lib/notify'
+import { readLedger, rememberBankTx } from '../lib/bank-ledger'
 import { callCustomer, fetchCustomerStatus, getToken, settleToWallet, worthSettling, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
 import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
@@ -82,7 +83,7 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   /** Dollars held in the Proxim balance (where naira and global deposits land). Null until it has been read. */
   const [balanceUsd, setBalanceUsd] = useState<number | null>(saved?.balanceUsd ?? null)
   /** Deposits and payments on the bank accounts, newest first. */
-  const [transactions, setTransactions] = useState<BankTx[]>(saved?.transactions ?? [])
+  const [transactions, setTransactions] = useState<BankTx[]>(() => readLedger(address, kind, saved?.transactions ?? []))
   /** Euro coin held in the Proxim balance. */
   const [balanceEurc, setBalanceEurc] = useState(saved?.balanceEurc ?? 0)
   /** USDC that is on Solana or still crossing to Arc: shown as arriving, never as spendable. */
@@ -109,7 +110,7 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     const t = setTimeout(() => {
       // The other account starts from its own last known figures (never this one's), then refreshes.
       const was = readSaved(address, kind)
-      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(was?.balanceUsd ?? null); setTransactions(was?.transactions ?? []); setBalanceEurc(was?.balanceEurc ?? 0); setPendingUsd(was?.pendingUsd ?? 0); setHeld(was?.held ?? {}); setFiatHeld(was?.fiatHeld ?? {}); setPortfolio(was?.portfolio ?? null); setReadOnly(false); setCanWithdrawNgn(false); setBalanceFailed(false)
+      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(was?.balanceUsd ?? null); setTransactions(readLedger(address, kind, was?.transactions ?? [])); setBalanceEurc(was?.balanceEurc ?? 0); setPendingUsd(was?.pendingUsd ?? 0); setHeld(was?.held ?? {}); setFiatHeld(was?.fiatHeld ?? {}); setPortfolio(was?.portfolio ?? null); setReadOnly(false); setCanWithdrawNgn(false); setBalanceFailed(false)
     }, 0)
     return () => clearTimeout(t)
   }, [kind, address])
@@ -149,7 +150,7 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); notifyNewDeposits(address, kind, r.transactions ?? []); setBalanceFailed(false); setBalanceError('')
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(rememberBankTx(address, kind, r.transactions ?? [])); notifyNewDeposits(address, kind, r.transactions ?? []); setBalanceFailed(false); setBalanceError('')
         writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] })
         // Nαn wallets hold the money; the partner only runs bank accounts and cards. Whatever landed on its side (a bank deposit, a card refund)
         // is moved on to the person's own wallet by itself. Not for an account that is only linked for viewing.

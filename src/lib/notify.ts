@@ -1,6 +1,7 @@
 /** In-app notifications with details, shown in the Notifications page: an account that is ready, an identity check, and similar. */
 import { useAppStore } from '../store/appStore'
 import type { GlobalAccount } from './proxim-customer'
+import { workspaceNow } from './workspace-now'
 
 const add = (title: string, body: string) => {
   try { useAppStore.getState().addLocalNotification({ type: 'system', title, body }) } catch { /* a notification must never break the flow */ }
@@ -36,38 +37,59 @@ export function notifyIdentityApproved(address: string): void {
   add('You are verified', 'Your identity check is approved. Open your accounts to get each account number.')
 }
 
-// ── Bank deposits ────────────────────────────────────────────────────────────
-/** One row of a bank account's history, as far as a deposit notice needs. */
-export interface DepositRow { id: string; code: string; kind: 'credit' | 'debit'; amount: number; status: string; from?: string; note?: string }
+// ── Bank deposits and payments ───────────────────────────────────────────────
+/** One row of a bank account's history, as far as a notice needs. */
+export interface DepositRow { id: string; code: string; kind: 'credit' | 'debit'; amount: number; status: string; from?: string; note?: string; at?: string }
 
 const money = (code: string, amount: number): string => {
   try { return new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(amount) } catch { return `${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code}` }
 }
 
+/** True until the first read of a bank account in this session: only then is Notifications opened for money that arrived while the person was away. */
+let firstReadOfSession = true
+
+/** On the first look at an account, money from the last two weeks is still told (so a deposit from before this device opened the app is not missed). */
+const FIRST_LOOK_MS = 14 * 86_400_000
+
 /**
- * Tells the person about money that reached a bank account (USD, EUR, naira...) since they last looked, once per deposit.
- * The first time an account is seen, what is already there is only remembered (so old deposits never arrive as a flood of alerts).
- * A deposit still pending is told when it lands. Each account and workspace keeps its own list. Never throws.
+ * Tells the person about money that reached a bank account (USD, EUR, naira...) or left it (a naira payout, a transfer) since they last looked, once per row.
+ * The first time an account is seen, rows older than two weeks are only remembered, so old history never arrives as a flood of alerts.
+ * A row still pending is told when it lands. Each account and workspace keeps its own list. Never throws.
  */
 export function notifyNewDeposits(address: string, kind: 'personal' | 'business', rows: DepositRow[]): void {
   try {
     if (!address) return
+    const sessionFirst = firstReadOfSession
+    firstReadOfSession = false
     const key = `nan_dep_seen:${address.toLowerCase()}:${kind}`
-    const credits = rows.filter(r => r.kind === 'credit' && r.amount > 0 && !/pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress|fail|declin|reject|cancel|revers|expire/.test(r.status))
+    const done = rows.filter(r => r.amount > 0 && !/pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress|fail|declin|reject|cancel|revers|expire/.test(r.status))
     const raw = localStorage.getItem(key)
     const seen = new Set<string>(raw ? (JSON.parse(raw) as string[]) : [])
-    const fresh = raw === null ? [] : credits.filter(r => !seen.has(r.id))
-    credits.forEach(r => seen.add(r.id))
-    localStorage.setItem(key, JSON.stringify([...seen].slice(-400)))
-    // A burst is one notice, so a busy day is not a flood.
-    for (const r of fresh.slice(0, 4)) {
+    const recent = (r: DepositRow) => { const t = r.at ? Date.parse(r.at) : NaN; return Number.isFinite(t) && Date.now() - t < FIRST_LOOK_MS }
+    const fresh = (raw === null ? done.filter(recent) : done.filter(r => !seen.has(r.id))).sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
+    done.forEach(r => seen.add(r.id))
+    localStorage.setItem(key, JSON.stringify([...seen].slice(-800)))
+    // A burst is a few notices and one line for the rest, so a busy day is not a flood.
+    for (const r of fresh.slice(0, 4).reverse()) {
       const where = r.code === 'NGN' ? 'naira account' : `${r.code} account`
+      const credit = r.kind === 'credit'
       try {
-        useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `You received ${money(r.code, r.amount)}`, body: `Deposit into your ${where}${r.from ? `\nFrom: ${r.from}` : ''}${r.note ? `\nDetails: ${r.note}` : ''}` })
+        useAppStore.getState().addLocalNotification({
+          type: 'payment', workspace: kind,
+          title: credit ? `You received ${money(r.code, r.amount)}` : `You sent ${money(r.code, r.amount)}`,
+          body: credit
+            ? `Deposit into your ${where}${r.from ? `\nFrom: ${r.from}` : ''}${r.note ? `\nDetails: ${r.note}` : ''}`
+            : `Payment from your ${where}${r.from ? `\nTo: ${r.from}` : ''}${r.note ? `\nDetails: ${r.note}` : ''}`,
+        })
       } catch { /* a notification must never break the flow */ }
     }
     if (fresh.length > 4) {
-      try { useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `${fresh.length - 4} more deposits received`, body: 'Open your history to see them.' }) } catch { /* ignore */ }
+      try { useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `${fresh.length - 4} more bank payments`, body: 'Open your history to see them.' }) } catch { /* ignore */ }
+    }
+    // Money in that arrived while the person was away is shown first, the same as on-chain money received while away. A deposit that lands while they are using the app only adds a notice.
+    if (sessionFirst && fresh.some(r => r.kind === 'credit') && raw !== null) {
+      const { activeView, setActiveView } = useAppStore.getState()
+      if (activeView === 'home' && workspaceNow() === kind && kind === 'personal') setActiveView('notifications')
     }
   } catch { /* private mode or a bad saved list: no notice, never a broken screen */ }
 }
