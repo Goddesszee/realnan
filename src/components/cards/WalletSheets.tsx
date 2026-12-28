@@ -14,6 +14,7 @@ import { CardSourcePicker, pickSource, useCardSources, type CardSource } from '.
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
+import { recordCardActivity } from './cardActivity'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
@@ -146,6 +147,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         } else throw e
       }
       attempt.current = ''
+      recordCardActivity('issue', amt, { last4: r.card?.last4 ?? r.last4 })
       setMade({ cardId: r.card?.cardId ?? r.cardId, last4: r.card?.last4 ?? r.last4, name: form.name.trim(), loaded: amt, single: form.type === 'disposable' })
     } catch (e) {
       // No answer (timeout): keep the same reference so a retry cannot make a second card. A clear answer means nothing was made.

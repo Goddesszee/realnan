@@ -552,7 +552,7 @@ export function HomePage() {
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
             ]}
             walletAction={isBiz && bw.canHaveWallet && bw.wallet === null ? { creating: bw.creating, error: bw.error, onCreate: () => void bw.create() } : undefined}
-            heldAction={heldDestination && (prox.balanceUsd ?? 0) >= 1 ? { amount: (prox.balanceUsd ?? 0).toFixed(2), onMove: () => { setAccountsOpen(false); setHeldOpen(true) } } : undefined}
+            heldAction={(prox.balanceUsd ?? 0) >= 0.5 ? { amount: (prox.balanceUsd ?? 0).toFixed(2), needsWallet: !heldDestination, onMove: () => { setAccountsOpen(false); setHeldOpen(true) } } : undefined}
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}
             balanceError={prox.balanceError}

@@ -11,6 +11,7 @@ import { CardSourcePicker, pickSource, useCardSources, type CardSource } from '.
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
+import { recordCardActivity } from './cardActivity'
 import { usePartnerTopUpFee } from './usePartnerLoadFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
@@ -135,11 +136,12 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           const first = await Promise.race([job.then(() => 'done' as const), new Promise<'slow'>(r => setTimeout(() => r('slow'), 9000))])
           if (first === 'slow') {
             toast.success('Top-up on its way', { description: 'Your card balance updates in a moment.' })
-            void job.then(() => toast.success('Card topped up')).catch((e: unknown) => toast.error(errText(e)))
+            void job.then(() => { recordCardActivity('topup', amt, { last4: card.last4 }); toast.success('Card topped up') }).catch((e: unknown) => toast.error(errText(e)))
             onDone()
             return
           }
           attempt.current = ''
+          recordCardActivity('topup', amt, { last4: card.last4 })
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
       })} disabled={busy || blocked || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin) || !enough}>{busy ? 'Topping up…' : 'Top up'}</Btn>
@@ -166,6 +168,8 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
   // The account PIN that approves the move to the wallet: the business PIN already typed, or the account's own PIN.
   const accountPin = owner ? pin : movePin
   const moveOn = !!destination && amount >= 0.5
+  // A business with no wallet yet has nowhere to send it, so the money would stay on the bank side where it is hard to find. Ask for the wallet first.
+  const noBizWallet = business && !destination
   const ready = pinReady(pinMode, pin) && (!moveOn || owner || movePin.length >= 4)
   return (
     <div>
@@ -182,6 +186,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
       {moveOn && card.availableUsd !== undefined && card.availableUsd < WITHDRAW_MIN_USD && (
         <div role="status" style={{ fontSize: 12.5, color: '#EF4444', margin: '0 0 12px', textAlign: 'center' }}>The smallest withdrawal to your wallet is {money(WITHDRAW_MIN_USD)}. This card holds {money(card.availableUsd)}, so add money to the card first or keep it for spending.</div>
       )}
+      {noBizWallet && <Err text="Set up your business wallet on Home first. Money taken off the card goes to it, so nothing is left on the bank side." />}
       {pinInput(pinMode, pin, setPin)}
       {moveOn && !owner && <PinInput value={movePin} onChange={setMovePin} label="Account PIN" length={4} />}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
@@ -192,6 +197,8 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
         attempt.current = ''
         const got = Number(taken?.amountUsd ?? taken?.amount)
         const sendAmount = Math.floor(((Number.isFinite(got) && got > 0 ? got : amount) * 100)) / 100
+        // It is in History from this moment, whatever happens to the last step.
+        recordCardActivity('withdraw', sendAmount, { last4: card.last4, note: moveOn ? `to your ${business ? 'business ' : ''}wallet` : 'held on the bank side' })
         if (moveOn && sendAmount >= WITHDRAW_MIN_USD) {
           moveAttempt.current = moveAttempt.current || newAttemptId()
           // The dollars can take a moment to show in the card wallet, so a "not enough balance" answer is tried again a few times.
@@ -200,7 +207,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
               setProgress('Sending it to your wallet…')
               await callCustomer(address, 'net-withdraw', { chain: 'Arc', destinationAddress: destination, amountUsdc: sendAmount, pin: accountPin, attemptId: moveAttempt.current, accountKind: business ? 'business' : 'personal' })
               moveAttempt.current = ''; setProgress(''); setPin(''); setMovePin('')
-              toast.success('Withdrawn to your wallet'); onDone(); return
+              toast.success(`Withdrawn ${money(sendAmount)} to your ${business ? 'business ' : ''}wallet`, { description: 'It shows in your wallet balance and History in a moment.' }); onDone(); return
             } catch (e) {
               if (!attemptIsOpen(e)) moveAttempt.current = ''
               if (/balance|insufficient|not enough/i.test(errText(e)) && i < 3) { await new Promise(r => setTimeout(r, 3000)); continue }
@@ -211,8 +218,8 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
           }
         }
         setProgress(''); setPin(''); setMovePin('')
-        toast.success('Withdrawn to your held money'); onDone()
-      })} disabled={busy || !ready || (moveOn && (card.availableUsd ?? 0) < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
+        toast.success(`Withdrawn ${money(got > 0 ? got : amount)} from the card`, { description: 'It is held on the bank side. On Home, tap "held on the bank side" to move it to your wallet.' }); onDone()
+      })} disabled={busy || noBizWallet || !ready || (moveOn && (card.availableUsd ?? 0) < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
   )
 }

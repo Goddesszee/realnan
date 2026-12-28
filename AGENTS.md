@@ -208,3 +208,7 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 ## Pay pages and logos
 - Every public pay page (invoice, payment request, split, Nαn link, and the safe shop and checkout headers) uses `src/components/pay/PayParts.tsx`: a white top bar with the Nαn logo and "Borderless payment", a document card with a tilted Nαn watermark, the issuer's logo (or an initial), the amount, a dashed tear line, and a footer. No blue header block. The top bar leaves the top right free for the floating language button.
 - A logo is added in Profile > Your logo. It is shrunk on the phone (`src/lib/logo.ts`), saved with the profile (`logoUrl`, checked by `api/_logo.ts`: small PNG, JPEG or WebP data only) and read from the owner's profile when a pay link opens, so it is not copied into every invoice. The same logo is drawn on receipts for money the person sent.
+
+## Rule from the owner: business and personal money never mix
+- Business funds only ever go to the business wallet (or stay in the business account at Proxim). They are never sent, suggested or offered to the personal wallet, and personal funds are never used for business.
+- Anything that moves money (withdrawals, held-money moves, sweeps, top-ups) must pick its destination from the workspace that is open, never fall back to the other one.

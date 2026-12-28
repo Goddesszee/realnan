@@ -1820,6 +1820,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!/^\d{1,7}(\.\d{1,6})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        // Business and personal money never mix: the business account cannot send to the person's own personal wallet.
+        if (kind === 'business' && to.toLowerCase() === address.toLowerCase()) return fail(res, 400, 'business_personal_separate', 'Business money cannot be sent to your personal wallet. Use your business wallet.')
         // A business pays staff in batches, so its hourly allowance is larger. Every send still needs the PIN.
         if (!(await allow(`nw:${uid}`, kind === 'business' ? 100 : 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many withdrawals. Please try again later.')
         const gate = await pinGate(pin)

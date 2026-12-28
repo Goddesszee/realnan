@@ -24,7 +24,7 @@ interface Props {
   /** Business only: the business wallet is missing or being made. Shown above the USDC and EURC rows. */
   walletAction?: { creating: boolean; error: string; onCreate: () => void }
   /** USDC the bank side (Proxim) still holds, with the way to move it to the person's own wallet. */
-  heldAction?: { amount: string; onMove: () => void }
+  heldAction?: { amount: string; onMove: () => void; /** There is no wallet to move it to yet (a business with no business wallet): the row says so and is not tappable. */ needsWallet?: boolean }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
@@ -147,8 +147,8 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
               right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>{walletAction.creating ? '' : 'Create'}</span>} />
           )}
           {heldAction && (
-            <Row C={C} icon={disc(Banknote)} title={`$${heldAction.amount} held on the bank side`} sub="Move it to your wallet so you hold it" onClick={heldAction.onMove}
-              right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>Move</span>} />
+            <Row C={C} icon={disc(Banknote)} title={`$${heldAction.amount} held on the bank side`} sub={heldAction.needsWallet ? 'Create your business wallet first, then move it here' : 'Move it to your wallet so you hold it'} onClick={heldAction.needsWallet ? undefined : heldAction.onMove}
+              right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>{heldAction.needsWallet ? '' : 'Move'}</span>} />
           )}
           <Heading C={C}>Active wallets</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
