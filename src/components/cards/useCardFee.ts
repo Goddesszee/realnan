@@ -13,10 +13,10 @@ import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
-import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
+import { cardFee } from '../../lib/fees'
 
-/** The fee line shown in the sheets, for example "Nαn fee (3%)". */
-export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%)`
+/** The fee line shown in the sheets. It has no percentage because the fee has a $0.10 floor and a $50 ceiling. */
+export const CARD_FEE_LABEL = 'Nαn fee'
 
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
 interface Pending { quoteId: string; hash: string }

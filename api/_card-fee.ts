@@ -1,7 +1,7 @@
 /**
  * api/_card-fee.ts - NAN's card fee, enforced on the server.
  *
- * The fee is 3% of every card load (creation and top-up), with no cap. The server will not call the card partner until the fee has been paid on chain:
+ * The fee is 3% of every card load (creation and top-up), at least $0.10 and at most $50. The server will not call the card partner until the fee has been paid on chain:
  *   1. quote    the server says how much to pay and to which wallet (its own numbers, never the browser's)
  *   2. pay      the person sends that USDC on Arc to the fee wallet
  *   3. claim    the server reads the transaction on the chain: a USDC Transfer from the person's wallet to the fee wallet, made after the
@@ -36,10 +36,14 @@ export function cardFeeBps(): number {
 /** The wallet that receives the fee. Only a valid address from the server's own settings, else NAN's wallet. */
 export const feeWalletAddress = (): string => cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
 
-/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short. There is no cap. */
+/** The least and most the percentage part of a card load can be: $0.10 and $50, in micro-USDC. */
+export const CARD_FEE_MIN_MICRO = 100_000
+export const CARD_FEE_MAX_MICRO = 50_000_000
+
+/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short: the rate on the load, but never under $0.10 and never over $50. */
 export function requiredMicro(amountUsd: number): number {
   const micro = Math.round(amountUsd * 1e6)
-  return Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000))
+  return Math.min(CARD_FEE_MAX_MICRO, Math.max(CARD_FEE_MIN_MICRO, Math.ceil((micro * cardFeeBps()) / 10_000)))
 }
 
 /** What Nαn adds to the partner's card creation cost ($0.25), paid with the 3% when any new card is made. */

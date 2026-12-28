@@ -7,7 +7,7 @@
 | Naira deposit and naira payout | 0.6%, at most ₦15,000 |
 | Money received in another currency | 3% of its dollar value, taken from the person's account when the deposit completes (`takeReceiveFee`, once per deposit reference) |
 | Payout in another currency | 3% |
-| Card creation and top-up | 3% of every load, no cap |
+| Card creation and top-up | 3% of every load, at least $0.10 and at most $50 |
 | Opening a non-naira account | $1, paid before the account is made: from the wallet (USDC, or EURC swapped to USDC), read from the chain (`acct-fee-quote`, `acct-fee-claim`), or from held money with the PIN (`fundFrom: 'held'`); then `global-account-open` with `agree: true` |
 | Keeping a non-naira account | Proxim's monthly charge for the currency plus $0.50 (USD $2.50, EUR about $2.50, GBP about $3.05, CAD about $1.95, AED about $3.22; read live from Proxim's fee schedule by `api/_acct-prices.ts`), fixed when the person agrees, charged at 12:00am (Nigerian time) on the 1st. A payment the person made from the wallet ("Pay from wallet" on the account) is used first; otherwise it is taken from their account at the partner (held money is converted to cover it) |
 
@@ -34,7 +34,7 @@
 - Because Proxim takes a percentage, the ₦1,000 cap is met by lowering the percentage on large amounts (`nairaMarkupBps`).
 - The fee is part of the request NAN sends to Proxim, so it is worked out first and Proxim never receives the request without it. If Proxim refuses the markup field (for example the key may not add a markup), the payment stops with a clear message and nothing is sent. It is never sent again without the fee. The refusal is logged as `FEE NOT APPLIED` and counted in Redis (`nan:fees:markup_refused:<day>`), so the key's markup setting can be fixed in the Proxim portal.
 - Money that other people send straight into a foreign-currency account is credited by Proxim itself. NAN's 3% is taken from the person's account when the deposit completes, and again when they send money out in another currency (see below).
-- Card creation and top-ups: Nαn charges 3% of the amount loaded, with no cap (`FEE_CARD_BPS`), paid in USDC to the fee wallet before the card is loaded. Proxim's own card fees are separate.
+- Card creation and top-ups: Nαn charges 3% of the amount loaded, at least $0.10 and at most $50 (`FEE_CARD_BPS`), paid in USDC to the fee wallet before the card is loaded. Proxim's own card fees are separate.
 - There is no switch to turn the markups off. `NAN_FEES=off` is ignored.
 - Swap and bridge fees on the server (`FEE_SWAP_BPS`, `FEE_BRIDGE_BPS`) cannot be set to zero: an empty, zero or invalid value uses the default (0.3% and 0.5%).
 - Buying USDC with a card or bank: if the server cannot check whether an earlier fee is unpaid, the new purchase is held back instead of waved through.

@@ -102,10 +102,10 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   // The card provider's own creation cost is $1.25. It is shown straight away and replaced by the provider's quote when that arrives, so nothing waits on the quote.
   const partnerCreation = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
   const creationCost = partnerCreation ?? PARTNER_CREATION_USD
-  /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else the load plus 10% and the creation cost ($4.55 for a $3 card). */
+  /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else Proxim's published price (proximfi.xyz/api/v1/fees): the load plus 0.75% (at least $0.25) and the creation cost. */
   const partnerTotal = (amt: number): number => {
     const quoted = fee ? firstNumber(fee.userTotalUsd, fee.totalDebitUsd) : undefined
-    return quoted ?? Math.round((amt * 1.1 + creationCost) * 100) / 100
+    return quoted ?? Math.round((amt + Math.max(0.25, amt * 0.0075) + creationCost) * 100) / 100
   }
   const providerLoadFee = (amt: number) => Math.max(0, Math.round((partnerTotal(amt) - amt - creationCost) * 100) / 100)
   /** Nαn's own two charges, paid together to the fee wallet before the provider is asked for anything: the 3% and the $0.25 processing fee. */
