@@ -787,7 +787,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
               <WorkspaceSwitcher />
               <NetworkPill />
-              <NanNameBadge onClaim={() => go('nan-name')} C={C} />
+              {/* The pay link is the person's own: the business has its own under Profile, so it is not shown in the business workspace. */}
+              {!business && <NanNameBadge onClaim={() => go('nan-name')} C={C} />}
               <button
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Search (⌘K)"
