@@ -1,6 +1,5 @@
 import { askForLoginIntent } from '../../lib/login-intent'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { CardVisual } from '../cards/CardVisual'
 
@@ -149,40 +148,45 @@ export function LandingPage() {
         display: 'flex', flexDirection: 'column',
         overflow: 'hidden', height: '100dvh',
       }}>
-        {/* Top: logo left + dots right on same row */}
-        <div style={{ padding: '16px 24px 12px', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-            {/* NAN logo top-left */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg viewBox="0 0 324 480" width="17" height="24" fill="none">
-                  <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-                  <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-                </svg>
-              </div>
+        <style>{'@keyframes nanStory{from{width:0}to{width:100%}}'}</style>
 
-            </div>
-            {/* Dots top-right */}
-            <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
+        {/* Top: one thin bar per slide that fills as the slide plays; tap a bar to jump to that slide */}
+        <div style={{ display: 'flex', gap: 6, padding: 'calc(env(safe-area-inset-top,0px) + 16px) 24px 0', flexShrink: 0 }}>
+          {SLIDES.map((_, i) => (
+            <button key={i} onClick={() => go(i)} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} aria-current={i === slide ? 'true' : undefined}
+              style={{ flex: 1, height: 18, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+              <span style={{ display: 'block', width: '100%', height: 4, borderRadius: 2, background: DOTS_INACTIVE, overflow: 'hidden' }}>
+                <span key={i === slide ? `play-${slide}` : `s-${i}`} style={{
+                  display: 'block', height: '100%', background: BLUE, borderRadius: 2,
+                  width: i < slide ? '100%' : 0,
+                  animation: i === slide ? 'nanStory 6s linear forwards' : 'none',
+                }} />
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Logo, then the headline */}
+        <div style={{ padding: '10px 24px 14px', flexShrink: 0 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+            <svg viewBox="0 0 324 480" width="17" height="24" fill="none" aria-label="Nαn">
+              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
+              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
+            </svg>
           </div>
           <h1 style={{
             fontSize: 'clamp(24px,7vw,32px)', fontWeight: 600,
             lineHeight: 1.1, letterSpacing: '-0.03em',
             color: TEXT, margin: 0,
+            opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
           }}>
             <span style={{ color: BLUE }}>{cur.accent}</span>
             {cur.headline}
           </h1>
         </div>
 
-        {/* Middle: photo — fills remaining space. Tap Next (or swipe) to see the next one. */}
-        <div {...swipe} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div style={{
-          position: 'relative', flex: 1, overflow: 'hidden',
-          opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
-          borderTopLeftRadius: 28, borderTopRightRadius: 28,
-        }}>
+        {/* Picture in a rounded card. Tap the right side for the next one, the left for the one before. Swiping works too. */}
+        <div {...swipe} style={{ position: 'relative', flex: 1, minHeight: 0, margin: '0 24px', borderRadius: 26, overflow: 'hidden', opacity: fading ? 0 : 1, transition: 'opacity 0.25s' }}>
           {cur.card ? <CardArt radius={0} /> : (
             <>
               <div style={{
@@ -191,28 +195,18 @@ export function LandingPage() {
                 backgroundSize: cur.imgSize ?? 'cover',
                 backgroundPosition: cur.imgPosition ?? 'center 10%',
               }} />
-              <div style={{
-                position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%',
-                background: gradBot,
-              }} />
+              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%', background: gradBot }} />
             </>
           )}
-        </div>
-          {slide > 0 && (
-            <button onClick={prev} aria-label="Previous" style={{ position: 'absolute', left: 16, bottom: 16, width: 48, height: 48, borderRadius: 24, border: 'none', background: 'rgba(255,255,255,0.95)', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 4px 16px rgba(10,20,50,0.14)' }}>
-              <ChevronLeft size={24} strokeWidth={2.4} />
-            </button>
-          )}
-          <button onClick={next} aria-label="Next" style={{ position: 'absolute', right: 16, bottom: 16, height: 48, padding: '0 18px 0 22px', borderRadius: 24, border: 'none', background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', boxShadow: '0 6px 20px rgba(18,89,245,0.35)' }}>
-            Next <ChevronRight size={20} strokeWidth={2.4} />
-          </button>
+          <div aria-hidden onClick={prev} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '35%' }} />
+          <div aria-hidden onClick={next} style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: '65%' }} />
         </div>
 
         {/* Bottom: CTAs */}
         <div style={{
           background: BG, flexShrink: 0,
-          padding: `16px 24px calc(env(safe-area-inset-bottom,0px) + 16px)`,
-          display: 'flex', flexDirection: 'column', gap: 4,
+          padding: `18px 24px calc(env(safe-area-inset-bottom,0px) + 18px)`,
+          display: 'flex', flexDirection: 'column', gap: 12,
         }}>
           <button
             onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
@@ -228,18 +222,15 @@ export function LandingPage() {
           >
             Sign up
           </button>
-          <button
-            onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
-            style={{
-              width: '100%', height: 44,
-              background: 'transparent', color: BLUE,
-              border: 'none', borderRadius: 16,
-              fontSize: 15, fontWeight: 600,
-              cursor: 'pointer', fontFamily: F,
-            }}
-          >
-            Log in
-          </button>
+          <div style={{ textAlign: 'center', fontSize: 15, color: T2 }}>
+            Already have an account?{' '}
+            <button
+              onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
+              style={{ background: 'none', border: 'none', padding: 0, color: BLUE, fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', fontFamily: F }}
+            >
+              Log in
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -271,11 +262,7 @@ export function LandingPage() {
           <span style={{ fontWeight: 600, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
-          <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
-          <button onClick={prev} aria-label="Previous" style={{ width: 34, height: 34, borderRadius: 17, border: `1px solid ${DOTS_INACTIVE}`, background: 'transparent', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronLeft size={18} /></button>
-          <button onClick={next} aria-label="Next" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronRight size={18} /></button>
-        </div>
+        <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
 
         <h1 style={{
           fontSize: 'clamp(32px,3.2vw,52px)', fontWeight: 600,
