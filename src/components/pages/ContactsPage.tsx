@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useAppStore, type Contact } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
 import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 import { HideInFrame } from '../ui/HideInFrame'
@@ -37,6 +38,7 @@ function ContactAvatar({ contact, size = 44 }: { contact: Contact; size?: number
 export function ContactsPage() {
   const C = useNanTheme()
   const { contacts, addContact, removeContact, setActiveView } = useAppStore()
+  const goBack = useGoBack('contacts')
   const [query, setQuery] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [newName, setNewName] = useState('')
@@ -69,7 +71,7 @@ export function ContactsPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
         <HideInFrame>
-        <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <ArrowLeft size={15} color={C.t2} />
         </button>
         </HideInFrame>

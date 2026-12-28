@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowLeftRight, Check, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
+import { ArrowLeftRight, AtSign, Check, ChevronRight, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, MONO, ellipsis } from './shared'
 import { Option } from './CenterCard'
@@ -24,12 +24,17 @@ interface Props {
   onMove?: () => void
   /** Funding the Agent Wallet: no bank-transfer row, and the address belongs to the agent. */
   agent?: boolean
+  /** The person's Nαn name, shown above the tiles so others know what to type. Leave out on a business. */
+  nanHandle?: string
+  /** Shown instead of the name when there is none yet: opens the page to claim one. */
+  onClaim?: () => void
 }
 
 /** Every way to put money in, in one place: Nigerian bank transfer, card (Circle), or receive to your wallet address and QR. */
-export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, business, onMove }: Props) {
+export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, business, onMove, nanHandle, onClaim }: Props) {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [nameCopied, setNameCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -42,16 +47,38 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
     }).catch(() => toast.error('Could not copy the address'))
   }
 
+  const copyName = () => {
+    if (!nanHandle) return
+    navigator.clipboard.writeText(`@${nanHandle.replace(/^@/, '')}`).then(() => {
+      setNameCopied(true)
+      setTimeout(() => setNameCopied(false), 2000)
+    }).catch(() => toast.error('Could not copy the name'))
+  }
+
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Square tiles, two to a row, the same as Send money. On a full page they sit in the middle, not at the top. */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, ...(agent ? {} : { alignContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
-        {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
-        {!agent && (business
-          ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" onClick={onMove} />
-          : <Option C={C} Icon={CreditCard} label="Buy with card" onClick={() => onGo('onramp')} />)}
-        {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
-        {agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
+      {/* On a full page the name and the tiles sit together in the middle, not at the top. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, ...(agent ? {} : { justifyContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
+        {!agent && !business && (nanHandle || onClaim) && (
+          <button onClick={nanHandle ? copyName : onClaim} className="nan-home-hit" aria-label={nanHandle ? 'Copy your Nαn name' : 'Claim your Nαn name'}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '12px 14px', border: 'none', borderRadius: 22, background: C.blue, color: '#fff', fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
+            <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: '#fff', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={20} strokeWidth={2.2} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{nanHandle ? 'Your Nαn name' : 'No Nαn name yet'}</span>
+              <span style={{ display: 'block', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>{nanHandle ? `@${nanHandle.replace(/^@/, '')}` : 'Claim yours'}</span>
+            </span>
+            {nanHandle ? (nameCopied ? <Check size={18} /> : <Copy size={18} />) : <ChevronRight size={18} />}
+          </button>
+        )}
+        {/* Square tiles, two to a row, the same as Send money. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+          {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
+          {!agent && (business
+            ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" onClick={onMove} />
+            : <Option C={C} Icon={CreditCard} label="Buy with card" onClick={() => onGo('onramp')} />)}
+          {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+          {agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
+        </div>
       </div>
 
       {receiveOpen && (

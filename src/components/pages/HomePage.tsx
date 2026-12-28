@@ -506,7 +506,7 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 

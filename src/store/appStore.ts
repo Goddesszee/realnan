@@ -434,6 +434,8 @@ export interface AppState {
   activeView: string
   setActiveView: (view: string) => void
   previousView: string | null
+  /** The pages visited before this one, oldest first. Back returns to the last of them. Kept in memory only. */
+  viewHistory: string[]
 
   nanHandle: string
   setNanHandle: (h: string) => void
@@ -699,12 +701,18 @@ export const useAppStore = create<AppState>()(
       clearExecutionLog: () => set({ agentExecutionLog: [] }),
 
       activeView: 'landing',
-      setActiveView: (view) => set((s) => ({ previousView: s.activeView, activeView: view })),
+      setActiveView: (view) => set((s) => {
+        if (view === s.activeView) return {}
+        // Sign-in and landing screens are never somewhere to come back to.
+        const keep = s.activeView && s.activeView !== 'login' && s.activeView !== 'landing'
+        return { previousView: s.activeView, activeView: view, viewHistory: keep ? [...s.viewHistory, s.activeView].slice(-40) : s.viewHistory }
+      }),
       nanHandle: '',
       setNanHandle: (h) => set({ nanHandle: h }),
       showWelcome: false,
       setShowWelcome: (v) => set({ showWelcome: v }),
       previousView: null,
+      viewHistory: [],
 
       theme: 'light',
       setTheme: (t) => { document.documentElement.setAttribute('data-theme', t); set({ theme: t }) },

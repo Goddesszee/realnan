@@ -9,6 +9,7 @@ import {
   AlertCircle, Share2, FileText, QrCode, ChevronRight,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
@@ -37,6 +38,7 @@ function StatCard({ label, value, sub, color = BLUE, C }: StatCardProps) {
 export function BusinessDashboard() {
   const C = useNanTheme()
   const { activity, setActiveView } = useAppStore()
+  const goBack = useGoBack('business-dashboard')
   const { address } = useAccount()
 
   // Stable timestamp — set once on mount, does not change on re-renders
@@ -72,7 +74,7 @@ export function BusinessDashboard() {
     <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
