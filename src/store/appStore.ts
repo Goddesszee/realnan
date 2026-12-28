@@ -270,13 +270,15 @@ export interface AppNotification {
   createdAt: string
   ticketId?: string
   invoiceId?: string
-  /** Which workspace it belongs to. Support replies carry none and show in both. */
-  workspace?: 'personal' | 'business'
+  /** Which space it belongs to. Support replies carry none and show in both personal and business. The agent's own never show in either. */
+  workspace?: 'personal' | 'business' | 'agent'
 }
 
 /** The notifications of one workspace. A local one made before workspaces existed is personal; a server one with no workspace (support) is shown in both. */
-export const visibleNotifications = (list: AppNotification[], kind: 'personal' | 'business'): AppNotification[] =>
-  list.filter(n => n.workspace ? n.workspace === kind : (n.id.startsWith('local-') ? kind === 'personal' : true))
+export const visibleNotifications = (list: AppNotification[], kind: 'personal' | 'business' | 'agent'): AppNotification[] =>
+  kind === 'agent'
+    ? list.filter(n => n.workspace === 'agent')
+    : list.filter(n => n.workspace ? n.workspace === kind : (n.id.startsWith('local-') ? kind === 'personal' : true))
 
 export interface AgentWalletState {
   provisioned: boolean
@@ -451,7 +453,7 @@ export interface AppState {
   setNotifications: (n: AppNotification[]) => void
   addLocalNotification: (n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'>) => void
   markNotificationRead: (id: string) => void
-  markAllNotificationsRead: (kind?: 'personal' | 'business') => void
+  markAllNotificationsRead: (kind?: 'personal' | 'business' | 'agent') => void
   fetchNotifications: () => Promise<void>
 
   favorites: FavoriteItem[]
@@ -608,14 +610,14 @@ export const useAppStore = create<AppState>()(
         try {
           const verb: Partial<Record<ActivityType, string>> = { sent: 'sent', swap: 'swapped', bridge: 'bridged', purchase: 'spent' }
           const v = verb[item.type]
-          // Agent activity has its own log in the agent space, so it never raises a notification in personal or business.
-          if (v && item.status !== 'pending' && scope !== 'agent') {
+          // Agent activity raises notifications in the agent space only, never in personal or business.
+          if (v && item.status !== 'pending') {
             const amt = Number(item.amount) || 0
             const ok = item.status !== 'failed'
             get().addLocalNotification({
               type: 'payment',
               workspace: scope, // follows the space the payment belongs to
-              title: ok ? (item.type === 'sent' ? 'Payment sent' : `USDC ${v}`) : 'Transaction failed',
+              title: ok ? (scope === 'agent' ? `Agent ${v === 'sent' ? 'payment sent' : v}` : item.type === 'sent' ? 'Payment sent' : `USDC ${v}`) : (scope === 'agent' ? 'Agent transaction failed' : 'Transaction failed'),
               body: ok
                 ? `Amount: ${amt.toFixed(2)} USDC${item.counterparty ? `\n${item.type === 'sent' ? 'To' : 'With'}: ${item.counterparty}` : ''}${item.description ? `\nDetails: ${item.description}` : ''}`
                 : (item.description || 'Your transaction did not go through.'),

@@ -12,11 +12,31 @@ import { useAccount } from 'wagmi'
 import { useAppStore, ActivityItem } from '../store/appStore'
 import { fetchOnchainActivity, recoverCounterparties, watchArcTransfers, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
 import { refreshBalancesNow } from '../lib/balance-refresh'
+import { workspaceNow } from '../lib/workspace-now'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
 export function forceActivityRefresh() {
   _forceRefresh?.()
+}
+
+const short = (a?: string) => (a ?? '').replace(/^(0x[0-9a-fA-F]{4})[0-9a-fA-F]{32}([0-9a-fA-F]{4})$/, '$1…$2')
+
+/** Notifies each payment that arrived while the person was away (newest four, then one line for the rest) and opens Notifications first when they land on Home. */
+function announceArrived(list: ActivityItem[]) {
+  const { addLocalNotification, activeView, setActiveView } = useAppStore.getState()
+  const newest = [...list].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime())
+  for (const item of newest.slice(0, 4).reverse()) {
+    addLocalNotification({
+      type: 'payment',
+      workspace: 'personal',
+      title: `${item.token ?? 'USDC'} received`,
+      body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${short(item.counterparty)}` : ''}`,
+    })
+  }
+  if (newest.length > 4) addLocalNotification({ type: 'payment', workspace: 'personal', title: `${newest.length - 4} more payments received`, body: 'Open your history to see them.' })
+  // The money went to the personal wallet, so a business workspace is left as it is.
+  if (activeView === 'home' && workspaceNow() === 'personal') setActiveView('notifications')
 }
 
 export function usePaymentWatcher() {
@@ -66,9 +86,13 @@ export function usePaymentWatcher() {
         // AND isFirst is now false (just flipped above) — use a separate flag.
         if (wasFirst && items.length > 0) {
           const existingKeys = new Set(activity.map((a: ActivityItem) => a.txHash ?? a.id))
+          // Money that arrived while the person was away: told once, at the start of this session. A brand new device
+          // (nothing saved yet) only fills its history, so a first sign-in is never a flood of alerts.
+          const arrivedAway: ActivityItem[] = []
           // Iterate oldest-first so each addActivity prepend results in newest at top
           ;[...items].reverse().forEach(item => {
             if (!existingKeys.has(item.txHash ?? item.id)) {
+              if (existingActivity.length > 0 && item.sign === '+' && item.type === 'received') arrivedAway.push(item)
               addActivity({
                 type: item.type,
                 description: item.description,
@@ -84,6 +108,7 @@ export function usePaymentWatcher() {
               } as Omit<ActivityItem, 'id'>)
             }
           })
+          if (arrivedAway.length > 0) announceArrived(arrivedAway)
           return
         }
 

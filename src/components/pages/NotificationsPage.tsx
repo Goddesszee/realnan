@@ -35,7 +35,14 @@ function NanAppIcon({ size = 44 }: { size?: number }) {
 export function NotificationsPage() {
   const { fetchNotifications, markNotificationRead, markAllNotificationsRead, setActiveView } = useAppStore()
   // The open workspace's notifications only.
-  const { kind, items: notifications, unread: unreadCount } = useVisibleNotifications()
+  const { kind, items: accountItems, unread: accountUnread, agentItems, agentUnread } = useVisibleNotifications()
+  // Personal also has the agent's own notifications on a second tab. Business has no agent.
+  const [tab, setTab] = useState<'account' | 'agent'>('account')
+  const showTabs = kind !== 'business'
+  const onAgent = showTabs && tab === 'agent'
+  const notifications = onAgent ? agentItems : accountItems
+  const unreadCount = onAgent ? agentUnread : accountUnread
+  const space: 'personal' | 'business' | 'agent' = onAgent ? 'agent' : kind
 
   useEffect(() => {
     void fetchNotifications()
@@ -73,11 +80,11 @@ export function NotificationsPage() {
               </span>
             )}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Account activity and support updates</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Payments, deposits, account and support updates</div>
         </div>
         {unreadCount > 0 && (
           <button
-            onClick={() => markAllNotificationsRead(kind)}
+            onClick={() => markAllNotificationsRead(space)}
             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 13px', borderRadius: 9, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}
           >
             <CheckCheck size={13} />
@@ -86,13 +93,25 @@ export function NotificationsPage() {
         )}
       </div>
 
+      {showTabs && (
+        <div role="tablist" aria-label="Notifications" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)', marginBottom: 14 }}>
+          {([['account', 'My account', accountUnread], ['agent', 'Agent', agentUnread]] as const).map(([key, label, count]) => (
+            <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setOpenId(null) }}
+              style={{ flex: 1, height: 38, borderRadius: 10, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: SANS, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', background: tab === key ? 'var(--nan-blue)' : 'transparent', color: tab === key ? '#fff' : 'var(--nan-text2)' }}>
+              {label}
+              {count > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9, fontSize: 11, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: tab === key ? 'rgba(255,255,255,0.25)' : 'var(--nan-blue)', color: '#fff' }}>{count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* List */}
       {notifications.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '52px 24px', textAlign: 'center' }}>
           <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No notifications yet</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6, maxWidth: 280, margin: '0 auto' }}>
-            Account updates show here.
+            {onAgent ? 'What your agent does shows here.' : 'Account updates show here.'}
           </div>
         </div>
       ) : (
