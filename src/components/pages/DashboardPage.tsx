@@ -4,7 +4,7 @@ import { useAccount } from 'wagmi'
 import { Eye, EyeOff, ArrowUpRight, ArrowDownLeft, CreditCard, X, Copy, Check, Share2, FileText, Clock, CheckCircle2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
-import { useAppStore } from '../../store/appStore'
+import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 
@@ -12,6 +12,30 @@ const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 type PerfPeriod = '24H' | '7D' | '1M' | '3M' | '1Y'
+
+/** What Home already knows (the unified balance, the bank accounts, the workspace's own activity). Given, the desktop page shows it instead of the wallet alone. */
+export interface DashboardData {
+  loading: boolean
+  /** The big figure without its symbol, the symbol, and the currency it is in (with its flag). */
+  headline: string; symbol: string; code: string; flag: string
+  label?: string
+  subline: string | null
+  /** Dollar total behind the figure, for the balance history line. */
+  totalUsd: number
+  /** The total for the ring in the middle of the holdings. */
+  totalText: string
+  strip: Array<{ id: string; label: string; flag?: string }>
+  stripSel: string
+  onStrip: (id: string) => void
+  holdings: Array<{ label: string; flag?: string; color: string; text: string }>
+  recent: ActivityItem[]
+  fmtTx: (i: ActivityItem) => string
+  equivTx: (i: ActivityItem) => string | null
+  /** Set in the business workspace. */
+  business?: { name: string; onMoveMoney?: () => void }
+  /** Opens Home's own Receive card, so the business receives into its own wallet. */
+  onDeposit?: () => void
+}
 
 // ── tiny sparkline SVG ────────────────────────────────────────────────────────
 function Sparkline({ points, color, height = 80 }: { points: number[]; color: string; height?: number }) {
@@ -84,7 +108,7 @@ function useNgnRate() {
 }
 
 /** `onAddMoney` and `onSend` let Home open its own Add money and Send cards from the same buttons. */
-export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void; onSend?: () => void } = {}) {
+export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () => void; onSend?: () => void; data?: DashboardData } = {}) {
   const C = useNanTheme()
   const { address: wagmiAddress } = useAccount()
   const { setActiveView, activity, auth, paymentRequests } = useAppStore()
@@ -122,27 +146,30 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
   const [sparkPoints, setSparkPoints] = useState<number[]>([])
   /* eslint-disable react/set-state-in-effect */
   useEffect(() => {
-    if (activity.length === 0) { setSparkPoints([]); return }
-    let running = numVal
+    const items = data ? data.recent : onlyActivity(activity, 'personal')
+    if (items.length === 0) { setSparkPoints([]); return }
+    let running = data ? data.totalUsd : numVal
     const pts = [running]
-    const sorted = onlyActivity(activity, 'personal').sort((a, b) => Number(b.timestamp) - Number(a.timestamp)).slice(0, 20)
+    const sorted = [...items].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 20)
     sorted.forEach(tx => {
       const amt = typeof tx.amount === 'number' ? tx.amount : parseFloat(String(tx.amount))
       running = running - (tx.sign === '+' ? amt : -amt)
       pts.unshift(running)
     })
     setSparkPoints(pts)
-  }, [activity, numVal])
+  }, [activity, numVal, data])
   /* eslint-enable react/set-state-in-effect */
 
   const PERIODS: PerfPeriod[] = ['24H', '7D', '1M', '3M', '1Y']
 
   // Holdings breakdown (USDC only for now, others at 0)
-  const holdings = [
-    { label: 'USDC',    value: numVal,  color: C.blue,    pct: 100 },
-    { label: 'EURC',    value: 0,       color: '#0099CC', pct: 0 },
-    { label: 'NGN',     value: 0,       color: '#00A651', pct: 0 },
+  const holdings: Array<{ label: string; flag?: string; color: string; text: string }> = data ? data.holdings : [
+    { label: 'USDC', color: C.blue, text: `$${numVal.toFixed(2)}` },
+    { label: 'EURC', color: '#0099CC', text: '$0.00' },
+    { label: 'NGN', color: '#00A651', text: '$0.00' },
   ]
+  const recent: ActivityItem[] = data ? data.recent : activity
+  const loading = data ? data.loading : isLoading
 
   const card: React.CSSProperties = {
     background: C.surf,
@@ -161,7 +188,14 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
 
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
+          {data?.business && <span style={{ padding: '4px 10px', borderRadius: 20, background: C.blueDim, color: C.blue, fontSize: 12, fontWeight: 600, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Business · {data.business.name}</span>}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        {data?.business?.onMoveMoney && (
+          <button onClick={data.business.onMoveMoney} style={{ padding: '10px 16px', borderRadius: 50, background: 'transparent', border: `1.5px solid ${C.blue}`, color: C.blue, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap' }}>Move money</button>
+        )}
         <button
           onClick={() => setActiveView('cards')}
           aria-label="Card. Open your cards"
@@ -176,6 +210,7 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
         >
           <CreditCard size={17} aria-hidden /> Card
         </button>
+        </div>
       </div>
 
       {/* ── Total portfolio balance card ── */}
@@ -184,7 +219,7 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                Total Portfolio Balance
+                {data ? (data.label ?? 'Total balance') : 'Total Portfolio Balance'}
               </span>
               <button
                 onClick={() => setHidden(h => !h)}
@@ -193,22 +228,42 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
                 {hidden ? <EyeOff size={14} color={C.t3} /> : <Eye size={14} color={C.t3} />}
               </button>
             </div>
-            {isLoading ? (
+            {loading ? (
               <div style={{ height: 44, width: 180, background: C.surf2, borderRadius: 8 }} />
             ) : (
-              <div style={{ fontSize: 40, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
-                {hidden ? '••••••' : `$${formatted}`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                {data && (
+                  <span title={`Balance in ${data.code}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf2, color: C.text, fontSize: 13, fontWeight: 600 }}>
+                    <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>{data.flag}</span>{data.code}
+                  </span>
+                )}
+                <div style={{ fontSize: 40, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
+                  {hidden ? '••••••' : data ? `${data.symbol}${data.headline}` : `$${formatted}`}
+                </div>
               </div>
             )}
             <div style={{ fontSize: 13, color: C.t3, marginTop: 6 }}>
-              ≈ NGN {hidden ? '•••••' : (numVal * ngnRate).toLocaleString('en', { maximumFractionDigits: 0 })}
+              {data ? (data.subline ? (hidden ? '•••••' : data.subline) : null) : <>≈ NGN {hidden ? '•••••' : (numVal * ngnRate).toLocaleString('en', { maximumFractionDigits: 0 })}</>}
             </div>
+            {data && data.strip.length > 1 && (
+              <div role="tablist" aria-label="Accounts by currency" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                {data.strip.map(t => {
+                  const on = t.id === data.stripSel
+                  return (
+                    <button key={t.id} role="tab" aria-selected={on} onClick={() => data.onStrip(t.id)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${on ? C.blue : C.bdr}`, background: on ? C.blueDim : 'transparent', color: on ? C.blue : C.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                      {t.flag && <span aria-hidden style={{ fontSize: 15, lineHeight: 1 }}>{t.flag}</span>}{t.label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Deposit / Withdraw */}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
             <button
-              onClick={() => (onAddMoney ? onAddMoney() : setShowReceive(true))}
+              onClick={() => (onAddMoney ? onAddMoney() : data?.onDeposit ? data.onDeposit() : setShowReceive(true))}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 22px', borderRadius: 10,
@@ -267,17 +322,18 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
         {/* Portfolio Holdings */}
         <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: C.text, alignSelf: 'flex-start', marginBottom: 12 }}>Portfolio Holdings</span>
-          <Donut value={hidden ? '••••' : `$${formatted}`} label="Total" color={C.blue} />
+          <Donut value={hidden ? '••••' : data ? data.totalText : `$${formatted}`} label="Total" color={C.blue} />
           {/* Legend */}
           <div style={{ width: '100%', marginTop: 12 }}>
             {holdings.map(h => (
               <div key={h.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 0', borderTop: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: h.color, display: 'inline-block' }} />
+                  {h.flag && <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>{h.flag}</span>}
                   <span style={{ fontSize: 12, color: C.t2 }}>{h.label}</span>
                 </div>
                 <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: MONO }}>
-                  {hidden ? '••••' : `$${h.value.toFixed(2)}`}
+                  {hidden ? '••••' : h.text}
                 </span>
               </div>
             ))}
@@ -296,18 +352,18 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
             View all →
           </button>
         </div>
-        {activity.length === 0 ? (
+        {recent.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '28px 0', color: C.t3, fontSize: 13 }}>
             No transactions yet. Send or receive USDC to get started.
           </div>
         ) : (
-          activity.slice(0, 6).map((tx, i) => {
+          recent.slice(0, 6).map((tx, i) => {
             const isIn = tx.sign === '+'
             return (
               <div key={tx.id} style={{
                 display: 'flex', alignItems: 'center', gap: 12,
                 padding: '10px 0',
-                borderBottom: i < Math.min(activity.length, 6) - 1 ? `1px solid ${C.bdr}` : 'none',
+                borderBottom: i < Math.min(recent.length, 6) - 1 ? `1px solid ${C.bdr}` : 'none',
               }}>
                 <div style={{
                   width: 36, height: 36, borderRadius: 10, flexShrink: 0,
@@ -324,8 +380,9 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
                     {tx.counterparty || new Date(tx.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </div>
                 </div>
-                <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
-                  {tx.sign}{tx.amount} USDC
+                <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0, textAlign: 'right' }}>
+                  {data ? (hidden ? '••••' : data.fmtTx(tx)) : `${tx.sign}${tx.amount} USDC`}
+                  {data && !hidden && data.equivTx(tx) && <span style={{ display: 'block', fontSize: 11, fontWeight: 500, color: C.t3 }}>{data.equivTx(tx)}</span>}
                 </span>
               </div>
             )
