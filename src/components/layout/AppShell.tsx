@@ -800,6 +800,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              {/* Every page except Home (its own header has it) and Cards itself: one tap to your cards, including from Agent Wallet. */}
+              {activeView !== 'home' && activeView !== 'cards' && (
+                <button onClick={() => go('cards')} aria-label="Card. Open your cards" title="Your cards"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
+                  <CreditCard size={14} aria-hidden />Card
+                </button>
+              )}
               <NetworkPill />
               {/* The pay link is the person's own: the business has its own under Profile, so it is not shown in the business workspace. */}
               {!business && <NanNameBadge onClaim={() => go('nan-name')} C={C} />}

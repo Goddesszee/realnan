@@ -18,6 +18,7 @@ import { pinStatus } from '../../lib/proxim-customer'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { RewardsSheet } from './RewardsSheet'
+import { payerAddress } from '../../lib/ramp-fund'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { LogoSetting } from '../LogoSetting'
@@ -41,7 +42,10 @@ export function ProfilePage() {
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   const payAddr = address ?? auth?.circleWalletAddress
   // The open workspace decides whose profile this is: the person's own, or the business account's.
-  const ws = useWorkspace(payAddr ?? '')
+  // The same address the Personal | Business switch uses (a passkey sign-in has only a wallet address), so this page always follows the open workspace.
+  let proxAddr = ''
+  try { proxAddr = payerAddress({ address }) } catch { /* not signed in */ }
+  const ws = useWorkspace(proxAddr)
   const biz = ws.kind === 'business'
   const identity = useIdentityStatus()
   // The business has its own @name, held by its own wallet.
