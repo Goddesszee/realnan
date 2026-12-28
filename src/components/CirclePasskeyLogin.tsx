@@ -338,7 +338,7 @@ export async function getPasskeyAdapter({
     },
   }
 
-  return createViemAdapterFromProvider({ provider: viemCompatibleProvider as import('viem').EIP1193Provider })
+  return createViemAdapterFromProvider({ provider: viemCompatibleProvider as import('viem').EIP1193Provider, getPublicClient: (await import('../lib/arc-client')).resilientPublicClient })
 }
 
 /** Signs a message with the passkey wallet, to prove the wallet is yours. The server checks it against the wallet contract. */

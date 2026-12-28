@@ -15,6 +15,7 @@
  *   - swap()/bridge() called only from explicit button click
  *   - Swap is routed through LiFi (third-party aggregator) — user is informed
  */
+import { resilientPublicClient } from '../../lib/arc-client'
 import React, { useState, useCallback } from 'react'
 import {
   Wallet, ArrowRight, RefreshCw, AlertCircle,
@@ -385,7 +386,7 @@ export function UniversalPayPanel({
       // Swap — get an estimate from AppKit
       if (chainId !== route.sourceChainId) await switchChainAsync({ chainId: route.sourceChainId })
       const provider = (await connector.getProvider()) as EIP1193Provider
-      const adapter = await createViemAdapterFromProvider({ provider })
+      const adapter = await createViemAdapterFromProvider({ provider, getPublicClient: resilientPublicClient })
       const est = await kit.estimateSwap({
         from: { adapter, chain: route.sourceChain as SwapChainId },
         to: { chain: SwapChain.Arc, recipientAddress: toAddress },

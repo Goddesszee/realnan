@@ -16,6 +16,8 @@
  * - "Bridge again" success state matches SwapPage success screen.
  * - inCard padding tokens brought in line with SwapPage (14 px side gutter).
  */
+import { resilientPublicClient } from '../../lib/arc-client'
+import { humanizeError } from '../../lib/friendly-error'
 import React, { useState, useEffect, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAccount, useChainId, useSwitchChain } from 'wagmi'
@@ -67,9 +69,7 @@ interface BridgeChain {
 // Circle blockchain ids for creating an email/Google (UCW) wallet on another chain.
 /** Hide raw viem/RPC dumps from users: show one plain sentence instead. */
 function cleanBridgeError(msg: string): string {
-  if (/exceeds defined timeout|HTTP request failed|Raw Call Arguments|viem@|Read contract failed/i.test(msg))
-    return 'The network was slow to respond. Nothing was sent. Please tap Bridge again.'
-  return msg.length > 220 ? msg.slice(0, 220) + '…' : msg
+  return humanizeError(msg, 'The bridge did not finish. Nothing was lost. Please try again.')
 }
 
 const UCW_CHAIN_ENUM: Record<number, string> = { 1: 'ETH', 8453: 'BASE', 42161: 'ARB', 10: 'OP', 137: 'MATIC', 43114: 'AVAX', 130: 'UNI' }
@@ -164,7 +164,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
       await new Promise(r => setTimeout(r, 1400))
       onFunded()
     } catch (e) {
-      setFundErr(e instanceof Error ? e.message : 'Transfer failed')
+      setFundErr(humanizeError(e, 'Transfer failed. Please try again.'))
     } finally {
       setFunding(false)
     }
@@ -553,7 +553,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
       setMsg({ message: m.message, attestation: m.attestation, destDomain })
       setStatus('ready')
     } catch (e) {
-      setErrText(e instanceof Error ? e.message : 'Could not fetch attestation')
+      setErrText(humanizeError(e, 'Could not fetch the confirmation. Please try again.'))
       setStatus('error')
     }
   }, [txHash, srcChain.cctpDomain])
@@ -589,7 +589,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
       await client.waitForTransactionReceipt({ hash })
       setStatus('done')
     } catch (e) {
-      const m = e instanceof Error ? e.message : 'Mint failed'
+      const m = humanizeError(e, 'Mint failed. Please try again.')
       setErrText(m.includes('already') || m.includes('Used nonce') ? 'This transfer was already minted. Check your destination wallet balance.' : m.slice(0, 200))
       setStatus('error')
     }
@@ -916,7 +916,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           }
           walletId = w.id; userAddress = w.address; srcAccountType = w.accountType === 'EOA' ? 'EOA' : 'SCA'
         } catch (e) {
-          setErrMsg(e instanceof Error ? e.message : 'Could not prepare your wallet.'); setStatus('error'); return
+          setErrMsg(humanizeError(e, 'Could not prepare your wallet.')); setStatus('error'); return
         }
       }
 
@@ -953,7 +953,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           }
           recipient = dw.address
         } catch (e) {
-          setErrMsg(e instanceof Error ? e.message : `Could not prepare your ${toChain.label} wallet.`); setStatus('error'); return
+          setErrMsg(humanizeError(e, `Could not prepare your ${toChain.label} wallet.`)); setStatus('error'); return
         }
       }
 
@@ -1096,7 +1096,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             status: step.state === 'success' ? 'done' : step.state === 'error' ? 'error' : 'idle',
             txHash: step.txHash,
           })
-          if (step.state === 'error') setErrMsg(String(step.error ?? step.message ?? step.name + ' failed').slice(0, 300))
+          if (step.state === 'error') setErrMsg(cleanBridgeError(String(step.error ?? step.message ?? step.name + ' failed')))
         }
         const topState     = result.state
         const allStepsDone = (result.steps ?? []).filter(s => s.name !== 'mint').every(s => s.state === 'success')
@@ -1108,7 +1108,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           setStatus('error')
           const failedStep = result.steps?.find(s => s.state === 'error')
           const detail = failedStep
-            ? String(failedStep.error ?? failedStep.message ?? failedStep.reason ?? failedStep.name + ' step failed').slice(0, 300)
+            ? cleanBridgeError(String(failedStep.error ?? failedStep.message ?? failedStep.reason ?? failedStep.name + ' step failed'))
             : `Bridge state: ${String(result.state ?? 'unknown')}. Check your wallet has enough USDC.`
           setErrMsg(detail)
         }
@@ -1142,7 +1142,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       // A single viem adapter covers all EVM chains — App Kit uses the chain
       // name string to know which chain each side of the bridge operates on,
       // not the currently connected network.
-      const adapter = await createViemAdapterFromProvider({ provider })
+      const adapter = await createViemAdapterFromProvider({ provider, getPublicClient: resilientPublicClient })
 
       // Live step events — update progress strip in real time.
       // Listeners are removed immediately after bridge() resolves to avoid

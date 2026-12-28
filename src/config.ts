@@ -86,7 +86,8 @@ export const config = createConfig({
     })] : []),
   ],
   transports: {
-    [arc.id]:         http('https://rpc.mainnet.arc.io'),
+    // Retries with a wait when the public node says it is busy, and groups reads into fewer requests.
+    [arc.id]:         http('https://rpc.mainnet.arc.io', { retryCount: 5, retryDelay: 400, batch: { wait: 20 } }),
     [mainnet.id]:     http(),
     [base.id]:        http(),
     [arbitrum.id]:    http(),

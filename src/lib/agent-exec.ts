@@ -10,6 +10,7 @@
  * agent never reports a transaction that did not happen.
  */
 
+import { resilientPublicClient } from './arc-client'
 import { AppKit } from '@circle-fin/app-kit'
 import { swapKeyConfig } from '../lib/swap-key'
 import { swapCustomFee, bridgeCustomFee } from '../lib/fee-config'
@@ -121,7 +122,7 @@ async function getWagmiAdapter(env: WagmiEnv) {
     catch { throw new Error('Please switch your wallet to Arc and try again.') }
   }
   const provider = (await env.connector.getProvider()) as EIP1193Provider
-  return createViemAdapterFromProvider({ provider })
+  return createViemAdapterFromProvider({ provider, getPublicClient: resilientPublicClient })
 }
 
 async function getAppKitAdapter(kind: SignerKind, env: WagmiEnv) {

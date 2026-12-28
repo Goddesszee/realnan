@@ -1,4 +1,6 @@
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { resilientPublicClient } from '../../lib/arc-client'
+import { humanizeError } from '../../lib/friendly-error'
 import { getBizCreds } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
 import React, { useState, useCallback, useRef } from 'react'
@@ -259,7 +261,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     // Switch wallet to Arc before creating the adapter
     if (chainId !== CHAIN_ID) await switchChainAsync({ chainId: CHAIN_ID })
     const provider = (await connector.getProvider()) as EIP1193Provider
-    return createViemAdapterFromProvider({ provider })
+    return createViemAdapterFromProvider({ provider, getPublicClient: resilientPublicClient })
   }
 
   // ── Circle UCW user path: estimate → PIN popup → confirm ──────────────────
@@ -368,7 +370,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     if (msg.toLowerCase().includes('insufficient')) return `Insufficient balance to swap ${amountIn} ${tokenIn}.`
     if (msg.toLowerCase().includes('slippage')) return `The price moved too much. Please get a new quote and try again.`
     if (msg.toLowerCase().includes('validation failed') && msg.toLowerCase().includes('apikey')) return `Swap configuration error. Please refresh the page and try again.`
-    return msg
+    return humanizeError(e)
   }
 
   // ── EIP-1193 browser wallet path ──────────────────────────────────────────

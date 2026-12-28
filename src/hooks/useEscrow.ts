@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { humanizeError } from '../lib/friendly-error'
 import { useAccount, useWriteContract } from 'wagmi'
 import { encodeFunctionData, erc20Abi } from 'viem'
 import { getUsdc } from '@/onchain-facts'
@@ -61,7 +62,7 @@ export function useEscrow() {
     setBusy(true); setError('')
     try { return await job() } catch (e) {
       const msg = e instanceof Error ? e.message : 'Something went wrong'
-      setError(/reject|denied|cancel/i.test(msg) ? 'You cancelled the transaction' : msg.split('\n')[0].slice(0, 160))
+      setError(/reject|denied|cancel/i.test(msg) ? 'You cancelled the transaction' : humanizeError(msg.split('\n')[0]))
       return undefined
     } finally { setBusy(false) }
   }, [])
