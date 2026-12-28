@@ -31,6 +31,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
+import { NetworkLogo } from '../ui/NetworkLogo'
 import { requestAddMoney, requestHistory, requestSendCard } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
@@ -537,20 +538,11 @@ function NetworkPill({ compact = false }: { compact?: boolean }) {
   const switching = isPending
 
   if (isArc) {
-    // Green pill — on Arc
+    // On Arc: just the Arc logo.
     return (
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 5,
-        padding: compact ? '4px 9px' : '5px 11px',
-        borderRadius: 20,
-        background: 'rgba(16,185,129,0.10)',
-        border: '1px solid rgba(16,185,129,0.25)',
-        flexShrink: 0,
-        userSelect: 'none',
-      }}>
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981', flexShrink: 0 }} />
-        <span style={{ fontSize: compact ? 11 : 12, fontWeight: 600, color: '#10B981', fontFamily: F }}>Arc</span>
-      </div>
+      <span title="Connected to Arc" role="img" aria-label="Connected to Arc" style={{ display: 'flex', flexShrink: 0, userSelect: 'none' }}>
+        <NetworkLogo name="arc" size={compact ? 26 : 30} />
+      </span>
     )
   }
 
@@ -806,6 +798,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button onClick={() => go('cards')} aria-label="Card. Open your cards" title="Your cards"
                   style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
                   <CreditCard size={14} aria-hidden />Card
+                </button>
+              )}
+              {/* Rewards is a personal feature, one tap from the top bar. */}
+              {!business && (
+                <button onClick={() => setRewardsOpen(true)} aria-label="Rewards" title="Rewards"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${rewardsOpen ? 'rgba(18,89,245,0.4)' : C.bdr}`, background: rewardsOpen ? 'rgba(18,89,245,0.1)' : C.surf, color: rewardsOpen ? NAN_BLUE : C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
+                  <Gift size={14} aria-hidden />Rewards
                 </button>
               )}
               <NetworkPill />
