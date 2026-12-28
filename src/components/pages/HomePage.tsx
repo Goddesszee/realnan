@@ -18,7 +18,7 @@ import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
-import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
+import { HeldMoneySheet } from '../home/HeldMoneySheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { BusinessWalletStep } from '../home/BusinessWalletStep'
 import { cachedBusinessWallet } from '../../lib/business-wallet'
@@ -437,6 +437,7 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
+        held={{ amount: hidden ? '••••' : prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`, onOpen: () => setHeldOpen(true) }}
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label, canExchange: !!bizWallet, verified: prox.verified === true } : undefined}
         onWorkspace={() => setWorkspaceOpen(true)}
@@ -588,9 +589,11 @@ export function HomePage() {
         </Sheet>
       )}
 
-      {heldOpen && heldDestination && (
-        <Sheet title="Move to my wallet" onClose={() => setHeldOpen(false)} zIndex={1300}>
-          <HeldBalanceSheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd ?? 0} destination={heldDestination} onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
+      {heldOpen && (
+        <Sheet title="Held money" onClose={() => setHeldOpen(false)} zIndex={1300}>
+          <HeldMoneySheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd} failed={prox.balanceFailed} destination={heldDestination}
+            onReload={() => prox.reload()} onCreateWallet={isBiz && bw.canHaveWallet && bw.wallet === null ? () => void bw.create() : undefined} creatingWallet={bw.creating}
+            onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
         </Sheet>
       )}
 

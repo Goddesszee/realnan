@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, Banknote, ChevronDown, ChevronRight, Plus, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -72,6 +72,8 @@ interface Props {
   onMoveMoney?: () => void
   /** Formats a dollar amount in the currency the balance is shown in (business overview). */
   formatUsd?: (usd: number) => string
+  /** One place for money held for the person (card withdrawals, refunds, bank deposits turned into USDC): the amount to show, and how to open it. */
+  held?: { amount: string; onOpen: () => void }
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -184,6 +186,18 @@ export function HomeCalm(p: Props) {
         )}
         {p.hideActions && p.bankAction && (
           <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
+        )}
+
+        {p.held && (
+          <button onClick={p.held.onOpen} className="nan-home-hit" aria-label="Held money" style={{ marginTop: 14, width: '100%', minHeight: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, fontFamily: F, cursor: 'pointer', textAlign: 'left' }}>
+            <span style={{ width: 36, height: 36, borderRadius: 18, background: C.isDark ? C.bg : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Banknote size={18} strokeWidth={1.6} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>Held money</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: C.t2, marginTop: 1 }}>Card withdrawals and refunds wait here</span>
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 600, ...NUM }}>{p.held.amount}</span>
+            <ChevronRight size={16} color={C.t3} />
+          </button>
         )}
 
         {p.business ? (
