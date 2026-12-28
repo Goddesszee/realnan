@@ -39,6 +39,7 @@ import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
+import { BankTransferChoice } from '../home/BankTransferChoice'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
 import { OPEN_ADD_MONEY_EVENT, OPEN_HISTORY_EVENT, OPEN_SEND_EVENT, takeAddMoneyRequest, takeHistoryRequest, takeSendCardRequest } from '../../lib/open-send-card'
@@ -51,6 +52,8 @@ import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
+/** The currencies offered as a virtual international account. */
+const INTL_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED'] as const
 
 
 /**
@@ -219,7 +222,8 @@ export function HomePage() {
     return () => window.removeEventListener(OPEN_ADD_MONEY_EVENT, open)
   }, [])
   /** Inside Add money: true while the bank transfer currency list is showing. */
-  const [addBank, setAddBank] = useState(false)
+  /** Bank transfer on Add money: first the Nigerian or international choice, then the international currencies. */
+  const [addBank, setAddBank] = useState<false | 'choose' | 'intl'>(false)
   const [abroadOpen, setAbroadOpen] = useState(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
   /** The currency whose account page is open (from the Accounts list). */
@@ -502,14 +506,20 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank(true) }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
-      {addMoneyOpen && addBank && (
-        <CenterCard full C={C} title="Bank transfer" subtitle="Choose the currency you will send" Icon={Landmark} onClose={() => setAddBank(false)}>
+      {addMoneyOpen && addBank === 'choose' && (
+        <CenterCard full C={C} title="Bank transfer" subtitle="Choose the account you want" Icon={Landmark} onClose={() => setAddBank(false)}>
+          <BankTransferChoice C={C} onNaira={() => setAcctDetail('NGN')} onInternational={() => setAddBank('intl')} />
+        </CenterCard>
+      )}
+
+      {addMoneyOpen && addBank === 'intl' && (
+        <CenterCard full C={C} title="International account" subtitle="Choose the currency" Icon={Globe} onClose={() => setAddBank('choose')}>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 22, overflow: 'hidden' }}>
-            <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
+            <BankAccountsList C={C} byCode={banks} codes={INTL_CURRENCIES} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
           </div>
         </CenterCard>
       )}

@@ -8,19 +8,19 @@ import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 
-interface Props { C: NanTheme; byCode: Record<string, Acct>; open?: string; /** Called after an account is created so the list can refresh. */ onChanged: () => void; /** Identity check for the global accounts is approved. */ verified?: boolean; /** When set, tapping a currency opens its own card instead of expanding in the list. */ onOpen?: (code: string) => void }
+interface Props { C: NanTheme; byCode: Record<string, Acct>; open?: string; /** Called after an account is created so the list can refresh. */ onChanged: () => void; /** Identity check for the global accounts is approved. */ verified?: boolean; /** When set, tapping a currency opens its own card instead of expanding in the list. */ onOpen?: (code: string) => void; /** Only these currencies, in this order. Without it every currency shows. */ codes?: readonly string[] }
 
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
 
 /** All bank account currencies, each with its balance and, when tapped, its bank details. Missing ones offer a set-up. */
-export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen }: Props) {
+export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen, codes }: Props) {
   const [expanded, setExpanded] = useState(open ?? '')
   const [copied, setCopied] = useState('')
   const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(""), 1800) }).catch(() => toast.error("Could not copy")) }
 
   return (
     <section aria-label="Bank accounts" style={{ fontFamily: F }}>
-      {BANK_CURRENCIES.map((code, i) => {
+      {(codes ?? BANK_CURRENCIES).map((code, i) => {
         const a = byCode[code]
         const isOpen = !onOpen && expanded === code
         return (

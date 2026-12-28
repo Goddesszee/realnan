@@ -8,6 +8,7 @@ import { BankSetup } from '../cards/BankSetup'
 import { BANK_TITLES } from '../../hooks/useProximAccounts'
 import { currencyFlag, useFxRates } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
+import { AccountFeatures } from './AccountFeatures'
 
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
 
@@ -81,6 +82,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
         </button>
       )}
 
+      {!acct && !hideRest && <AccountFeatures C={C} code={code} />}
       {!acct && !hideRest && <BankSetup code={code} onChanged={onChanged} />}
     </div>
   )
