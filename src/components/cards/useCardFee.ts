@@ -84,12 +84,12 @@ export function useCardFee(address: string) {
    * Makes sure the $2 opening fee of a non-naira account has been paid, in USDC from the wallet, before the account is made. The same steps as the card fee:
    * the server quotes it, the payment is read from the chain, and the account is refused without it. Throws, and nothing is opened, if it could not be paid.
    */
-  const ensureOpenFeePaid = useCallback(async (notify: (m: string) => void, purpose: 'open' | 'monthly' = 'open'): Promise<void> => {
+  const ensureOpenFeePaid = useCallback(async (notify: (m: string) => void, purpose: 'open' | 'monthly' = 'open', currency?: string): Promise<void> => {
     if (business && !bizWallet) throw new Error('Set up your business wallet first, then try again.')
     const pk = `${kind}:acct`
     const earlier = readPending(address, pk)
     if (earlier) await claim(earlier, notify, 'acct-fee-claim', pk)
-    const q = await callCustomer<Quote>(address, 'acct-fee-quote', { purpose })
+    const q = await callCustomer<Quote>(address, 'acct-fee-quote', { purpose, ...(currency ? { currency } : {}) })
     if (!(q.payMicro > 0)) return
     if (business && bizWallet) {
       if (bizWallet.session === 'biz') await callCustomer(address, 'register-biz-wallet', {})

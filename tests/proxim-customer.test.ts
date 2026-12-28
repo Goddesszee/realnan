@@ -929,6 +929,8 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   expect(Number(store.get(`cardfee:credit:${ME.toLowerCase()}:acct`))).toBe(0)
   const sub = JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; nextChargeAt: number }
   expect(sub.status).toBe('active'); expect(sub.nextChargeAt).toBeGreaterThan(Date.now())
+  // the monthly price agreed is Proxim's own $2 for a dollar account plus Nαn's $0.50
+  expect((sub as unknown as { monthlyMicro: number; proximMicro: number })).toMatchObject({ monthlyMicro: 2_500_000, proximMicro: 2_000_000 })
   // the card fee pool is a different pool: card credit cannot pay for an account
   store.delete(`cardfee:credit:${ME.toLowerCase()}:acct`)
   store.set(`cardfee:credit:${ME.toLowerCase()}`, 50_000_000)

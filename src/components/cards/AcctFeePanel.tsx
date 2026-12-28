@@ -12,9 +12,13 @@ import { PinInput } from './PinInput'
 
 export interface AcctFees {
   openFeeUsd: number; monthlyFeeUsd: number; noticeDays: number; exempt: boolean; creditUsd: number
-  subs: Array<{ currency: string; status: 'active' | 'past_due' | 'closed'; nextChargeAt: number; agreedAt: number }>
+  /** Each currency's monthly price: what the partner bills for that account (`proximUsd`) plus Nαn's $0.50. */
+  monthly?: Record<string, { usd: number; proximUsd: number }>
+  subs: Array<{ currency: string; status: 'active' | 'past_due' | 'closed'; nextChargeAt: number; agreedAt: number; monthlyUsd?: number }>
 }
 const usd = (n: number) => `$${n.toFixed(2)}`
+/** The monthly price of an account in one currency. */
+const priceOf = (f: AcctFees, currency: string) => f.monthly?.[currency]?.usd ?? f.monthlyFeeUsd
 /** The date of a charge, in Nigerian time. */
 const chargeDate = (at: number) => new Date(at + 3_600_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -49,13 +53,14 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
     <div style={{ background: SURF2, borderRadius: 14, padding: '14px 14px 12px', marginBottom: 12, fontFamily: F }}>
       <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 6 }}>{currency} account fees</div>
       <Row k="Opening fee (once)" v={usd(fees.openFeeUsd)} />
-      <Row k="Monthly fee" v={usd(fees.monthlyFeeUsd)} />
+      <Row k="Monthly fee" v={usd(priceOf(fees, currency))} />
+      {fees.monthly?.[currency] && <div style={{ fontSize: 12, color: T3, margin: '-2px 0 4px' }}>{usd(fees.monthly[currency].proximUsd)} from our banking partner plus {usd(priceOf(fees, currency) - fees.monthly[currency].proximUsd)} for Nαn</div>}
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
         The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it. Money you receive in this currency costs 3%, taken when it arrives.
       </div>
       <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
         <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
-        <span>I agree to pay {usd(fees.monthlyFeeUsd)} every month for this account, charged by Nαn.</span>
+        <span>I agree to pay {usd(priceOf(fees, currency))} every month for this account, charged by Nαn.</span>
       </label>
       {owed > 0 && <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={owed} />}
       {owed > 0 && source === 'held' && <PinInput value={pin} onChange={setPin} label="Enter your PIN" length={4} />}
@@ -84,7 +89,7 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
   /** The person approves the month's fee from their own wallet (USDC, or EURC converted). It is used first when the charge runs. */
   const payFromWallet = async () => {
     setPaying('Please wait…'); setError('')
-    try { await ensureOpenFeePaid(m => setPaying(m), 'monthly'); setPaying(''); onChanged() } catch (e) { setError(errText(e)); setPaying('') }
+    try { await ensureOpenFeePaid(m => setPaying(m), 'monthly', currency); setPaying(''); onChanged() } catch (e) { setError(errText(e)); setPaying('') }
   }
   if (fees.exempt) return null
   return (
@@ -92,19 +97,19 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
       {error && <Err text={error} />}
       {sub ? (
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
-          {usd(fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)} · money received costs 3%
+          {usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)} · money received costs 3%
           {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
           <div style={{ marginTop: 8 }}>
-            <Btn small ghost onClick={() => void payFromWallet()} disabled={!!paying}>{paying || `Pay ${usd(fees.monthlyFeeUsd)} from my wallet`}</Btn>
+            <Btn small ghost onClick={() => void payFromWallet()} disabled={!!paying}>{paying || `Pay ${usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} from my wallet`}</Btn>
             <span style={{ fontSize: 12, color: T3, marginLeft: 8 }}>Used first on the 1st. Otherwise it is taken from your account.</span>
           </div>
         </div>
       ) : (
         <div>
-          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 8 }}>This account costs {usd(fees.monthlyFeeUsd)} a month, charged at 12:00am on the 1st. Approve it to keep the account open.</div>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 8 }}>This account costs {usd(priceOf(fees, currency))} a month, charged at 12:00am on the 1st. Approve it to keep the account open.</div>
           <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: TEXT, marginBottom: 8, cursor: 'pointer' }}>
             <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
-            <span>I agree to pay {usd(fees.monthlyFeeUsd)} every month for this account.</span>
+            <span>I agree to pay {usd(priceOf(fees, currency))} every month for this account.</span>
           </label>
           <Btn small onClick={() => void run('acct-fee-agree')} disabled={!agree || busy}>{busy ? 'Saving…' : 'Approve monthly fee'}</Btn>
         </div>

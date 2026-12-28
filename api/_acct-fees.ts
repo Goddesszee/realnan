@@ -28,8 +28,12 @@ export interface AcctSub {
   address: string
   kind: AcctKind
   currency: string
-  /** When the person agreed to the $2 a month. */
+  /** When the person agreed to the monthly fee. */
   agreedAt: number
+  /** The monthly fee agreed, in micro-USDC: Proxim's charge for this currency plus Nαn's $0.50. Older records have none and use the $2 default. */
+  monthlyMicro?: number
+  /** What Proxim bills Nαn each month for this account, in micro-USDC (for the admin's view of how it is deducted). */
+  proximMicro?: number
   openedAt: number
   /** The first moment the next monthly charge may run (00:00 Nigerian time on a 1st). */
   nextChargeAt: number
@@ -67,9 +71,9 @@ export const isNoticeDue = (s: AcctSub, now: number) =>
   s.status !== 'closed' && now < s.nextChargeAt && now >= s.nextChargeAt - NOTICE_DAYS * DAY_MS && s.noticeFor !== cycleOf(s.nextChargeAt)
 
 /** A new subscription, as made when the account opens. The first monthly charge is on the next 1st. */
-export function newSub(a: { gid: number | string; address: string; kind: AcctKind; currency: string; now?: number }): AcctSub {
+export function newSub(a: { gid: number | string; address: string; kind: AcctKind; currency: string; now?: number; monthlyMicro?: number; proximMicro?: number }): AcctSub {
   const now = a.now ?? Date.now()
-  return { gid: a.gid, address: a.address.toLowerCase(), kind: a.kind, currency: a.currency.toUpperCase(), agreedAt: now, openedAt: now, nextChargeAt: nextChargeAfter(now), status: 'active' }
+  return { gid: a.gid, address: a.address.toLowerCase(), kind: a.kind, currency: a.currency.toUpperCase(), agreedAt: now, openedAt: now, nextChargeAt: nextChargeAfter(now), status: 'active', ...(a.monthlyMicro ? { monthlyMicro: a.monthlyMicro } : {}), ...(a.proximMicro ? { proximMicro: a.proximMicro } : {}) }
 }
 
 // ── storage ─────────────────────────────────────────────────────────────────

@@ -39,6 +39,8 @@ import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
 import { convertPartnerHeld, partnerId, savePartnerId } from './_fees-wallet.js'
+import { ACCT_MONTHLY_FEE_MICRO, allSubs, type SubKv } from './_acct-fees.js'
+import { monthlyFeeMicro } from './_acct-prices.js'
 import { getSession, getUser } from './_auth-core.js'
 import { supportAi, type SupportTurn } from './_support-ai.js'
 
@@ -300,6 +302,34 @@ async function feeEarnings() {
   return { feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null, partnerId: id, autoSweep: /^\d{4,8}$/.test((process.env.FEES_SWEEP_PIN ?? '').trim()) }
 }
 
+/**
+ * How Proxim's monthly account charge lines up with what Nαn collects. Proxim bills the partner account each month for every active non-naira account
+ * (its published rate for the currency); the person pays that plus $0.50. Counts the accounts opened through Nαn since these fees began, so older accounts are not in it.
+ */
+async function acctBilling(kv: RedisClient) {
+  const subs = (await allSubs(kv as unknown as SubKv).catch(() => [])).filter(s => s.status !== 'closed')
+  const rows = new Map<string, { currency: string; accounts: number; proximUsd: number; nanUsd: number }>()
+  for (const s of subs) {
+    const r = rows.get(s.currency) ?? { currency: s.currency, accounts: 0, proximUsd: 0, nanUsd: 0 }
+    r.accounts += 1
+    r.proximUsd += (s.proximMicro ?? (await monthlyFeeMicro(s.currency)).proximMicro) / 1e6
+    r.nanUsd += (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6
+    rows.set(s.currency, r)
+  }
+  const list = [...rows.values()].map(r => ({ ...r, proximUsd: Math.round(r.proximUsd * 100) / 100, nanUsd: Math.round(r.nanUsd * 100) / 100 }))
+  // What actually left the partner account for these charges, as its own history shows it (empty when Proxim words them differently).
+  let recent: Array<{ at: string; text: string; amount: number }> = []
+  try {
+    const id = await partnerId()
+    if (id !== null) {
+      const t = (await proximRequest<{ transactions?: Array<Record<string, unknown>> }>(`/wallets/${id}/transactions?limit=100`)).data.transactions ?? []
+      recent = t.filter(x => /maint|monthly|virtual account|billing|account fee/i.test(`${x.type ?? ''} ${x.narration ?? ''} ${x.description ?? ''}`))
+        .slice(0, 10).map(x => ({ at: String(x.createdAt ?? ''), text: String(x.narration ?? x.description ?? x.type ?? 'Account fee').slice(0, 80), amount: Number(x.amountUsdc ?? x.amount ?? 0) || 0 }))
+    }
+  } catch { /* shown as nothing found */ }
+  return { accounts: subs.length, rows: list, proximUsd: Math.round(list.reduce((n, r) => n + r.proximUsd, 0) * 100) / 100, nanUsd: Math.round(list.reduce((n, r) => n + r.nanUsd, 0) * 100) / 100, recent }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   Object.entries(CORS).forEach(([k, v]) => res.setHeader(k, v))
   if (req.method === 'OPTIONS') return res.status(204).end()
@@ -433,14 +463,14 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       log: await readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
       ngnPerUsd: await ngnPerUsd(),
       earnings: await feeEarnings(),
+      acctBilling: await acctBilling(kv),
       markupRefusedToday: refused,
       schedule: [
         { id: 'naira_deposit', group: 'Fiat', label: 'Naira deposit (bank transfer to USDC)', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the Proxim order. Proxim settles it into the developer account.' },
         { id: 'naira_payout', group: 'Fiat', label: 'Naira payout to a bank', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the order when paid from the wallet. Taken first as a USDC transfer when paid from held balances.' },
         { id: 'intl_payout', group: 'International', label: 'Payout in another currency', rate: `${pct(INTL_FEE_BPS)} of the payout in USD`, how: 'Taken first as a USDC transfer to the fee account, then the payout is sent.' },
-        { id: 'intl_receive', group: 'International', label: 'Receiving another currency and converting to USDC', rate: 'Free', how: 'Proxim credits the account itself.' },
         { id: 'card', group: 'Cards', label: 'Card creation and top-ups', rate: `${pct(cardFeeBps())} of every load, no cap`, how: 'Paid in USDC to the fee wallet (checked on chain) when the card is funded from the wallet, or taken first into the partner account when it is funded from held money. Proxim\'s own card fees are separate.' },
-        { id: 'acct', group: 'Accounts', label: 'Non-naira accounts', rate: '$1 to open, $2 a month', how: 'The opening fee is paid before the account is made, from the wallet (checked on chain) or from held money. The monthly fee is charged at 12:00am (Nigerian time) on the 1st, from a payment the person made from their wallet or from their account at the partner. People are told 2 days before.' },
+        { id: 'acct', group: 'Accounts', label: 'Non-naira accounts', rate: '$1 to open; monthly: Proxim\'s charge for the currency plus $0.50 (USD $2.50)', how: 'The opening fee is paid before the account is made, from the wallet (checked on chain) or from held money. The monthly fee matches what Proxim bills the partner account for that account, plus $0.50. It is charged at 12:00am (Nigerian time) on the 1st, from a payment the person made from their wallet or from their account at the partner. People are told 2 days before.' },
         { id: 'receive', group: 'Accounts', label: 'Money received in another currency', rate: '3% of its dollar value', how: 'Taken from the person\'s account at the partner when the deposit completes, then the rest is moved on to their wallet.' },
         { id: 'buy', group: 'Fiat', label: 'Buying USDC with a card or bank', rate: pct(onrampFeeBps()), how: 'Owed after the deposit and paid in USDC to the fee wallet.' },
         { id: 'swap', group: 'Crypto', label: 'Swap', rate: pct(swapFeeConfig().customFee.percentageBps), how: 'Taken in the same transaction by Circle App Kit.' },

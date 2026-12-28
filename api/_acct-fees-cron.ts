@@ -26,7 +26,7 @@ const accountEmail = async (kv: { get: <T>(k: string) => Promise<T | null> }, ad
 }
 
 export function messageFor(s: AcctSub, kind: 'notice' | 'charged' | 'failed' | 'closed'): { title: string; body: string } {
-  const fee = `$${(ACCT_MONTHLY_FEE_MICRO / 1e6).toFixed(2)}`
+  const fee = `$${((s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6).toFixed(2)}`
   if (kind === 'notice') return { title: `${s.currency} account fee on ${chargeDateText(s.nextChargeAt)}`, body: `Your ${s.currency} account costs ${fee} a month. We will charge it at 12:00am on ${chargeDateText(s.nextChargeAt)}. You can pay it from your wallet in Accounts, or keep enough in your account. To stop the charge, close the account in Accounts before then.` }
   if (kind === 'charged') return { title: `${s.currency} account fee charged`, body: `We charged ${fee} for your ${s.currency} account this month.` }
   if (kind === 'failed') return { title: `${s.currency} account fee not paid`, body: `We could not charge ${fee} for your ${s.currency} account. Add money to your account, pay it from your wallet in Accounts, or close the account.` }
@@ -40,10 +40,10 @@ export function buildDeps(kv: NonNullable<ReturnType<typeof getRedis>>, now: num
     charge: async (s, cycle) => {
       try {
         // A payment the person made ahead from their wallet ("Pay from wallet" on the account) is used first.
-        const spent = await spendFee(kv as unknown as FeeKv, s.address, `acctm_${s.kind}_${s.currency}_${cycle}`, 0, s.kind === 'business' ? 'business:acct' : 'acct', ACCT_MONTHLY_FEE_MICRO)
+        const spent = await spendFee(kv as unknown as FeeKv, s.address, `acctm_${s.kind}_${s.currency}_${cycle}`, 0, s.kind === 'business' ? 'business:acct' : 'acct', s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO)
         if (spent.ok) return 'paid'
         await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), {
-          gid: s.gid, attempt: `acctm_${s.kind}_${s.currency}_${cycle}`, feeMicro: ACCT_MONTHLY_FEE_MICRO, kind: 'acct',
+          gid: s.gid, attempt: `acctm_${s.kind}_${s.currency}_${cycle}`, feeMicro: s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO, kind: 'acct',
         })
         return 'paid'
       } catch (e) {

@@ -26,6 +26,7 @@ import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
+import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { normStatus, saveContact } from './_contacts.js'
 
@@ -272,7 +273,9 @@ async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Cust
   const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
   return {
     openFeeUsd: ACCT_OPEN_FEE_MICRO / 1e6, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
-    subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt })),
+    // Each currency's monthly price: what Proxim bills Nαn for that account plus Nαn's $0.50.
+    monthly: await monthlyPrices(['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']),
+    subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt, monthlyUsd: (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6 })),
   }
 }
 /**
@@ -1483,7 +1486,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
           if (!exempt) {
             const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
-            if (!have || have.status === 'closed') await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency }))
+            if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: m.micro, proximMicro: m.proximMicro })) }
           }
           return out
         }
@@ -1511,7 +1514,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'acct-fee-quote': {
         if (!(await allow(`afq:${gid}`, 30, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
         // `purpose: 'monthly'` is a payment made ahead from the wallet toward the monthly fee; otherwise it is the opening fee.
-        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), str(b.purpose, 8) === 'monthly' ? ACCT_MONTHLY_FEE_MICRO : ACCT_OPEN_FEE_MICRO)
+        const monthlyFor = async () => {
+          const cur = str(b.currency, 3).toUpperCase()
+          const have = cur ? await getSub(kv as unknown as SubKv, uid, cur, kind) : null
+          return have?.monthlyMicro ?? (cur ? (await monthlyFeeMicro(cur)).micro : ACCT_MONTHLY_FEE_MICRO)
+        }
+        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), str(b.purpose, 8) === 'monthly' ? await monthlyFor() : ACCT_OPEN_FEE_MICRO)
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
       case 'acct-fee-claim': {
@@ -1527,7 +1535,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!feeBearing(currency) || b.agree !== true) return fail(res, 400, 'bad_request', 'Agree to the monthly fee to continue.')
         if (c.owner === true || typeof (await loadLinkedFor(address, kind))?.ownerUserId === 'number') return res.status(200).json({ success: true, exempt: true })
         const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
-        if (!have || have.status === 'closed') await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency }))
+        if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: m.micro, proximMicro: m.proximMicro })) }
         return res.status(200).json({ success: true, ...(await acctFeeInfo(kv, c, uid, address, kind)) })
       }
       // Closing an account stops its monthly fee. It must hold no money: the person moves it out first.

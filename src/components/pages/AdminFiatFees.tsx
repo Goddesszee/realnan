@@ -9,7 +9,8 @@ interface Totals { today: number; d7: number; d30: number; d90: number; d365: nu
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
 interface Earnings { feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
-interface Data { earnings?: Earnings; ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
+interface Billing { accounts: number; rows: Array<{ currency: string; accounts: number; proximUsd: number; nanUsd: number }>; proximUsd: number; nanUsd: number; recent: Array<{ at: string; text: string; amount: number }> }
+interface Data { acctBilling?: Billing; earnings?: Earnings; ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
 const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
 
@@ -142,6 +143,30 @@ export function AdminFiatFees() {
                 </div>
               )}
               <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 10, lineHeight: 1.5 }}>From the fee wallet on Arc you can send the USDC to your own wallet or exchange with any wallet app.</div>
+            </div>
+          )}
+          {d.acctBilling && (
+            <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Monthly account billing from Proxim</div>
+              <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.5 }}>Proxim bills the partner account every month for each non-naira account (its own rate for the currency). Each person pays that same amount plus $0.50 to Nαn, charged on the 1st. Counts accounts opened through Nαn since these fees began.</div>
+              {d.acctBilling.rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>No accounts yet.</div>}
+              {d.acctBilling.rows.map(r => (
+                <div key={r.currency} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '6px 0', borderTop: `1px solid ${B}` }}>
+                  <div style={{ fontWeight: 600 }}>{r.currency} · {r.accounts} account{r.accounts === 1 ? '' : 's'}</div>
+                  <div style={{ textAlign: 'right' }}>Proxim bills {usd(r.proximUsd)} · you collect {usd(r.nanUsd)}</div>
+                </div>
+              ))}
+              {d.acctBilling.rows.length > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, fontWeight: 600, padding: '8px 0 0', borderTop: `1px solid ${B}` }}>
+                  <span>Each month: Proxim bills {usd(d.acctBilling.proximUsd)}, you collect {usd(d.acctBilling.nanUsd)}</span><span style={{ color: '#10B981' }}>+{usd(d.acctBilling.nanUsd - d.acctBilling.proximUsd)}</span>
+                </div>
+              )}
+              {d.acctBilling.recent.length > 0 && (
+                <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)' }}>
+                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Taken from the partner account by Proxim</div>
+                  {d.acctBilling.recent.map((x, i) => <div key={i}>{x.at ? new Date(x.at).toLocaleDateString('en-GB') : ''} · {x.text} · {usd(Math.abs(x.amount))}</div>)}
+                </div>
+              )}
             </div>
           )}
           {note && <div style={{ fontSize: 13, marginBottom: 12, color: note.ok ? '#10B981' : '#ef4444', fontWeight: 600 }}>{note.text}</div>}
