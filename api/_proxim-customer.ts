@@ -196,6 +196,21 @@ async function readBalanceWithRetry<T>(path: string): Promise<T> {
   }
 }
 /**
+ * Naira can sit in the dedicated naira account or in a global naira pocket. Proxim converts the naira account only when told to (accountRail "naira_va",
+ * minimum 500 naira); asking for NGN without it looks in the global pocket, which is empty, and Proxim answers with an error. This picks the one that holds the money.
+ */
+async function nairaConvertRail(gid: string | number, major: number): Promise<{ accountRail?: 'naira_va' } | { error: string }> {
+  const r = await readBalanceWithRetry<{ nairaVaBalanceNgn?: number; fiatBalances?: unknown }>(`/wallets/${gid}/balance`)
+  const va = Number(r.nairaVaBalanceNgn)
+  const inAccount = Number.isFinite(va) && va > 0 ? va : 0
+  const inPocket = readFiatBalances(r.fiatBalances).NGN ?? 0
+  const fmt = (n: number) => `\u20A6${Math.floor(n).toLocaleString('en')}`
+  if (inAccount >= major) return major >= 500 ? { accountRail: 'naira_va' } : { error: 'The smallest naira conversion is \u20A6500.' }
+  if (inPocket >= major) return {}
+  const most = Math.max(inAccount, inPocket)
+  return { error: most > 0 ? `You can convert up to ${fmt(most)} of naira at a time. Enter a smaller amount.` : 'There is no naira to convert.' }
+}
+/**
  * Sends USDC from a Proxim wallet with held fiat as the backup. The first try asks Proxim to convert held fiat itself (autoConvert). When Proxim
  * still answers "insufficient balance ... held in local fiat (USD n)", the dollars it names are converted explicitly (the step it asks for) and the
  * send is tried once more. Nothing is sent by the first try when it fails, so the second cannot pay twice. Only dollars are converted this way:
@@ -1280,7 +1295,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
         // Converting held money to USDC is free: receiving money in another currency and converting it costs nothing. NAN's 3% is taken when the money is sent out (payout-send).
-        const converted = await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
+        let rail: { accountRail?: 'naira_va' } = {}
+        if (currency === 'NGN' && rawAmt) { const pick = await nairaConvertRail(gid, Number(rawAmt)); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
+        const converted = await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
         await gate.done()
         return res.status(200).json(converted)
       }
@@ -1307,7 +1324,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (cur && ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(cur) && major > 0 && major <= 1_000_000_000) {
           // Only the fields Proxim documents for a conversion (currency, amountMajor, accountType, pin). Proxim lists no markup on this call, and the extra field
           // is what made it answer with a server error, so NAN's fee is not taken on this step.
-          const conv = await post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
+          // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
+          let rail: { accountRail?: 'naira_va' } = {}
+          if (cur === 'NGN') { const pick = await nairaConvertRail(gid, major); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
+          const conv = await post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
           converted = true
           // What the conversion really produced (after the rate and the fee) caps what is sent on, so the send never asks for more than exists.
           const got = Number(conv?.totalUsd)
