@@ -356,9 +356,12 @@ export function normaliseLinked(raw: unknown): LinkedAccounts | null {
 const lkey = (address: string) => `proxim:linked:${proximEnvironment()}:${address.toLowerCase()}`
 /** `asOwner`: the data is the business owner's own /accounts/me, so the owner's account id is kept and later used to open more accounts. */
 export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, raw: unknown, asOwner = false): Promise<LinkedAccounts | null> {
-  const l = normaliseLinked(raw)
+  let l = normaliseLinked(raw)
+  const ownerId = asOwner && isObj(raw) ? asId(raw.developerUserId) : null
+  // The owner's own account is kept even before it lists any account, so new currencies can be opened on it.
+  if (!l && typeof ownerId === 'number') l = { at: Date.now(), global: [] }
   if (!l) return null
-  if (asOwner && isObj(raw)) { const id = asId(raw.developerUserId); if (typeof id === 'number') l.ownerUserId = id }
+  if (typeof ownerId === 'number') l.ownerUserId = ownerId
   await kv.set(lkey(address), JSON.stringify(l))
   return l
 }
@@ -1099,11 +1102,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The owner's own account holds personal and company accounts together. Personal lists only the personal ones.
         const ownerShared = kind === 'personal' && (c.owner === true || !!lk?.ownerUserId)
         if (ownerShared) list = list.filter(a => !acctIsBusiness(a))
-        if (lk && lk.global.length) {
+        if (lk && (lk.global.length || typeof lk.ownerUserId === 'number')) {
           // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
           list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)) && !(ownerShared && acctIsBusiness(a)))]
-          if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' }
+          if (/^(none|)$/.test(String(norm.status)) && (lk.global.length > 0 || typeof lk.ownerUserId === 'number')) norm = { ...norm, status: 'approved' }
         }
         // The verified owner's business workspace needs no second company check: Proxim already approved the owner's own business account.
         // It lists the company's accounts from that account.
@@ -1177,7 +1180,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))
+        try { return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) })) } catch (e) {
+          // Linking with an emailed code is read-only (Proxim): it shows the accounts that already exist but cannot open new ones. Say so, instead of a vague "verify first".
+          if (linked && !linked.ownerUserId && !c.owner && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429) {
+            return fail(res, 403, 'linked_read_only', `Your linked Proxim account only shows the accounts it already has here. To open a ${currency} account, an admin can connect your own Proxim account (Admin, Proxim), or you can finish the full identity check in Verify identity.`)
+          }
+          throw e
+        }
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
@@ -1186,9 +1195,23 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!/^\S+@\S+\.\S+$/.test(email)) return fail(res, 400, 'bad_request', 'Enter the email on your other account.')
         if (!(await allow(`lk:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const r = await post<Record<string, unknown>>('/kyc/link/start', { email, customerUserId: uid })
-        // The email can belong to the business owner's own account: Proxim then returns the accounts straight away.
-        const owned = r.alreadyOwned === true ? await storeLinkedAccounts(kv, address, r) : null
-        return res.status(200).json({ success: true, alreadyOwned: r.alreadyOwned === true, linked: !!owned, linkSessionId: typeof r.linkSessionId === 'string' ? r.linkSessionId : undefined })
+        // The email can belong to the owner's own Proxim account (the one that holds Nαn's key): Proxim then answers at once, with no code.
+        // That is only accepted for the person whose own verified Nαn email is that same email. Anyone else is refused, so nobody can
+        // read or use the owner's accounts just by typing the owner's email. The owner's account is then used for this wallet (like the admin link),
+        // so it counts as verified and new currency accounts are opened on it.
+        if (r.alreadyOwned === true) {
+          const sess = await getAuthSession(kv as never, req as never).catch(() => null)
+          const user = sess ? await getUser(kv as never, sess.uid).catch(() => null) : null
+          if (!user?.email || user.email.trim().toLowerCase() !== email.toLowerCase()) {
+            return fail(res, 403, 'owner_email_mismatch', 'That email belongs to the account that runs Nαn. Sign in to Nαn with that same email to link it, or ask an admin to connect your wallet (Admin, Proxim).')
+          }
+          let stored: LinkedAccounts | null = null
+          try { stored = await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* fall back to what link-start returned */ }
+          if (!stored) stored = await storeLinkedAccounts(kv, address, r)
+          if (stored) noteStatus(address, kind, { verified: true })
+          return res.status(200).json({ success: true, alreadyOwned: true, linked: !!stored, owner: typeof stored?.ownerUserId === 'number' })
+        }
+        return res.status(200).json({ success: true, alreadyOwned: false, linked: false, linkSessionId: typeof r.linkSessionId === 'string' ? r.linkSessionId : undefined })
       }
       case 'link-verify': {
         const otp = str(b.otp, 8), linkSessionId = str(b.linkSessionId, 128)
