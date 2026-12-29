@@ -1,8 +1,9 @@
 /**
- * The fees of a non-naira account, shown before it is opened and beside it afterwards.
+ * The fees of an account outside Africa, shown before it is opened and beside it afterwards.
  *  - AcctFeePlan: what opening costs ($1, paid first) and the monthly fee ($2, 12:00am on the 1st) the person agrees to.
  *  - AcctFeeRow: for an account that is open: its monthly fee, the next charge, and the way to close it (stopping the fee).
  */
+import { accountIsFree } from '../../lib/account-currencies'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { callCustomer } from '../../lib/proxim-customer'
@@ -102,7 +103,7 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
     try { await ensureOpenFeePaid(m => setPaying(m), 'monthly', currency); setPaying(''); onChanged() } catch (e) { setError(errText(e)); setPaying('') }
   }
   // Naira and owner-linked accounts carry no fees, but every account can be closed.
-  const showFees = !fees.exempt && currency !== 'NGN'
+  const showFees = !fees.exempt && !accountIsFree(currency)
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${BDR}`, fontFamily: F }}>
       {error && <Err text={error} />}

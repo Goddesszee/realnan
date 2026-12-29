@@ -936,19 +936,21 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'GBP', agree: true })).code).toBe(402)
 })
 
-test('every account currency Proxim can provision opens the same way: agree to the fees, pay the $1 opening fee, and the monthly fee starts', async () => {
+test('African accounts open free with nothing to agree to; every other account needs the agreement, the $1 opening fee, and starts the monthly fee', async () => {
   const token = await activate()
   const opens = (c: string) => calls.filter(x => x.url.endsWith('/global/accounts') && x.method === 'POST' && (x.body as Record<string, unknown> | undefined)?.currency === c).length
   const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
-  for (const currency of ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']) {
-    // not agreed, or the opening fee not paid: nothing is opened and nothing is taken (checked once, the rule is the same for every currency)
-    if (currency === 'USD') {
-      store.delete(acctKey)
-      const unpaid = await call({ action: 'global-account-open', address: ME, token, currency, agree: true })
-      expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(unpaid.body?.payUsd).toBe(1)
-      expect(opens(currency)).toBe(0)
-    }
-    // agreed and paid: it opens, takes exactly $1, and saves the monthly price (Proxim's charge for the currency plus Nαn's $0.50)
+  store.delete(acctKey)
+  // naira, Kenyan shilling, Ghana cedi and Tanzanian shilling: no agreement, no credit, no fee, no monthly charge
+  for (const currency of ['KES', 'GHS', 'TZS']) {
+    const free = await call({ action: 'global-account-open', address: ME, token, currency })
+    expect(free.code).toBe(200); expect(opens(currency)).toBe(1)
+    expect(store.get(`acctsub:personal:-777:${currency}`)).toBeUndefined()
+  }
+  // every account outside Africa still carries the fees
+  const unpaid = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
+  expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(unpaid.body?.payUsd).toBe(1); expect(opens('USD')).toBe(0)
+  for (const currency of ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN']) {
     store.set(acctKey, 1_000_000)
     const ok = await call({ action: 'global-account-open', address: ME, token, currency, agree: true, attemptId: `o${currency}`.padEnd(20, 'x') })
     expect(ok.code).toBe(200); expect(opens(currency)).toBe(1)
@@ -957,6 +959,17 @@ test('every account currency Proxim can provision opens the same way: agree to t
     expect(sub.status).toBe('active'); expect(sub.monthlyMicro).toBe(Math.ceil((sub.proximMicro + 500_000) / 10_000) * 10_000)
     if (currency === 'USD') expect(sub.monthlyMicro).toBe(2_500_000)
   }
+})
+
+test('an African account that had a monthly fee set up before is never charged or warned about', async () => {
+  const { runAcctFees, newSub, saveSub } = await import('../api/_acct-fees')
+  const kvm = { get: async (k: string) => (store.get(k) as never) ?? null, set: async (k: string, v: unknown) => { store.set(k, v); return 'OK' }, del: async (k: string) => { store.delete(k); return 1 }, sadd: async () => 1, srem: async () => 1, smembers: async () => [`personal:-777:KES`, `personal:-777:USD`] as never }
+  const now = Date.now()
+  await saveSub(kvm as never, { ...newSub({ gid: -777, address: ME, kind: 'personal', currency: 'KES' }), nextChargeAt: now - 1000 })
+  await saveSub(kvm as never, { ...newSub({ gid: -777, address: ME, kind: 'personal', currency: 'USD' }), nextChargeAt: now - 1000 })
+  const charged: string[] = []
+  await runAcctFees({ kv: kvm as never, now, charge: async s => { charged.push(s.currency); return 'paid' }, balance: async () => 0, notify: async () => undefined })
+  expect(charged).toEqual(['USD'])
 })
 
 test('the opening fee goes back when the partner refuses to open the account', async () => {

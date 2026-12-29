@@ -70,3 +70,8 @@ Proxim has no EURC. EUR exists only as held fiat, which converts to USDC. A sing
 - **Why the global one disappeared.** Since 22 Dec the Accounts model kept only one entry per currency and the dedicated account always won, so the global NGN account was hidden whenever the dedicated one existed. Both are now listed: the dedicated one as NGN, the global one as "Naira (full verification)" (`NGN2` inside the app, shown as NGN). If it is the only naira account it is listed as NGN as before.
 - The International account list now ends with the full-verification naira account. Opening it uses the global route; asking for it again returns the one that exists. Opening one never blocks the other.
 - The dedicated account is still made automatically once a BVN or NIN check passes. The full check alone does not make it, and does not count as the BVN check.
+
+## Tenth pass (29 Dec 2026): African accounts are free, naira first
+- Naira, Kenyan shilling, Ghana cedi and Tanzanian shilling accounts open with no agreement, no opening fee and no monthly fee (`FREE_ACCOUNT_CURRENCIES`). The monthly run skips any of them that had a fee set up before. USD, GBP, EUR, CAD, AED and MXN keep the $1 opening fee and the monthly fee.
+- Naira is the first account in every list (International account, Accounts, open-an-account buttons), followed by the other African accounts.
+- Asking for an account the bank has not shown details for yet now says so on the screen instead of showing nothing.

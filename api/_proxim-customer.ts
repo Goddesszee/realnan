@@ -27,7 +27,7 @@ import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFin
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
-import { accountCurrencyOpen } from '../src/lib/account-currencies.js'
+import { accountCurrencyOpen, accountIsFree } from '../src/lib/account-currencies.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { normStatus, saveContact } from './_contacts.js'
 
@@ -298,8 +298,10 @@ function feeSender(gid: number | string, kind: Kind, pin?: string) {
     }
   }
 }
-/** Non-naira accounts carry the $2 opening and $3 monthly fee. The naira account carries none. */
-const feeBearing = (currency: string) => currency.toUpperCase() !== 'NGN'
+/** Accounts outside Africa carry the opening fee and the monthly fee. African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) are free. */
+const feeBearing = (currency: string) => !accountIsFree(currency)
+/** The currencies that carry the account fees. */
+const FEE_CURRENCIES = ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN']
 /** Fee credit for the opening fee is its own pool, kept apart from the card fee credit (a business keeps its own). */
 const acctScope = (kind: Kind) => (kind === 'business' ? 'business:acct' : 'acct')
 /** What a person's account holds in one currency. Null when it could not be read: nothing is then closed or charged on a guess. */
@@ -314,12 +316,12 @@ async function heldIn(gid: number | string, kind: Kind, currency: string): Promi
 async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Customer, uid: number | string, address: string, kind: Kind) {
   const lk = await loadLinkedFor(address, kind)
   const exempt = c.owner === true || typeof lk?.ownerUserId === 'number'
-  const subs = exempt ? [] : await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])
+  const subs = exempt ? [] : await subsFor(kv as unknown as SubKv, uid, kind, FEE_CURRENCIES)
   const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
   return {
     openFeeUsd: ACCT_OPEN_FEE_MICRO / 1e6, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
     // Each currency's monthly price in dollars. How it is made up stays internal: people only see what they pay.
-    monthly: Object.fromEntries(Object.entries(await monthlyPrices(['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])).map(([k, v]) => [k, { usd: v.usd }])),
+    monthly: Object.fromEntries(Object.entries(await monthlyPrices(FEE_CURRENCIES)).map(([k, v]) => [k, { usd: v.usd }])),
     subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt, monthlyUsd: (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6 })),
   }
 }

@@ -7,3 +7,8 @@
 export const UNAVAILABLE_ACCOUNT_CURRENCIES: readonly string[] = []
 
 export const accountCurrencyOpen = (code: string): boolean => !UNAVAILABLE_ACCOUNT_CURRENCIES.includes(code.toUpperCase())
+
+/** African accounts are free: no opening fee and no monthly fee. Every other account carries the opening fee and the monthly fee. */
+export const FREE_ACCOUNT_CURRENCIES: readonly string[] = ['NGN', 'KES', 'GHS', 'TZS']
+
+export const accountIsFree = (code: string): boolean => FREE_ACCOUNT_CURRENCIES.includes(code.toUpperCase())

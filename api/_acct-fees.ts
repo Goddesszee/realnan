@@ -1,13 +1,14 @@
 /**
- * api/_acct-fees.ts - what a non-naira account costs, and the monthly run that charges it.
+ * api/_acct-fees.ts - what an account outside Africa costs, and the monthly run that charges it.
  *
  *   - Opening one costs $1, paid BEFORE the account is made (from the wallet in USDC or EURC, or from held money) (api/_proxim-customer.ts, `global-account-open`).
  *   - Keeping one costs $2 a month, charged at 12:00am (Nigerian time) on the 1st. The person agrees to this when they open the account.
  *   - Two days before each charge the person is told, so they can close the account instead.
  *   - A person can close an account at any time. An account that cannot be charged and holds no money is closed by the monthly run.
- * The naira account is not part of this: it has no opening or monthly fee.
+ * African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) are not part of this: they have no opening or monthly fee.
  * Amounts are whole micro-USDC (1e-6) integers. Time is in milliseconds; Nigeria is UTC+1 all year.
  */
+import { accountIsFree } from '../src/lib/account-currencies.js'
 
 export const ACCT_OPEN_FEE_MICRO = 1_000_000
 export const ACCT_MONTHLY_FEE_MICRO = 2_000_000
@@ -143,6 +144,8 @@ export interface RunResult { notified: number; charged: number; failed: number; 
 export async function runAcctFees(d: RunDeps): Promise<RunResult> {
   const r: RunResult = { notified: 0, charged: 0, failed: 0, closed: 0 }
   for (const s of await allSubs(d.kv)) {
+    // African accounts are free: one that was set up with a monthly fee before is never charged or warned about.
+    if (accountIsFree(s.currency)) continue
     try {
       if (isChargeDue(s, d.now)) {
         const cycle = cycleOf(s.nextChargeAt)

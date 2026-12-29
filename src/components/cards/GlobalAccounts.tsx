@@ -1,6 +1,6 @@
 /** USD, GBP, EUR, CAD and AED receiving accounts. Needs a one-time identity check with a photo of an ID document. */
 import { useCallback, useEffect, useState } from 'react'
-import { accountCurrencyOpen } from '../../lib/account-currencies'
+import { accountCurrencyOpen, accountIsFree } from '../../lib/account-currencies'
 import { CustomerError, callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
@@ -37,6 +37,8 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const [st, setSt] = useState<GlobalStatus | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  /** A calm status after an account was asked for but the bank has not shown its details yet. */
+  const [note, setNote] = useState('')
   /** The partner refused to open a foreign-currency account: the full identity check (a photo ID) is still needed, whatever the naira (BVN) check says. */
   const [needsGlobal, setNeedsGlobal] = useState(false)
   /** The currency whose fees are being shown before it is opened. */
@@ -87,11 +89,11 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     setBusy(false)
   }
 
-  /** Naira (a business's NGN) costs nothing, and the owner's own accounts pay none: those open at once. Every other account shows its fees first. */
-  const needsFees = (cur: string) => cur !== 'NGN' && !!st?.acctFees && !st.acctFees.exempt
+  /** African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) cost nothing, and the owner's own accounts pay none: those open at once. Every other account shows its fees first. */
+  const needsFees = (cur: string) => !accountIsFree(cur) && !!st?.acctFees && !st.acctFees.exempt
   const startOpen = (cur: string) => { if (needsFees(cur)) { setPlan(cur); setError('') } else void openAccount(cur) }
   const openAccount = async (cur: string, agreed = false, how: { fundFrom?: 'held'; pin?: string } = {}) => {
-    setBusy(true); setError(''); setBusyCur(null)
+    setBusy(true); setError(''); setBusyCur(null); setNote('')
     try {
       await callCustomer(address, 'global-account-open', { currency: cur, ...(agreed ? { agree: true, attemptId: crypto.randomUUID().replace(/-/g, ''), ...how } : {}) })
       setPlan(null)
@@ -99,6 +101,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       const fresh = await callCustomer<GlobalStatus>(address, 'global-status').catch(() => null)
       const made = (fresh?.accounts ?? []).find(a => String(a.currency).toUpperCase() === cur)
       if (made) notifyAccountReady(made)
+      else setNote(`Your ${cur} account was asked for. The bank is setting it up, and its details will appear here as soon as they are ready.`)
       await load(); onChanged?.()
       setFix(null)
     } catch (e) {
@@ -149,6 +152,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       <div style={label}>{business ? 'Business accounts' : 'Global accounts'}</div>
       <ComplianceRequests address={address} />
       {error && <Err text={error} />}
+      {note && !error && <div role="status" style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>{note}</div>}
       {busyCur && (
         <div role="status" style={{ background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>
           <div style={{ fontSize: 14, color: TEXT, fontFamily: F, marginBottom: 8 }}>Partner bank temporarily busy, try again shortly.</div>
@@ -187,7 +191,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       {approved && !wantCur && !plan && (
         <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 13, color: T3, marginBottom: 8 }}>{(st?.accounts ?? []).length === 0 ? (business ? 'Your business is verified. Open an account:' : 'You are verified. Open an account:') : 'Open another account:'}</div>
-          {['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'].filter(c => accountCurrencyOpen(c) && !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
+          {['NGN', 'KES', 'GHS', 'TZS', 'USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN'].filter(c => accountCurrencyOpen(c) && !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
             <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => startOpen(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
           ))}
         </div>
