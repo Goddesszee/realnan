@@ -691,7 +691,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
 
 /**
  * Naira held for a person is paid out by where it sits (Proxim: "route by where the balance lives"):
- *   - the dedicated naira account (`nairaVaBalanceNgn`, pocket rail `naira_only`)  -> POST /payouts/naira with preferRail naira_virtual_account
+ *   - the dedicated naira account (`nairaVaBalanceNgn`, pocket rail `naira_only`)  -> POST /naira/virtual-account/withdraw (POST /payouts/naira with preferRail naira_virtual_account only when the fee rides on it as a markup)
  *   - a held NGN global account (pocket rail `global`)                             -> POST /payouts/naira with preferRail global_held_fiat
  * Never through /offramp/bank-transfer, which spends on-chain USDC. Proxim verifies any `pin` it receives and answers 401 on a wrong one, so the
  * route is on by default. PROXIM_VA_WITHDRAW=off switches it off.
@@ -819,11 +819,21 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
         console.warn('[proxim-offramp] fee transfer could not be covered from the balance; using the markup instead')
       }
     }
-    const send = (markupBps: number | undefined, sfx: string) => proximRequest<Record<string, unknown>>('/payouts/naira', {
-      method: 'POST',
-      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${a.rail ? '_g' : ''}${sfx}`,
-      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
-    })
+    // Naira that sits in the dedicated naira account is paid with POST /naira/virtual-account/withdraw, which debits only that account (it can never fall through to
+    // the person's USDC). Naira held as global fiat goes through POST /payouts/naira with its rail named (ngn_nip from held fiat). When the fee has to ride on the
+    // payout as Proxim's markup, only /payouts/naira carries one, so that case stays on it.
+    const direct = preferRail === 'naira_virtual_account' && !useMarkup && amountNgn >= 100 && /^\d{10}$/.test(a.account)
+    const send = (markupBps: number | undefined, sfx: string) => direct
+      ? proximRequest<Record<string, unknown>>('/naira/virtual-account/withdraw', {
+        method: 'POST',
+        idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${sfx}`,
+        body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, ...(a.bankName ? { bankName: String(a.bankName).slice(0, 60) } : {}), ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration: narration.slice(0, 120) } : {}) },
+      })
+      : proximRequest<Record<string, unknown>>('/payouts/naira', {
+        method: 'POST',
+        idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${a.rail ? '_g' : ''}${sfx}`,
+        body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
+      })
     const r = useMarkup ? await withMarkup(nairaMarkupBps(amountNgn), send) : await send(undefined, '')
     // The fee rode on the payout as Proxim's markup (the fee-first transfer could not be covered): count it, once, as an estimate.
     if (useMarkup && !a.ownerAccount && kv) { const nr = await ngnPerUsd(); if (nr) await recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', a.attempt, Math.round((nairaFee(amountNgn) / nr) * 1e6), nairaFee(amountNgn)) }

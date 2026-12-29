@@ -29,7 +29,7 @@ function mockProxim(withdraw: { status: number; body: unknown }) {
     if (url.endsWith('/naira/banks/resolve')) return json(200, { accountName: 'ZARA FATOLU' })
     if (url.endsWith('/offramp/rates')) return json(200, { offRampRate: 1500 })
     if (url.endsWith('/transfers')) return json(200, { success: true })
-    if (url.endsWith('/payouts/naira')) return json(withdraw.status, withdraw.body)
+    if (url.endsWith('/payouts/naira') || url.endsWith('/naira/virtual-account/withdraw')) return json(withdraw.status, withdraw.body)
     return json(404, {})
   }) as unknown as typeof fetch
 }
@@ -49,12 +49,14 @@ test('is on by default, and PROXIM_VA_WITHDRAW=off asks Proxim for nothing', asy
   expect(calls.length).toBe(0)
 })
 
-test('pays through the single naira payout route with the rail named, one idempotency key per attempt', async () => {
+test('naira in the dedicated naira account is paid with its own withdraw route, one idempotency key per attempt', async () => {
   mockProxim({ status: 200, body: { success: true, reference: 'wd_77', status: 'processing' } })
   const out = await createAccountWithdrawal({ ...base, attempt: 'a1b2c3d4e5f60718' + String(++n) })
   expect(out.ok).toBe(true)
-  const send = calls.find(c => c.url.endsWith('/payouts/naira'))!
-  expect(JSON.parse(String(send.init.body))).toEqual({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', accountName: 'ZARA FATOLU', preferRail: 'naira_virtual_account', pin: '482910' })
+  const send = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!
+  expect(JSON.parse(String(send.init.body))).toMatchObject({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', accountName: 'ZARA FATOLU', pin: '482910' })
+  expect(JSON.parse(String(send.init.body))).not.toHaveProperty('preferRail')
+  expect(calls.some(c => c.url.endsWith('/payouts/naira') || c.url.endsWith('/offramp/bank-transfer'))).toBe(false)
   expect((send.init.headers as Record<string, string>)['Idempotency-Key']).toBe(`vaw_nan_-104281_a1b2c3d4e5f60718${n}`)
   if (out.ok) { expect(out.order.id.startsWith('vawd_')).toBe(true); expect(out.order.phase).toBe('processing'); expect(out.order.network).toBe('ngn'); expect(out.order.paymentReference).toBe('wd_77'); expect(out.order.accountLast4).toBe('6789') }
 })
@@ -106,11 +108,11 @@ test('NAN takes its 0.6% first by a transfer, then pays from the naira with no m
   mockProxim({ status: 200, body: { success: true, reference: 'wd_5', status: 'processing' } })
   const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(out.ok).toBe(true)
-  const order = calls.filter(c => /\/(transfers|payouts\/naira)$/.test(c.url)).map(c => c.url.split('/api/v1')[1])
-  expect(order).toEqual(['/transfers', '/payouts/naira'])
+  const order = calls.filter(c => /\/(transfers|naira\/virtual-account\/withdraw)$/.test(c.url)).map(c => c.url.split('/api/v1')[1])
+  expect(order).toEqual(['/transfers', '/naira/virtual-account/withdraw'])
   // 0.6% of N15,000 is N90, which is $0.06 at N1,500 to the dollar
   expect(JSON.parse(String(calls.find(c => c.url.endsWith('/transfers'))!.init.body))).toMatchObject({ fromUserId: -104281, toAddress: '0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2', amountUsdc: 0.06 })
-  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/payouts/naira'))!.init.body))).not.toHaveProperty('markupBps')
+  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!.init.body))).not.toHaveProperty('markupBps')
 })
 
 test('the developer own account pays no fee and sends no markup', async () => {
@@ -118,7 +120,7 @@ test('the developer own account pays no fee and sends no markup', async () => {
   const out = await createAccountWithdrawal({ ...base, ownerAccount: true, attempt: attempt() })
   expect(out.ok).toBe(true)
   expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
-  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/payouts/naira'))!.init.body))).not.toHaveProperty('markupBps')
+  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!.init.body))).not.toHaveProperty('markupBps')
 })
 
 test('a payout Proxim refuses gives the fee back as credit', async () => {

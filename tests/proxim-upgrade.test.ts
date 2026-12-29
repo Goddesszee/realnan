@@ -102,13 +102,14 @@ test('a linked, read-only account shows balances but every outbound action is re
   expect((await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })).code).not.toBe(403)
 })
 
-test('held naira in the dedicated naira account is paid with the single naira payout route, never /offramp', async () => {
+test('held naira in the dedicated naira account is paid with its own withdraw route, never /offramp or /payouts/naira', async () => {
   process.env.PROXIM_VA_WITHDRAW = 'on'
   const token = await activate()
   const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
-  const w = calls.find(c => c.url.endsWith('/payouts/naira'))
-  expect(w?.body).toMatchObject({ userId: -777, amountNgn: 5000, bankCode: '058', accountNumber: '0123456789', preferRail: 'naira_virtual_account' })
+  const w = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))
+  expect(w?.body).toMatchObject({ userId: -777, amountNgn: 5000, bankCode: '058', accountNumber: '0123456789' })
+  expect(calls.some(c => c.url.endsWith('/payouts/naira'))).toBe(false)
   expect(w?.headers['Idempotency-Key']).toBe('vaw_nan_-777_a1b2c3d4e5f60718')
   expect(calls.some(c => c.url.includes('/offramp/bank-transfer'))).toBe(false)
   expect(JSON.stringify(calls.map(c => c.body))).not.toContain('customerId')
@@ -369,4 +370,12 @@ test('a business account with no business wallet is left where it is until the w
   const r = await call({ action: 'settle', address: ME, token, accountKind: 'business' })
   expect(r.body).toMatchObject({ settled: 0, reason: 'no_business_wallet' })
   expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
+})
+
+test('account and identity events never throw, whoever they are for, and unrelated events are ignored', async () => {
+  const { pushAccountEvent } = await import('../api/_proxim-webhook')
+  for (const e of ['account.ready', 'kyc.approved', 'kyb.rejected', 'kyc.naira.verified', 'kyc.naira.declined', 'card.transaction', 'deposit.completed']) {
+    await expect(pushAccountEvent(e, { data: { userId: -424242, currency: 'USD' } }, 'wh_t1')).resolves.toBeUndefined()
+  }
+  await expect(pushAccountEvent('account.ready', null, 'wh_t2')).resolves.toBeUndefined()
 })

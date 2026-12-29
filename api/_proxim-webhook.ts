@@ -115,6 +115,27 @@ export async function pushRfi(event: string, payload: unknown, deliveryId: strin
   await pushToWallet(who.address, { title: 'Action needed on your account', body: `The bank asked for more information about your account.${due} Open Accounts to answer.`, workspace: who.kind }, `rfi:${String(data.rfiId ?? deliveryId ?? Date.now())}`)
 }
 
+/**
+ * Compliance and account events reach the person's phone even when the app is closed: a bank account becoming ready (`account.ready`, with its currency) and the result
+ * of an identity check (`kyc.approved|rejected`, `kyb.approved|rejected`, `kyc.naira.verified|declined`). Never throws.
+ */
+export async function pushAccountEvent(event: string, payload: unknown, deliveryId: string): Promise<void> {
+  const text = ((): { title: string; body: string } | null => {
+    const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+    const cur = typeof data?.currency === 'string' && /^[A-Za-z]{3}$/.test(data.currency) ? data.currency.toUpperCase() : ''
+    if (event === 'account.ready') return { title: `${cur ? `${cur} account` : 'Account'} ready`, body: 'Your bank account details are ready. Open Accounts to see them.' }
+    if (/^(kyc|kyb)\.(approved|naira\.verified)$/.test(event) || event === 'kyc.naira.verified') return { title: 'Identity check approved', body: 'You can now open your bank accounts.' }
+    if (/^(kyc|kyb)\.(rejected|naira\.declined)$/.test(event) || event === 'kyc.naira.declined') return { title: 'Identity check needs attention', body: 'The check could not be approved. Open Accounts to see what is needed.' }
+    return null
+  })()
+  if (!text) return
+  const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+  if (!data) return
+  const who = await walletOfProximUser(data.userId).catch(() => null)
+  if (!who) return
+  await pushToWallet(who.address, { ...text, workspace: who.kind }, `acctev:${event}:${String(data.detailId ?? data.entityId ?? data.userId)}:${String(deliveryId || Date.now())}`).catch(() => undefined)
+}
+
 /** A first delivery older than this is not a live event. Retries (attempts 2 to 6, up to ~13 minutes later) and manual replays keep their original time, so they are exempt. */
 export const MAX_AGE_MS = 5 * 60_000
 
@@ -159,7 +180,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // A deposit is also moved on, as USDC, to the person's own wallet (even when their app is closed). That can take a few calls, so it gets a little longer;
   // anything that does not finish stays in a queue and is tried again by the scheduled run, the next deposit, or the app when it opens.
   await Promise.race([
-    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
     new Promise(r => setTimeout(r, 8500)),
   ])
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.
