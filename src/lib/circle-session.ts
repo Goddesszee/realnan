@@ -11,6 +11,7 @@
  *    the approval briefly, so we poll.
  */
 import { useAppStore } from '../store/appStore'
+import { noteSessionFailure, sessionWhy } from './session-why'
 
 export const SESSION_EXPIRED_MSG =
   'Please sign in again to continue. Your wallet is safe, we just need to confirm it is you. Nothing was sent.'
@@ -18,6 +19,9 @@ export const SESSION_EXPIRED_MSG =
 /** Shown when this browser's Circle device no longer matches the one the wallet session was made on (see circleDeviceChanged). */
 export const DEVICE_CHANGED_MSG =
   'Please sign in again to continue. Your browser refreshed its secure link to your wallet, so we need to confirm it is you. Your money is safe and nothing was sent.'
+
+/** The sign-in-again message, with the short code of what went wrong when one is known. */
+export const sessionExpiredMessage = () => (sessionWhy() ? `${SESSION_EXPIRED_MSG} (${sessionWhy()})` : SESSION_EXPIRED_MSG)
 
 export function getCircleCreds(): { userToken?: string; encryptionKey?: string } {
   const a = useAppStore.getState().auth
@@ -59,6 +63,7 @@ export async function ensureCircleCreds(): Promise<{ userToken?: string; encrypt
   if (!creds.userToken || !creds.encryptionKey) {
     try { await useAppStore.getState().refreshCircleToken() } catch { /* fall through */ }
     creds = getCircleCreds()
+    if (creds.userToken && creds.encryptionKey) noteSessionFailure('')
   }
   return creds
 }

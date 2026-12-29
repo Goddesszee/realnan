@@ -74,7 +74,7 @@ export const circleSignIn = (p: { userToken: string; refreshToken?: string; devi
   call<{ user: AuthUser; wallet: { address: string; id: string } }>('circle-login', p)
 
 /** `deviceId` is the Circle device the session is tied to (the one saved at sign-in). The browser's own device ID must match it for a PIN approval to work. */
-export interface CircleLive { userToken: string; encryptionKey?: string; walletId: string; address: string; deviceId?: string }
+export interface CircleLive { userToken: string; encryptionKey?: string; walletId: string; address: string; deviceId?: string; /** The server holds no way to renew this session (no refresh token or device saved), so it came back without a key. */ stale?: boolean }
 
 let inflight: Promise<CircleLive> | null = null
 /** A fresh Circle session from the server. Concurrent callers share one request. Keep the result in memory only. */

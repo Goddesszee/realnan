@@ -16,7 +16,8 @@ import { useState, useCallback, useRef } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
 import { circleDeviceChanged, executeWithGuard, primeCircleSdk } from '../lib/circle-execute'
-import { DEVICE_CHANGED_MSG, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../lib/circle-session'
+import { DEVICE_CHANGED_MSG, ensureCircleCreds, sessionExpiredMessage } from '../lib/circle-session'
+import { announceSessionLost, isSignInAgainMessage } from '../lib/session-lost'
 import { getBizCreds } from '../lib/business-wallet'
 
 export type CircleTxStatus =
@@ -79,6 +80,8 @@ export function useCircleTransaction() {
   const setError = useCallback((msg: string | undefined) => {
     errorRef.current = msg
     setErrorState(msg)
+    // The wallet session has ended: show the friendly sign-in reminder, whichever screen the payment started from.
+    if (isSignInAgainMessage(msg)) announceSessionLost()
   }, [])
   const getLastError = useCallback(() => errorRef.current, [])
   // The session token the challenge was created with. It can be newer than `auth` (it is refreshed when the page was
@@ -107,13 +110,13 @@ export function useCircleTransaction() {
         // The business wallet of a passkey or browser-wallet sign-in has its own Circle account, so its own session.
         const fresh = bizSession ? await getBizCreds().catch(() => ({ userToken: undefined, encryptionKey: undefined })) : await resolveCircleSession()
         if (!fresh.encryptionKey) {
-          setError(SESSION_EXPIRED_MSG)
+          setError(sessionExpiredMessage())
           setStatus('error')
           return undefined
         }
         // Never fall back to the main account's token for the business wallet's own Circle account.
         userToken = bizSession ? fresh.userToken : (fresh.userToken ?? userToken)
-        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
+        if (!userToken) { setError(sessionExpiredMessage()); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       tokenRef.current = userToken
@@ -223,7 +226,7 @@ export function useCircleTransaction() {
   const _poll = useCallback(
     async (transactionId: string): Promise<string | undefined> => {
       const userToken = tokenRef.current ?? auth?.userToken
-      if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
+      if (!userToken) { setError(sessionExpiredMessage()); setStatus('error'); return undefined }
 
       setStatus('polling')
       const deadline = Date.now() + POLL_TIMEOUT_MS
@@ -323,12 +326,12 @@ export function useCircleTransaction() {
       {
         const fresh = await resolveCircleSession()
         if (!fresh.encryptionKey) {
-          setError(SESSION_EXPIRED_MSG)
+          setError(sessionExpiredMessage())
           setStatus('error')
           return undefined
         }
         userToken = fresh.userToken ?? userToken
-        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
+        if (!userToken) { setError(sessionExpiredMessage()); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {
@@ -404,12 +407,12 @@ export function useCircleTransaction() {
       {
         const fresh = await resolveCircleSession()
         if (!fresh.encryptionKey) {
-          setError(SESSION_EXPIRED_MSG)
+          setError(sessionExpiredMessage())
           setStatus('error')
           return undefined
         }
         userToken = fresh.userToken ?? userToken
-        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
+        if (!userToken) { setError(sessionExpiredMessage()); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {

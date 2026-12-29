@@ -107,3 +107,46 @@ export async function watchAccountFailed(c: AcctWatchCtx, e: unknown): Promise<v
     ], { key: `acctfail:${c.address}:${c.kind}:${c.currency}:${status}:${code}`, quietSeconds: 300 })
   } catch { /* the watch never affects the account */ }
 }
+
+// ── wallet session trouble ─────────────────────────────────────────────────────
+
+export interface SessionTrouble {
+  /** Short code for what went wrong, for example `missing_refresh_token`, `circle_refused` or `no_saved_session`. */
+  reason: string
+  /** The partner's own words or code, when there are any. */
+  detail?: string
+  address?: string
+  email?: string
+  /** How old the saved session is, in days, and how long since the person last used the app. */
+  savedDaysAgo?: number
+  activeDaysAgo?: number
+  hasRefreshToken?: boolean
+  hasDeviceId?: boolean
+}
+
+const SESSION_REASONS: Record<string, string[]> = {
+  no_saved_session: ['The server has no saved wallet session for this person (it ended after 30 days, or they signed in a different way and never completed the email or Google step).', 'They need to sign in once with their email code or Google.'],
+  missing_refresh_token: ['The wallet session was saved without a refresh token, so it cannot be renewed after a reload.', 'Every payment then asks them to sign in again until they do a full email-code or Google sign-in.'],
+  missing_device_id: ['The wallet session was saved without the browser\'s device id, so it cannot be renewed.', 'A full email-code or Google sign-in on this browser saves it again.'],
+  circle_refused: ['Circle refused to renew the session: it is older than 14 days, was already renewed from another place, or its device id no longer matches.', 'They need to sign in again with their email code or Google. Check the code Circle gave above.'],
+  circle_returned_nothing: ['Circle answered the renewal without a new session.', 'A fresh sign-in fixes it. If it repeats, tell Circle with the time and the person\'s wallet.'],
+}
+
+/** Tells the owner that a person's wallet session could not be renewed, which is what makes a payment ask them to sign in again. Never throws. */
+export async function watchCircleSession(t: SessionTrouble): Promise<void> {
+  try {
+    const d = t.address ? await contactDetails(t.address) : { fullName: '', email: '', phone: '', country: '', status: 'none' }
+    const email = d.email || t.email || '(none)'
+    await botSend('Wallet session needs a new sign-in', [
+      `Customer: ${d.fullName || '(name not saved)'}`,
+      `Email: ${email}`,
+      d.phone ? `Phone: ${d.phone}` : '',
+      t.address ? `Wallet: ${shortAddr(t.address)}` : '',
+      `Reason: ${t.reason}${t.detail ? ` (${t.detail.replace(/\s+/g, ' ').slice(0, 200)})` : ''}`,
+      `Saved refresh token: ${t.hasRefreshToken === undefined ? 'unknown' : t.hasRefreshToken ? 'yes' : 'NO'} · device id: ${t.hasDeviceId === undefined ? 'unknown' : t.hasDeviceId ? 'yes' : 'NO'}`,
+      t.savedDaysAgo !== undefined ? `Session last saved: ${t.savedDaysAgo} day(s) ago${t.activeDaysAgo !== undefined ? ` · last active ${t.activeDaysAgo} day(s) ago` : ''}` : '',
+      'Possible reasons:',
+      ...(SESSION_REASONS[t.reason] ?? ['See the reason above.']).map(r => `- ${r}`),
+    ], { key: `circlesess:${t.address ?? email}:${t.reason}`, quietSeconds: 3600 })
+  } catch { /* the watch never affects sign-in */ }
+}

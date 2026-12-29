@@ -40,6 +40,7 @@ import { config } from './config'
 import App from './App'
 import { AppLock } from './components/AppLock'
 import { QuickSigninOffer } from './components/QuickSigninOffer'
+import { SessionReminder } from './components/SessionReminder'
 import { AddEmailPrompt } from './components/AddEmailPrompt'
 import { initTranslator } from './lib/i18n'
 import './index.css'
@@ -84,6 +85,7 @@ createRoot(document.getElementById('root')!).render(
         <ConnectKitProvider>
           <App />
           <AppLock />
+          <SessionReminder />
           <QuickSigninOffer />
           <AddEmailPrompt />
           <Toaster position="top-center" />

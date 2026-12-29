@@ -87,3 +87,16 @@ test('nothing is sent, and nothing breaks, when the bot is not set up', async ()
   await watchAccountFailed(ctx, new Error('x'))
   expect(sent).toHaveLength(0)
 })
+
+test('a wallet session that cannot be renewed tells the owner who it is and why, once an hour', async () => {
+  const { watchCircleSession } = await import('../api/_account-watch')
+  await watchCircleSession({ reason: 'missing_refresh_token', address: ADDR, hasRefreshToken: false, hasDeviceId: true, savedDaysAgo: 2, activeDaysAgo: 0 })
+  await watchCircleSession({ reason: 'missing_refresh_token', address: ADDR })
+  expect(sent).toHaveLength(1)
+  const m = sent[0]
+  expect(m).toContain('Wallet session needs a new sign-in')
+  expect(m).toContain('Customer: Zara Fatolu')
+  expect(m).toContain('Reason: missing_refresh_token')
+  expect(m).toContain('Saved refresh token: NO · device id: yes')
+  expect(m).toContain('Possible reasons:')
+})

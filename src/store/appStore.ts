@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
 import { fetchCircleSession, signOutServer } from '../lib/auth-client'
+import { noteSessionFailure } from '../lib/session-why'
 import { deviceKeyId } from '../lib/device-unlock'
 import { forgetThisPhone } from '../lib/quick-signin'
 import { clearAllDrafts } from '../lib/kyc-draft'
@@ -963,8 +964,11 @@ export const useAppStore = create<AppState>()(
                 }
               : s.auth,
           }))
-          return live.userToken
-        } catch {
+          // A session that came back without its key cannot approve anything, so it is not a live sign-in: the caller must ask for a fresh one.
+          if (!live.encryptionKey) noteSessionFailure(live.stale ? 'stale session' : 'no key')
+          return live.encryptionKey ? live.userToken : undefined
+        } catch (e) {
+          noteSessionFailure(e instanceof Error && 'code' in e && (e as { code?: string }).code ? String((e as { code?: string }).code) : e instanceof Error ? e.message.slice(0, 40) : 'unreachable')
           return undefined
         }
       },

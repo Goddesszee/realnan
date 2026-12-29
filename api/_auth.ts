@@ -20,12 +20,13 @@ import { verifyOwnership } from './_proxim-device.js'
 import {
   ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
   isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, loadAgentCircleCreds, saveAgentCircleCreds, dropAgentCircleCreds, claimWallet, claimMessage, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
-  sessionCookie, sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
+  sessionCookie, seal, sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, unseal, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
 import { codeEmail } from './_emails.js'
 import { fromAddress } from './_mailer.js'
 import { saveContact } from './_contacts.js'
+import { watchCircleSession } from './_account-watch.js'
 import { createTrust, forgetAllPhones, forgetThisPhone, phoneIsTrusted, quickOn, signInWithPin, startFreshSession, trustCookie } from './_quick-signin.js'
 
 const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
@@ -387,17 +388,47 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
     if (action === 'circle-session') {
       if (!(await rateLimit(kv, 'csess', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
       const c = await loadCircleCreds(kv, s.uid)
-      if (!c) return fail(res, 404, 'Sign in with your wallet again.', 'no_circle')
-      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true, ...(c.deviceId ? { deviceId: c.deviceId } : {}) })
-      const lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
-      if (!lock) return fail(res, 429, 'Please try again in a moment.')
+      // NAN BOT tells the owner when a session cannot be renewed, with who it is and why (api/_account-watch.ts).
+      const days = (t?: number) => (t ? Math.max(0, Math.floor((Date.now() - t) / 86_400_000)) : undefined)
+      const trouble = (reason: string, detail?: string) => watchCircleSession({ reason, detail, address: c?.address, email: undefined, hasRefreshToken: !!c?.refreshToken, hasDeviceId: !!c?.deviceId, savedDaysAgo: days(c?.refreshedAt), activeDaysAgo: days(c?.activeAt) })
+      if (!c) {
+        const u = await getUser(kv, s.uid).catch(() => null)
+        await watchCircleSession({ reason: 'no_saved_session', email: u?.email, address: u?.wallets?.[0] })
+        return fail(res, 404, 'Sign in with your wallet again.', 'no_circle')
+      }
+      if (!c.refreshToken || !c.deviceId) {
+        await trouble(!c.refreshToken ? 'missing_refresh_token' : 'missing_device_id')
+        return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true, ...(c.deviceId ? { deviceId: c.deviceId } : {}) })
+      }
+      // Circle renews a session with a refresh token that works once. Two screens asking at the same moment (a second tab, the app and a payment) must not
+      // both use it, or the second is refused and the person is told to sign in again. So: a renewal done in the last 45 seconds is shared (sealed), and a
+      // second request waits for the first to finish instead of failing.
+      const liveKey = `auth:circlelive:${s.uid}`
+      const shared = async () => unseal<{ userToken: string; encryptionKey?: string; walletId: string; address: string; deviceId?: string }>(await kv.get<string>(liveKey).catch(() => null))
+      const recent = await shared()
+      if (recent?.userToken && recent.encryptionKey) return res.status(200).json(recent)
+      let lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
+      for (let i = 0; !lock && i < 14; i++) {
+        await new Promise(r => setTimeout(r, 300))
+        const done = await shared()
+        if (done?.userToken && done.encryptionKey) return res.status(200).json(done)
+        lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
+      }
+      if (!lock) return fail(res, 429, 'Please try again in a moment.', 'busy')
       try {
+        // Read again now that this request holds the lock: an earlier request may just have saved a newer refresh token.
+        const cur = (await loadCircleCreds(kv, s.uid)) ?? c
         const client = circleClient()
-        const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
-        if (!r?.userToken) return fail(res, 401, 'Please sign in again to continue. Your money is safe.', 'circle_expired')
-        await saveCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
-        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address, deviceId: c.deviceId })
-      } catch {
+        const r = (await client.refreshUserToken({ userToken: cur.userToken, refreshToken: cur.refreshToken ?? c.refreshToken, deviceId: cur.deviceId ?? c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
+        if (!r?.userToken) { await trouble('circle_returned_nothing'); return fail(res, 401, 'Please sign in again to continue. Your money is safe.', 'circle_expired') }
+        await saveCircleCreds(kv, s.uid, { ...cur, userToken: r.userToken, refreshToken: r.refreshToken ?? cur.refreshToken })
+        const live = { userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: cur.walletId, address: cur.address, deviceId: cur.deviceId }
+        if (r.encryptionKey) await kv.set(liveKey, seal(live), { ex: 45 }).catch(() => undefined)
+        return res.status(200).json(live)
+      } catch (e) {
+        // Circle's own words and code say why it refused (an old session, a device that does not match, a token already used).
+        const d = (e as { response?: { data?: { code?: number | string; message?: string }; status?: number } })?.response
+        await trouble('circle_refused', [d?.status ? `HTTP ${d.status}` : '', d?.data?.code ? `code ${d.data.code}` : '', d?.data?.message ?? (e instanceof Error ? e.message : '')].filter(Boolean).join(' · '))
         return fail(res, 401, 'Please sign in again to continue. Your money is safe.', 'circle_expired')
       } finally { await kv.del(`auth:lock:${s.uid}`) }
     }
