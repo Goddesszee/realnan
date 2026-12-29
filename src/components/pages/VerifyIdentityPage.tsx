@@ -128,7 +128,9 @@ export function VerifyIdentityPage() {
     !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && isAdult(f.dateOfBirth) && !!f.gender,
     f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || (f.bvn.length === 11 && f.nin.length === 11)),
     // The ID's expiry date is always asked for (some currencies, AED for one, are refused without it) and must not be in the past.
-    !!f.idNumber.trim() && /^\d{4}-\d{2}-\d{2}$/.test(f.idExpiry) && f.idExpiry >= new Date().toISOString().slice(0, 10) && !!idFile && !!proofFile,
+    !!f.idNumber.trim() && /^\d{4}-\d{2}-\d{2}$/.test(f.idExpiry) && f.idExpiry >= new Date().toISOString().slice(0, 10) && !!idFile && !!proofFile
+      // Proxim's rule: an ID that is not a passport is always sent with its back, or the check is rejected.
+      && (f.idType === 'passport' || !!idBack),
   ][step]
 
   const submit = async () => {
@@ -273,7 +275,7 @@ export function VerifyIdentityPage() {
           <Block title="ID expiry date" required><input className="nan-fld" type="date" value={f.idExpiry} min={new Date().toISOString().slice(0, 10)} onChange={set('idExpiry')} aria-label="ID expiry date" style={{ ...fcStyle, marginBottom: 12 }} /></Block>
           <Upload file={idFile} onFile={pickId} cta={f.idType === 'passport' ? 'Add photo of ID' : 'Add front of ID'} />
           {f.idType !== 'passport' && (
-            <div style={{ marginTop: 10 }}><Upload file={idBack} onFile={pickBack} cta="Add back of ID (optional)" /></div>
+            <div style={{ marginTop: 10 }}><Upload file={idBack} onFile={pickBack} cta="Add back of ID" /></div>
           )}
         </Block>
         <Block title="Proof of address" required>

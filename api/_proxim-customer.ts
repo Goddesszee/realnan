@@ -1770,7 +1770,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // A currency that cannot be opened for now is refused before anything is charged.
         if (!accountCurrencyOpen(currency)) return fail(res, 400, 'currency_unavailable', `${currency} accounts are not available right now. Please check back soon.`)
         // There are two naira accounts from two different providers: the dedicated one (BVN or NIN only, its own flow on the Nigerian account screen) and the
-        // global NGN one a fully verified person (photo ID) gets here with the other currencies. They are separate and both are kept. Only a second GLOBAL NGN is never opened.
+        // global NGN one a fully verified person (photo ID) gets here with the other currencies. A person gets only one of them (the first route wins), see below.
         if (!['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         let ngnClaimed = false
