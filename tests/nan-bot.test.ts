@@ -10,12 +10,13 @@ beforeEach(() => {
   sent = []
   process.env.TELEGRAM_BOT_TOKEN = '123:abc'
   process.env.TELEGRAM_CHAT_ID = '42'
+  process.env.NAN_BOT_ACTIVITY = 'off'
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     sent.push({ url: String(url), text: JSON.parse(String(init.body)).text })
     return new Response('{"ok":true}', { status: 200 })
   }) as unknown as typeof fetch
 })
-afterEach(() => { globalThis.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; delete process.env.NAN_BOT })
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; delete process.env.NAN_BOT; delete process.env.NAN_BOT_ACTIVITY })
 const flush = () => new Promise(r => setTimeout(r, 10))
 
 test('does nothing, and never throws, when Telegram is not set up or switched off', async () => {
@@ -110,4 +111,20 @@ test('a large Proxim money move raises the alarm once it has gone through; a fai
   await flush()
   expect(sent.length).toBe(before)
   delete process.env.PROXIM_API_KEY
+})
+
+test('with activity on, every event and every money move is reported at once, once, and never carries a name or number', async () => {
+  delete process.env.NAN_BOT_ACTIVITY
+  const id = `wh_${uniq()}`
+  alertProximEvent('card.issued', { userId: -9, cardId: 'card_1', pan: '4111111111111111', senderName: 'ZARA FATOLU' }, id)
+  alertProximEvent('card.issued', { userId: -9 }, id) // the same delivery again
+  alertProximEvent('deposit.completed', { userId: -9, currency: 'NGN', amount: 5000, rail: 'naira_virtual_account', reference: 'dep_1', senderName: 'ZARA FATOLU' }, `wh_${uniq()}`)
+  alertProximEvent('developer.ping', {}, `wh_${uniq()}`)
+  alertLargeMove('POST /transfers', { userId: -7, amountUsdc: 3 })
+  await flush()
+  expect(sent.length).toBe(3)
+  expect(sent[0].text).toContain('Activity card.issued')
+  expect(sent[1].text).toContain('Activity deposit.completed'); expect(sent[1].text).toContain('NGN 5,000'); expect(sent[1].text).toContain('naira_virtual_account')
+  expect(sent[2].text).toContain('Money move'); expect(sent[2].text).toContain('$3')
+  expect(sent.map(m => m.text).join('\n')).not.toMatch(/ZARA|4111|card_1/)
 })

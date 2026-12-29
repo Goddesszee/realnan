@@ -65,7 +65,7 @@ const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|rfi|account|card|c
  */
 export async function reconcile(event: string, payload: unknown) {
   const data = payload && typeof payload === 'object' && 'data' in payload ? (payload as { data?: unknown }).data : undefined
-  alertProximEvent(event, data)
+  alertProximEvent(event, data, payload && typeof payload === 'object' && typeof (payload as { id?: unknown }).id === 'string' ? (payload as { id: string }).id : '')
   if (/^(payout|withdrawal|offramp)\./.test(event)) await applyHeldPayoutEvent(event, data).catch(() => false)
   if (!/^(deposit|payout|checkout|offramp|withdrawal|invoice)\./.test(event)) return
   for (const id of candidateIds(payload)) {

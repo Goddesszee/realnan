@@ -26,10 +26,10 @@ export async function handleBotScan(req: Req, res: Res): Promise<unknown> {
 }
 
 /**
- * On a server that stays running (Railway, local), scan every 15 minutes and speak only when something fails or recovers.
+ * On a server that stays running (Railway, local), scan every minute (NAN_BOT_SCAN_SECONDS, at least 30) and speak only when something fails or recovers.
  * NAN_BOT_SCAN=off turns it off, and NAN_BOT_SCAN=on forces it outside production. Does nothing until the bot is set up. The timer never keeps the process alive on its own.
  */
-export function startBotSchedule(everyMs = 15 * 60_000): void {
+export function startBotSchedule(everyMs = Math.max(30, Number(process.env.NAN_BOT_SCAN_SECONDS) || 60) * 1000): void {
   if (!botConfigured() || process.env.NAN_BOT_SCAN === 'off') return
   // Only a live server scans by itself (a test sandbox would report its own missing settings); NAN_BOT_SCAN=on forces it.
   if (process.env.NODE_ENV !== 'production' && process.env.NAN_BOT_SCAN !== 'on') return

@@ -29,7 +29,7 @@ export const shortAddr = (a: string): string => (/^0x[0-9a-fA-F]{40}$/.test(a) ?
 
 const local = new Map<string, number>()
 let sentThisHour: { at: number; n: number } = { at: 0, n: 0 }
-const HOURLY_CAP = 40
+const HOURLY_CAP = Math.max(20, Number(process.env.NAN_BOT_HOURLY_CAP) || 200)
 
 /** True when this message may go out: the same key is sent once per `quietSeconds`, and at most HOURLY_CAP messages an hour leave this server. */
 async function allowed(key: string, quietSeconds: number): Promise<boolean> {
@@ -142,6 +142,10 @@ export function alertError(where: string, code: string, detail = ''): void {
   void botSend('ALERT error', [`Where: ${where}`, `Code: ${code}`, detail ? `Detail: ${detail.replace(/\s+/g, ' ').slice(0, 200)}` : ''], { key: `err:${where}:${code}`, quietSeconds: 600 })
 }
 
+/** Every event and money move is reported as it happens, unless NAN_BOT_ACTIVITY=off. */
+export const activityOn = (): boolean => botConfigured() && process.env.NAN_BOT_ACTIVITY !== 'off'
+const money = (n: number, cur: string) => (cur === 'NGN' ? `NGN ${Math.round(n).toLocaleString('en')}` : cur === 'USD' || cur === 'USDC' || !cur ? `$${n.toLocaleString('en', { maximumFractionDigits: 2 })}` : `${cur} ${n.toLocaleString('en', { maximumFractionDigits: 2 })}`)
+
 export interface MoveAmount { amount: number; unit: 'USD' | 'NGN' }
 /** The amount a money-moving request asks for, from the fields Proxim's routes use. Null when none is named. */
 export function moveAmount(body: unknown): MoveAmount | null {
@@ -159,14 +163,41 @@ export const isLargeMove = (m: MoveAmount | null): boolean => !!m && m.amount >=
 /** Raises the alarm when a money move is large. Reported once per request (key includes the amount and the account). */
 export function alertLargeMove(what: string, body: unknown): void {
   const m = moveAmount(body)
-  if (!isLargeMove(m) || !m) return
+  if (!m) return
+  if (!isLargeMove(m)) {
+    // A smaller move is still reported at once, as plain activity.
+    if (activityOn()) {
+      const who = (body as { userId?: unknown; fromUserId?: unknown }).userId ?? (body as { fromUserId?: unknown }).fromUserId
+      void botSend('Money move', [`What: ${what}`, `Amount: ${m.unit === 'NGN' ? money(m.amount, 'NGN') : money(m.amount, 'USD')}`, who !== undefined ? `Account id: ${String(who).slice(0, 24)}` : ''], { key: `mv:${what}:${who}:${m.amount}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`, quietSeconds: 60 })
+    }
+    return
+  }
   const uid = (body as { userId?: unknown; fromUserId?: unknown }).userId ?? (body as { fromUserId?: unknown }).fromUserId
   const amount = m.unit === 'NGN' ? `NGN ${Math.round(m.amount).toLocaleString('en')}` : `$${m.amount.toLocaleString('en', { maximumFractionDigits: 2 })}`
   void botSend('ALARM large money move', [`What: ${what}`, `Amount: ${amount}`, uid !== undefined ? `Account id: ${String(uid).slice(0, 24)}` : ''], { key: `big:${what}:${uid}:${m.amount}`, quietSeconds: 300 })
 }
 
+/**
+ * Any other verified Proxim event (a deposit, a payout, a card, an account, a check) is reported the moment it arrives. Amounts, currency, rail, status and a short
+ * account id only: never a name, PIN, token, card or account number. The same delivery is reported once, even when Proxim sends it again.
+ */
+export function alertActivity(event: string, d: Record<string, unknown>, deliveryId = ''): void {
+  if (!activityOn() || event === 'developer.ping') return
+  const text = (v: unknown, n = 40) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[^\w .:@/-]/g, '').slice(0, n) : '')
+  const cur = text(d.currency, 6).toUpperCase()
+  const amount = Number(d.amount ?? d.amountNgn ?? d.amountUsdc ?? d.amountUsd)
+  const lines = [
+    d.userId !== undefined ? `Account id: ${text(d.userId, 24)}` : '',
+    Number.isFinite(amount) && amount > 0 ? `Amount: ${money(amount, cur || (d.amountNgn !== undefined ? 'NGN' : 'USD'))}` : '',
+    text(d.rail) ? `Rail: ${text(d.rail)}` : '',
+    text(d.status) ? `Status: ${text(d.status)}` : '',
+    text(d.reference, 16) ? `Ref: ${text(d.reference, 16)}` : '',
+  ]
+  void botSend(`Activity ${event}`, lines, { key: `act:${deliveryId || `${event}:${text(d.reference ?? d.orderId ?? d.userId, 30)}:${Date.now()}`}`, quietSeconds: 3600 })
+}
+
 /** A verified Proxim webhook that the owner should hear about: a failure, a rejected check, or a large deposit. */
-export function alertProximEvent(event: string, data: unknown): void {
+export function alertProximEvent(event: string, data: unknown, deliveryId = ''): void {
   const d = data && typeof data === 'object' ? data as Record<string, unknown> : {}
   const uid = d.userId !== undefined ? `Account id: ${String(d.userId).slice(0, 24)}` : ''
   if (/\.(failed|rejected|declined)$/.test(event)) {
@@ -180,5 +211,7 @@ export function alertProximEvent(event: string, data: unknown): void {
   if (event === 'deposit.completed') {
     const m = moveAmount({ [String(d.currency ?? '').toUpperCase() === 'NGN' ? 'amountNgn' : 'amountUsd']: d.amount })
     if (isLargeMove(m) && m) void botSend('ALARM large deposit', [`Amount: ${m.unit === 'NGN' ? `NGN ${Math.round(m.amount).toLocaleString('en')}` : `$${m.amount.toLocaleString('en')}`}`, uid], { key: `bigdep:${String(d.reference ?? d.userId)}:${m.amount}`, quietSeconds: 300 })
+    if (isLargeMove(m) && m) return
   }
+  alertActivity(event, d, deliveryId)
 }
