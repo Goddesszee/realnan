@@ -53,7 +53,8 @@ import '../home/home.css'
 
 const ARC = 5042
 /** The currencies offered as a virtual international account. */
-const INTL_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED'] as const
+/** Every currency Proxim opens as a receiving bank account (the naira account has its own entry). */
+const INTL_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'] as const
 
 
 /**

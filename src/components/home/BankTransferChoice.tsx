@@ -34,7 +34,7 @@ export function BankTransferChoice({ C, onNaira, onInternational }: { C: NanThem
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10, justifyContent: 'center', minHeight: 'calc(100dvh - 240px)' }}>
       <Choice C={C} codes={['NGN']} title="Nigerian account" tag="Free" onClick={onNaira} />
-      <Choice C={C} codes={['USD', 'EUR', 'GBP', 'CAD', 'AED']} title="Virtual international account" onClick={onInternational} />
+      <Choice C={C} codes={['USD', 'EUR', 'GBP', 'KES', 'GHS', 'MXN']} title="Virtual international account" onClick={onInternational} />
     </div>
   )
 }

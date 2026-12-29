@@ -1,6 +1,6 @@
 /**
  * AccountsPage - your bank accounts in one place: a balance header with a currency strip, Fund and All accounts,
- * and a tap on the balance to open every account. Naira account number and USD, GBP, EUR, CAD, AED accounts come from Proxim.
+ * and a tap on the balance to open every account. Naira account number and USD, GBP, EUR, CAD, AED, KES, GHS, TZS, MXN accounts come from Proxim.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, LayoutList, Loader2, Plus } from 'lucide-react'
