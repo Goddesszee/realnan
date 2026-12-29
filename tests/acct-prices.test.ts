@@ -20,3 +20,11 @@ test('every currency that can be opened has a price, one that Proxim does not li
   expect(p.KES.usd).toBe(2.5)
   for (const v of Object.values(p)) { expect(v.usd).toBeGreaterThan(v.proximUsd); expect(Math.round((v.usd - v.proximUsd) * 100) / 100).toBeGreaterThanOrEqual(0.5) }
 })
+
+test('a currency Proxim has not published a price for is never priced below the standard rate', async () => {
+  // The live schedule lists USD, EUR, GBP, CAD, AED and NGN only
+  const schedule = { schedule: { monthlyGlobalVaBilling: { rates: { USD: { amount: 2, currency: 'USD' }, GBP: { amount: 2, currency: 'GBP', approxUsd: 2.55 } } } } }
+  globalThis.fetch = (async (url: string) => (String(url).includes('/fees') ? new Response(JSON.stringify(schedule)) : new Response(JSON.stringify({ rates: { MXN: 19.9, GHS: 12 } })))) as typeof fetch
+  expect(await proximMonthlyUsd('MXN')).toBeGreaterThanOrEqual(2)
+  expect(await proximMonthlyUsd('GBP')).toBeCloseTo(2.55, 2)
+})

@@ -46,15 +46,28 @@ async function perUsd(code: string): Promise<number | null> {
   return typeof n === 'number' && n > 0 ? n : null
 }
 
-/** What Proxim bills Nαn each month for one account in `currency`, in dollars. */
+/** The currencies Proxim's public schedule has listed a price for. Used when the live schedule cannot be read. */
+const PUBLISHED = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN']
+
+/**
+ * What Proxim bills Nαn each month for one account in `currency`, in dollars.
+ * A currency Proxim has not published a price for (today MXN and GHS) is billed at least the standard rate ($2, the same as USD): its older published figure
+ * may be out of date, and the person must never pay less than Nαn is billed. Confirm the real figure with Proxim.
+ */
 export async function proximMonthlyUsd(currency: string): Promise<number> {
   const code = currency.toUpperCase()
-  const rate = (await schedule())[code] ?? FALLBACK[code]
+  const sched = await schedule()
+  const rate = sched[code] ?? FALLBACK[code]
   if (!rate) return DEFAULT_USD
-  if (code === 'USD') return rate.amount
-  if (typeof rate.approxUsd === 'number' && rate.approxUsd > 0) return rate.approxUsd
-  const u = await perUsd(String(rate.currency || code).toUpperCase())
-  return u ? rate.amount / u : DEFAULT_USD
+  const published = feeRates ? code in feeRates : PUBLISHED.includes(code)
+  let usd: number
+  if (code === 'USD') usd = rate.amount
+  else if (typeof rate.approxUsd === 'number' && rate.approxUsd > 0) usd = rate.approxUsd
+  else {
+    const u = await perUsd(String(rate.currency || code).toUpperCase())
+    usd = u ? rate.amount / u : DEFAULT_USD
+  }
+  return published ? usd : Math.max(usd, DEFAULT_USD)
 }
 
 /** What the person pays each month for an account in `currency`: Proxim's charge plus Nαn's $0.50, rounded up to the cent. */

@@ -29,7 +29,8 @@ import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
-import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
+import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
+import { collectDueFees } from './_acct-fee-collect.js'
 import { normStatus, saveContact } from './_contacts.js'
 
 /** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
@@ -308,7 +309,9 @@ function feeSender(gid: number | string, kind: Kind, pin?: string) {
 /** Accounts outside Africa carry the opening fee and the monthly fee. African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) are free. */
 const feeBearing = (currency: string) => !accountIsFree(currency)
 /** The currencies that carry the account fees. */
-const FEE_CURRENCIES = ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN']
+/** How much higher than the price on the person's screen the monthly price may have become (the exchange rate moves during the day) before they are asked again: 2 cents. */
+const PRICE_TOLERANCE_MICRO = 20_000
+const FEE_CURRENCIES: string[] = [...ACCT_FEE_CURRENCIES]
 /** Fee credit for the opening fee is its own pool, kept apart from the card fee credit (a business keeps its own). */
 const acctScope = (kind: Kind) => (kind === 'business' ? 'business:acct' : 'acct')
 /** What a person's account holds in one currency. Null when it could not be read: nothing is then closed or charged on a guess. */
@@ -814,8 +817,17 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
       }
     }
     const now = converted.length ? await readNow() : first
-    const amt = Math.floor(now.usdc * 100) / 100
+    let amt = Math.floor(now.usdc * 100) / 100
     if (amt < 0.25) return ok({ settled: 0, converted, left, ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : 'nothing_to_move' })
+    // Money normally sits in the wallet, not here, so this is the moment an account's monthly fee that is due or unpaid can be taken: out of this money, before the rest goes on.
+    // A fee that cannot be taken (or any failure) never stops the money from moving.
+    if (amt >= 1) {
+      const dues = await collectDueFees(kv as never, { gid: uid, kind, availableMicro: Math.round(now.usdc * 1e6) }).catch(() => ({ takenMicro: 0, paid: [] as string[] }))
+      if (dues.takenMicro > 0) {
+        amt = Math.floor((now.usdc - dues.takenMicro / 1e6) * 100) / 100
+        if (amt < 0.25) return ok({ settled: 0, converted, left, reason: 'fees_taken', feesTakenUsd: dues.takenMicro / 1e6 })
+      }
+    }
     try {
       await post('/transfers', { fromUserId: uid, toAddress: dest, amountUsdc: amt, narration: 'NAN to wallet' }, `settle_nan_${uid}_${Math.round(amt * 100)}_${bucket}`)
     } catch (e) {
@@ -1802,8 +1814,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // A non-naira account costs $2 to open (paid first, in USDC) and $3 a month (agreed now). The naira account and the owner's own accounts pay none.
         const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number'
         let undoFee: () => Promise<void> = async () => undefined
+        let agreedMonthlyMicro = 0
         if (!exempt) {
-          if (b.agree !== true) return fail(res, 400, 'agreement_needed', `Please agree to the account fees first: $${ACCT_OPEN_FEE_MICRO / 1e6} to open and $${ACCT_MONTHLY_FEE_MICRO / 1e6} a month.`)
+          const current = (await monthlyFeeMicro(currency)).micro
+          if (b.agree !== true) return fail(res, 400, 'agreement_needed', `Please agree to the account fees first: $${ACCT_OPEN_FEE_MICRO / 1e6} to open and $${(current / 1e6).toFixed(2)} a month.`)
+          // The monthly price the person agreed to is the one on their screen. The rate it is worked out from moves during the day, so a small rise is absorbed
+          // (never charged above what they saw); a bigger one stops here, before the fee credit is touched, and asks them to agree again.
+          const shown = Math.round(Number(b.monthlyUsd) * 1e6)
+          if (Number.isFinite(shown) && shown > 0) {
+            if (current > shown + PRICE_TOLERANCE_MICRO) return fail(res, 409, 'price_changed', `The monthly price of a ${currency} account is now $${(current / 1e6).toFixed(2)}. Please check it and agree again.`, { monthlyUsd: current / 1e6 })
+            agreedMonthlyMicro = Math.min(current, shown)
+          } else agreedMonthlyMicro = current
           const attemptId = /^[A-Za-z0-9]{16,64}$/.test(str(b.attemptId, 64)) ? str(b.attemptId, 64) : crypto.randomUUID().replace(/-/g, '')
           const feeAttempt = `open_${currency}_${attemptId}`
           const scope = acctScope(kind)
@@ -1841,7 +1862,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
           if (!exempt) {
             const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
-            if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: m.micro, proximMicro: m.proximMicro })) }
+            if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: agreedMonthlyMicro || m.micro, proximMicro: m.proximMicro })) }
           }
           return out
         }

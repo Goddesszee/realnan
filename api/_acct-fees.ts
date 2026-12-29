@@ -4,7 +4,9 @@
  *   - Opening one costs $1, paid BEFORE the account is made (from the wallet in USDC or EURC, or from held money) (api/_proxim-customer.ts, `global-account-open`).
  *   - Keeping one costs $2 a month, charged at 12:00am (Nigerian time) on the 1st. The person agrees to this when they open the account.
  *   - Two days before each charge the person is told, so they can close the account instead.
- *   - A person can close an account at any time. An account that cannot be charged and holds no money is closed by the monthly run.
+ *   - A person can close an account at any time (this stops Nαn charging for it).
+ * A fee that cannot be taken never closes an account: it stays past due and is taken from the next money that arrives in it (api/_acct-fee-collect.ts),
+ * because the partner keeps billing Nαn for an account until it is closed, and it has no way to close one. Only the person closing an account stops its fee.
  * African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) are not part of this: they have no opening or monthly fee.
  * Amounts are whole micro-USDC (1e-6) integers. Time is in milliseconds; Nigeria is UTC+1 all year.
  */
@@ -12,6 +14,8 @@ import { accountIsFree } from '../src/lib/account-currencies.js'
 
 export const ACCT_OPEN_FEE_MICRO = 1_000_000
 export const ACCT_MONTHLY_FEE_MICRO = 2_000_000
+/** The currencies that carry the opening and monthly fees (the African ones are free). */
+export const ACCT_FEE_CURRENCIES = ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN'] as const
 /** Days of warning before a monthly charge. */
 export const NOTICE_DAYS = 2
 /** The time zone the 1st of the month is counted in (Nigeria, UTC+1). */
@@ -130,16 +134,14 @@ export interface RunDeps {
   now: number
   /** Takes the monthly fee for one account. 'paid'; 'failed' when the money could not be taken (nothing was taken); 'pending' while a conversion is still settling (try again next pass, never close). */
   charge: (s: AcctSub, cycle: string) => Promise<'paid' | 'failed' | 'pending'>
-  /** What the account holds in its own currency. Null when it could not be read: the account is then never closed. */
-  balance: (s: AcctSub) => Promise<number | null>
   /** Tells the person. Never throws. */
   notify: (s: AcctSub, kind: 'notice' | 'charged' | 'failed' | 'closed') => Promise<void>
 }
 export interface RunResult { notified: number; charged: number; failed: number; closed: number }
 
 /**
- * One pass over every account: warns the ones due in two days, charges the ones due now, and closes an account that could not be charged and holds
- * no money. An account with money in it is never closed for non-payment: it stays past due and is tried again on the next pass.
+ * One pass over every account: warns the ones due in two days and charges the ones due now. An account that cannot be charged is never closed for it:
+ * it stays past due and is tried again on the next pass.
  */
 export async function runAcctFees(d: RunDeps): Promise<RunResult> {
   const r: RunResult = { notified: 0, charged: 0, failed: 0, closed: 0 }
@@ -159,16 +161,9 @@ export async function runAcctFees(d: RunDeps): Promise<RunResult> {
           continue
         }
         r.failed++
-        const bal = await d.balance(s)
-        if (bal !== null && !(bal > 0)) {
-          const closed = await closeSub(d.kv, s, 'unpaid', d.now)
-          r.closed++
-          await d.notify(closed, 'closed')
-        } else {
-          await saveSub(d.kv, { ...s, status: 'past_due', fails: (s.fails ?? 0) + 1 })
-          // Told on the first miss and then once a week, not every day.
-          if ((s.fails ?? 0) % 7 === 0) await d.notify(s, 'failed')
-        }
+        // Stays past due and is tried again on every pass, and taken from the next money that arrives. Told on the first miss and then once a week, not every day.
+        await saveSub(d.kv, { ...s, status: 'past_due', fails: (s.fails ?? 0) + 1 })
+        if ((s.fails ?? 0) % 7 === 0) await d.notify(s, 'failed')
       } else if (isNoticeDue(s, d.now)) {
         await saveSub(d.kv, { ...s, noticeFor: cycleOf(s.nextChargeAt) })
         r.notified++

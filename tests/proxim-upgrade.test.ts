@@ -15,6 +15,8 @@ const fakeKv = {
   incrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) + n; store.set(k, v); return v },
   decrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) - n; store.set(k, v); return v },
   getdel: async (k: string) => { const v = store.get(k) ?? null; store.delete(k); return v },
+  sadd: async (k: string, ...v: string[]) => { const set = (store.get(k) as Set<string>) ?? new Set<string>(); v.forEach(x => set.add(x)); store.set(k, set); return v.length },
+  smembers: async (k: string) => [...((store.get(k) as Set<string>) ?? [])],
   lpush: async () => 1,
   ltrim: async () => 'OK',
   lrange: async () => [],
@@ -343,6 +345,25 @@ test('settle moves what the partner holds to the person\'s own wallet, with no P
   expect(sent?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 4 })
   expect(sent?.body).not.toHaveProperty('pin')
   expect(sent?.headers['Idempotency-Key']).toContain('settle_nan_-777_400_')
+})
+
+test('settle takes an account fee that is due out of the money first, then moves the rest to the wallet', async () => {
+  const token = await activate()
+  const { newSub } = await import('../api/_acct-fees')
+  store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 0)
+  store.set('acctsub:personal:-777:USD', JSON.stringify(newSub({ gid: -777, address: ME, kind: 'personal', currency: 'USD', now: Date.parse('2026-11-10T00:00:00Z'), monthlyMicro: 2_500_000 })))
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token })
+  expect(r.code).toBe(200)
+  const transfers = calls.filter(c => c.url.endsWith('/transfers')).map(c => c.body)
+  expect(transfers).toHaveLength(2)
+  expect(transfers[0]).toMatchObject({ fromUserId: -777, amountUsdc: 2.5, narration: 'NAN fee' })
+  expect(transfers[1]).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 1.5 })
+  expect(r.body?.settled).toBe(1.5)
+  // the account is paid up: a second settle takes no fee
+  const saved = JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; lastChargedCycle?: string }
+  expect(saved.status).toBe('active')
+  expect(saved.lastChargedCycle).toBe('2026-12')
 })
 
 test('settle leaves money alone while a payment is funding itself from the wallet', async () => {

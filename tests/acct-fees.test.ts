@@ -63,26 +63,26 @@ test('the run warns, charges once a month, and never charges a closed account', 
   expect(told).toEqual(['notice', 'charged'])
 })
 
-test('an account that cannot be charged and holds no money is closed; one with money stays past due and is tried again', async () => {
+test('an account that cannot be charged stays open and past due, whatever it holds, and is tried again', async () => {
   const kv = mem()
   const empty = newSub({ gid: -5, address: ME, kind: 'personal', currency: 'GBP', now: at('2027-01-10T00:00:00Z') })
   const funded = newSub({ gid: -6, address: ME, kind: 'personal', currency: 'USD', now: at('2027-01-10T00:00:00Z') })
   await saveSub(kv, empty); await saveSub(kv, funded)
   const told: string[] = []
   const now = empty.nextChargeAt + 60_000
-  const r = await runAcctFees({ kv, now, charge: async () => 'failed', balance: async s => (s.currency === 'GBP' ? 0 : 25), notify: async (s, k) => { told.push(`${s.currency}:${k}`) } })
-  expect(r).toMatchObject({ failed: 2, closed: 1 })
-  expect((await getSub(kv, -5, 'GBP', 'personal'))?.status).toBe('closed')
-  expect((await getSub(kv, -5, 'GBP', 'personal'))?.closedReason).toBe('unpaid')
+  const r = await runAcctFees({ kv, now, charge: async () => 'failed', notify: async (s, k) => { told.push(`${s.currency}:${k}`) } })
+  // Nothing is closed: the partner keeps billing for an account until it is closed, and it has no way to close one
+  expect(r).toMatchObject({ failed: 2, closed: 0 })
+  expect((await getSub(kv, -5, 'GBP', 'personal'))?.status).toBe('past_due')
   expect((await getSub(kv, -6, 'USD', 'personal'))?.status).toBe('past_due')
-  expect(told.sort()).toEqual(['GBP:closed', 'USD:failed'])
-  // a balance that could not be read never closes an account
-  const kv2 = mem(); await saveSub(kv2, empty)
-  await runAcctFees({ kv: kv2, now, charge: async () => 'failed', balance: async () => null, notify: async () => undefined })
-  expect((await getSub(kv2, -5, 'GBP', 'personal'))?.status).toBe('past_due')
+  expect(told.sort()).toEqual(['GBP:failed', 'USD:failed'])
+  // the next day it is tried again, and paid
+  const r2 = await runAcctFees({ kv, now: now + 86_400_000, charge: async () => 'paid', notify: async () => undefined })
+  expect(r2).toMatchObject({ charged: 2 })
+  expect((await getSub(kv, -5, 'GBP', 'personal'))?.status).toBe('active')
   // a conversion still settling is neither paid nor missed
   const kv3 = mem(); await saveSub(kv3, empty)
-  await runAcctFees({ kv: kv3, now, charge: async () => 'pending', balance: async () => 0, notify: async () => undefined })
+  await runAcctFees({ kv: kv3, now, charge: async () => 'pending', notify: async () => undefined })
   expect((await getSub(kv3, -5, 'GBP', 'personal'))?.status).toBe('active')
   expect((await allSubs(kv3)).length).toBe(1)
 })

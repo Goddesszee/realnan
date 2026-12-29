@@ -41,7 +41,7 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 )
 
 /** Before opening: the prices, the agreement, and the button that pays the opening fee and opens the account. */
-export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel }: { address: string; currency: string; fees: AcctFees; busy: boolean; onConfirm: (how: { fundFrom?: 'held'; pin?: string }) => Promise<void>; onCancel: () => void }) {
+export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel }: { address: string; currency: string; fees: AcctFees; busy: boolean; onConfirm: (how: { fundFrom?: 'held'; pin?: string; monthlyUsd?: number }) => Promise<void>; onCancel: () => void }) {
   const { ensureOpenFeePaid } = useCardFee(address)
   const sources = useCardSources(address)
   const [chosen, setChosen] = useState<CardSource | null>(null)
@@ -56,8 +56,8 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
     setWorking(true); setError(''); setNote('')
     try {
       // From the wallet the fee is paid on the network first (EURC is converted if USDC is short). From held money it is taken first, with the PIN.
-      if (source === 'held') { setNote('Opening your account…'); await onConfirm({ fundFrom: 'held', pin }) }
-      else { await ensureOpenFeePaid(setNote); setNote('Opening your account…'); await onConfirm({}) }
+      if (source === 'held') { setNote('Opening your account…'); await onConfirm({ fundFrom: 'held', pin, monthlyUsd: priceOf(fees, currency) }) }
+      else { await ensureOpenFeePaid(setNote); setNote('Opening your account…'); await onConfirm({ monthlyUsd: priceOf(fees, currency) }) }
     } catch (e) { setError(errText(e)) }
     setWorking(false); setNote('')
   }
@@ -66,8 +66,9 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
       <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 6 }}>{currency} account fees</div>
       <Row k="Opening fee (once)" v={usd(fees.openFeeUsd)} />
       <Row k="Monthly fee" v={usd(priceOf(fees, currency))} />
+      {fees.creditUsd > 0 && <Row k="Credit already paid" v={usd(Math.min(fees.creditUsd, fees.openFeeUsd))} />}
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
-        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it.
+        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month, starting on the next 1st. You can pay it ahead from your wallet. Otherwise it is taken from your account, or from the next money you receive in it. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it.
       </div>
       <div onClick={() => setAgree(!agree)} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
         <Tick checked={agree} onChange={setAgree} />
@@ -110,10 +111,10 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
       {!showFees ? null : sub ? (
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
           {usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)}
-          {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
+          {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Pay it from your wallet, or it is taken from the next money you receive. You can also close the account.</span>}
           <div style={{ marginTop: 8 }}>
             <Btn small ghost onClick={() => void payFromWallet()} disabled={!!paying}>{paying || `Pay ${usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} from my wallet`}</Btn>
-            <span style={{ fontSize: 12, color: T3, marginLeft: 8 }}>Used first on the 1st. Otherwise it is taken from your account.</span>
+            <span style={{ fontSize: 12, color: T3, marginLeft: 8 }}>Used first on the 1st. Otherwise it is taken from your account, or from the next money you receive in it.</span>
           </div>
         </div>
       ) : (

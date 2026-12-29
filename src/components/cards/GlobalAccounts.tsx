@@ -91,7 +91,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   /** African accounts (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) cost nothing, and the owner's own accounts pay none: those open at once. Every other account shows its fees first. */
   const needsFees = (cur: string) => !accountIsFree(cur) && !!st?.acctFees && !st.acctFees.exempt
   const startOpen = (cur: string) => { if (needsFees(cur)) { setPlan(cur); setError('') } else void openAccount(cur) }
-  const openAccount = async (cur: string, agreed = false, how: { fundFrom?: 'held'; pin?: string } = {}) => {
+  const openAccount = async (cur: string, agreed = false, how: { fundFrom?: 'held'; pin?: string; monthlyUsd?: number } = {}) => {
     setBusy(true); setError(''); setBusyCur(null); setNote('')
     try {
       await callCustomer(address, 'global-account-open', { currency: cur, ...(agreed ? { agree: true, attemptId: crypto.randomUUID().replace(/-/g, ''), ...how } : {}) })
@@ -107,6 +107,10 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       const text = errText(e)
       if (e instanceof CustomerError && e.code === 'partner_busy') {
         setBusyCur(cur)
+      } else if (e instanceof CustomerError && e.code === 'price_changed') {
+        // The monthly price moved while the person was looking: show the new one and ask for the agreement again. Nothing was taken.
+        setError(text)
+        await load()
       } else if (e instanceof CustomerError && e.patchWith === 'kyc' && (e.validations ?? []).some(v => FIX_FIELDS.some(f => f.test.test(v)))) {
         // Proxim named what is missing: ask for just that.
         const fields = FIX_FIELDS.filter(f => (e.validations ?? []).some(v => f.test.test(v)))
