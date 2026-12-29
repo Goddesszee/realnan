@@ -167,7 +167,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
   const W = 720, CX = 24, CW = W - 48, PAD = 48
   const left = CX + PAD, right = CX + CW - PAD, mid = W / 2
-  const rowH = t ? 48 : 58
+  const rowH = t ? 44 : 58
   const scale = 2
 
   // measure with a throw-away canvas so long narratives get the right height
@@ -177,12 +177,13 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   const narrative = t ? [] : wrap(probe, f.narrative, right - left)
 
   const headH = t ? 118 : 136
-  const heroH = t ? (t.bad ? 290 : 380) : 126 + 62 + narrative.length * 38 + 4
+  const heroH = t ? (t.bad ? 280 : 366) : 126 + 62 + narrative.length * 38 + 4
   const tearH = t ? 40 : 52
   // the details sit in a soft panel under a small heading
-  const panelPad = 14, labelH = 64
+  const panelPad = 14, labelH = t ? 58 : 64
   const rowsH = labelH + f.rows.length * rowH + panelPad * 2 + 14
-  const footH = 262
+  // A bank transfer receipt is already long (steps and rows), so its footer is short: bars, reference and one line.
+  const footH = t ? 150 : 262
   const H = 24 + headH + heroH + tearH + rowsH + footH + 24
   const cardY = 24, cardH = H - 48
 
@@ -338,7 +339,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   // reference strip: bars made from this receipt's own reference
   const rand = seeded(ref + String(f.amount))
   let bx = left
-  const barTop = y + 26, barH = 52
+  const barTop = y + 24, barH = t ? 40 : 52
   ctx.fillStyle = INK
   while (bx < right - 6) {
     const w = [2, 2, 3, 4, 6][Math.floor(rand() * 5)]
@@ -349,14 +350,19 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'
   ctx.fillStyle = MUTED; ctx.font = `600 18px ${MONO}`
   ctx.fillText(ref, mid, barTop + barH + 30)
-  // a quiet sign-off
-  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mid - 40, barTop + barH + 56); ctx.lineTo(mid + 40, barTop + barH + 56); ctx.stroke()
-  ctx.fillStyle = INK; ctx.font = `600 22px ${SANS}`
-  ctx.fillText('Thank you for using Nαn', mid, barTop + barH + 92)
-  ctx.fillStyle = MUTED; ctx.font = `500 18px ${SANS}`
-  ctx.fillText('This is an electronic receipt. Keep it for your records.', mid, barTop + barH + 120)
-  ctx.font = `500 17px ${SANS}`; ctx.fillStyle = '#A3ABBB'
-  ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, barTop + barH + 148)
+  if (t) {
+    ctx.font = `500 17px ${SANS}`; ctx.fillStyle = '#A3ABBB'
+    ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, barTop + barH + 60)
+  } else {
+    // a quiet sign-off
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mid - 40, barTop + barH + 56); ctx.lineTo(mid + 40, barTop + barH + 56); ctx.stroke()
+    ctx.fillStyle = INK; ctx.font = `600 22px ${SANS}`
+    ctx.fillText('Thank you for using Nαn', mid, barTop + barH + 92)
+    ctx.fillStyle = MUTED; ctx.font = `500 18px ${SANS}`
+    ctx.fillText('This is an electronic receipt. Keep it for your records.', mid, barTop + barH + 120)
+    ctx.font = `500 17px ${SANS}`; ctx.fillStyle = '#A3ABBB'
+    ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, barTop + barH + 148)
+  }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
