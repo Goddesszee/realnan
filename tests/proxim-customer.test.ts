@@ -1292,32 +1292,69 @@ test('kyc.naira.verified makes the naira account while the app is closed', async
 })
 
 
-test('the global NGN account and the dedicated naira account are separate: opening one never blocks the other, and a second of the same kind is never opened', async () => {
-  const token = await activate()
+/** Proxim: never give one person both a /naira/virtual-account and a /global/accounts NGN account. Whichever route comes first is kept. */
+function naraFetch(state: { globalNgn: boolean; nairaVa: boolean; globalLookupFails?: boolean }) {
   const was = globalThis.fetch
   const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
-  let globalNgn = false, nairaVa = false, vaIssued = 0
-  const opened: Array<Record<string, unknown>> = []
+  const log = { globalOpens: [] as string[], vaIssued: 0 }
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     const u = String(url)
     if (u.includes('/naira/kyc/status/')) return j({ success: true, verified: true, kycStatus: 'verified' })
     if (u.includes('/global/kyc/')) return j({ success: true, status: 'approved' })
-    if (u.endsWith('/global/accounts') && init?.method === 'POST') { opened.push(JSON.parse(String(init.body))); globalNgn = true; return j({ success: true, account: { currency: 'NGN', accountNumber: '9876543210' } }) }
-    if (/\/global\/accounts\/-?\d+$/.test(u)) return j({ success: true, accounts: globalNgn ? [{ currency: 'NGN', accountNumber: '9876543210' }] : [] })
-    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { vaIssued += 1; nairaVa = true; return j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) }
-    if (/\/naira\/virtual-account\/-?\d+$/.test(u)) return nairaVa ? j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) : j({ success: false, error: 'not found' }, 404)
+    if (u.endsWith('/global/accounts') && init?.method === 'POST') { const cur = String(JSON.parse(String(init.body)).currency); log.globalOpens.push(cur); if (cur === 'NGN') state.globalNgn = true; return j({ success: true, account: { currency: cur, accountNumber: '9876543210' } }) }
+    if (/\/global\/accounts\/-?\d+$/.test(u)) return state.globalLookupFails ? j({ success: false, error: 'boom' }, 500) : j({ success: true, accounts: state.globalNgn ? [{ currency: 'NGN', accountNumber: '9876543210' }] : [] })
+    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { log.vaIssued += 1; state.nairaVa = true; return j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) }
+    if (/\/naira\/virtual-account\/-?\d+$/.test(u)) return state.nairaVa ? j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) : j({ success: false, error: 'not found' }, 404)
     return was(url as never, init)
   }) as unknown as typeof fetch
-  // the dedicated account exists; the global NGN account is still opened beside it
-  nairaVa = true
+  return { log, restore: () => { globalThis.fetch = was } }
+}
+
+test('one naira account per person: a person with the dedicated account is not given a global NGN one', async () => {
+  const token = await activate()
+  const m = naraFetch({ globalNgn: false, nairaVa: true })
   const a = await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })
-  expect(a.code).toBe(200); expect(opened).toEqual([{ userId: -777, currency: 'NGN' }])
-  // asking again returns the global account and opens nothing new
-  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).body).toMatchObject({ existing: 'global' })
-  expect(opened).toHaveLength(1)
-  // a BVN person who has the global account is still given the dedicated one
-  nairaVa = false
+  expect(a.code).toBe(200); expect(a.body).toMatchObject({ existing: 'naira' })
+  expect(m.log.globalOpens).toEqual([])
+  // the other African accounts still open for them, only naira is skipped
+  const { openAfricanAccounts } = await import('../api/_proxim-customer')
+  const out = await openAfricanAccounts(-777, new Set(), 'personal', true)
+  expect(out.opened.sort()).toEqual(['GHS', 'KES', 'TZS'])
+  expect(m.log.globalOpens).not.toContain('NGN')
+  m.restore()
+})
+
+test('one naira account per person: a person with the global NGN account is not given the dedicated one, by tap or by webhook', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const m = naraFetch({ globalNgn: true, nairaVa: false })
   const b = await call({ action: 'naira-account', address: ME, token })
-  expect(b.code).toBe(200); expect(vaIssued).toBe(1)
-  globalThis.fetch = was
+  expect(b.code).toBe(409); expect(b.body?.code).toBe('naira_account_exists')
+  const { issueNairaAccountFor } = await import('../api/_proxim-customer')
+  await issueNairaAccountFor('kyc.naira.verified', { data: { userId: -777 } })
+  expect(m.log.vaIssued).toBe(0)
+  // asking for the global NGN account again returns it and opens nothing new
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).body).toMatchObject({ existing: 'global' })
+  expect(m.log.globalOpens).toEqual([])
+  m.restore()
+})
+
+test('one naira account per person: the first route wins, the second is refused, and a lookup that fails opens nothing', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  for (const k of [...store.keys()]) if (k.startsWith('proxim:ngn')) store.delete(k)
+  const m = naraFetch({ globalNgn: false, nairaVa: false })
+  // neither exists: the dedicated account is made, and then the global NGN one is not
+  expect((await call({ action: 'naira-account', address: ME, token })).code).toBe(200)
+  expect(m.log.vaIssued).toBe(1)
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).body).toMatchObject({ existing: 'naira' })
+  expect(m.log.globalOpens).toEqual([])
+  m.restore()
+  // Proxim cannot be asked about the person's global accounts: nothing is opened, the person is asked to try again
+  for (const k of [...store.keys()]) if (k.startsWith('proxim:ngn')) store.delete(k)
+  const bad = naraFetch({ globalNgn: false, nairaVa: false, globalLookupFails: true })
+  const r = await call({ action: 'naira-account', address: ME, token })
+  expect(r.code).toBe(503); expect(r.body?.code).toBe('naira_check_failed')
+  expect(bad.log.vaIssued).toBe(0)
+  bad.restore()
 })

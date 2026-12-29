@@ -119,3 +119,11 @@ What stopped people, and what changed (the live Proxim key is not set in this wo
 - **Missing details.** When Proxim names a missing detail at account opening, the screen now asks for it and patches the existing check: ID expiry, ID number, phone, BVN, NIN, street, city, state, postal code (it used to handle only the first four).
 - **Outside Nigeria.** A BVN and NIN are asked only for Nigeria (a test covers a UK applicant).
 - **`bun run proxim:check`** now has "Customers can open global accounts": it fails when the developer account is not at the `global` tier (approved Business KYB) or the key lacks `wallets`, `onramp`, `global_payouts` or `virtual_cards`. This is the one thing code cannot fix: until Business KYB is approved on the developer account, Proxim answers every customer's identity check and account request with 403.
+
+## Eighteenth pass (29 Dec 2026): one naira account per person
+Proxim's rule: never issue both a `/naira/virtual-account` and a `/global/accounts` NGN account to the same customer. This replaces the Ninth pass, which kept both on purpose.
+- **First route wins.** A person who has the dedicated naira account (BVN or NIN check) is never given a global NGN account: the automatic opening after the photo-ID check skips NGN (Kenyan shilling, Ghana cedi and Tanzanian shilling still open), and opening NGN by hand answers `existing: 'naira'`. A person who has the global NGN account is never given the dedicated one: the webhook and the Naira screen skip it, and "Get my account number" answers 409 `naira_account_exists` (the number is under Accounts).
+- **A failed lookup opens nothing.** If Proxim cannot be asked which accounts exist, neither route opens one (503 `naira_check_failed`, try again).
+- **No race.** A short claim per person (`proxim:ngntrack:<id>`, 90 seconds) stops a BVN check and a photo-ID check that finish together from each opening one. A dedicated account, once seen, is remembered for a day (`proxim:ngnva:<id>`) so screens do not ask Proxim each time.
+- **People who already hold both** keep both: Proxim has no call to delete a bank account.
+- Business workspaces and the owner's own accounts are not affected (the check is for personal accounts only).

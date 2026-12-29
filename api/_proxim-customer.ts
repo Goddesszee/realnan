@@ -326,13 +326,61 @@ async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Cust
   }
 }
 /**
+ * One naira account per person (Proxim: "never issue both a /naira/virtual-account AND a /global/accounts NGN account to the same customer").
+ * There are two routes to a naira account number: the dedicated one (BVN or NIN check, `POST /naira/virtual-account`) and the global one (full photo-ID check,
+ * `POST /global/accounts` with NGN). Whichever a person gets first is the one they keep; the other is never opened for them. Both questions answer
+ * true, false, or null when Proxim could not be asked: null is treated like true, so a hiccup can never open a second account.
+ */
+const accountNumberOf = (raw: unknown): boolean => {
+  if (!isObj(raw)) return false
+  const found = isObj(raw.virtualAccount) ? raw.virtualAccount : isObj(raw.account) ? raw.account : raw
+  return typeof found.accountNumber === 'string' && found.accountNumber.trim().length > 0
+}
+/** True when the person already has a dedicated naira account. A dedicated account never goes away, so a yes is remembered for a day. */
+export async function hasDedicatedNaira(uid: number | string): Promise<boolean | null> {
+  const kv = getRedis()
+  const key = `proxim:ngnva:${uid}`
+  if (kv && await kv.get(key).catch(() => null)) return true
+  try {
+    const found = accountNumberOf(await get(`/naira/virtual-account/${uid}`))
+    if (found && kv) await kv.set(key, '1', { ex: 60 * 60 * 24 }).catch(() => undefined)
+    return found
+  } catch (e) { return e instanceof ProximError && e.status === 404 ? false : null }
+}
+/** True when the person already has a global NGN account. */
+export async function hasGlobalNgn(uid: number | string): Promise<boolean | null> {
+  try {
+    const r = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`)
+    return (r.accounts ?? []).some(a => String(a?.currency ?? '').toUpperCase() === 'NGN')
+  } catch (e) { return e instanceof ProximError && e.status === 404 ? false : null }
+}
+/**
+ * Claims the naira route for a person for 90 seconds, so a BVN check and a photo-ID check finishing together cannot each open one.
+ * True when this route holds the claim (now or already); false when the other route holds it.
+ */
+async function claimNaira(uid: number | string, route: 'dedicated' | 'global'): Promise<boolean> {
+  const kv = getRedis(); if (!kv) return true
+  const key = `proxim:ngntrack:${uid}`
+  if (await kv.set(key, route, { nx: true, ex: 90 }).catch(() => null)) return true
+  return (await kv.get(key).catch(() => null)) === route
+}
+async function releaseNaira(uid: number | string, route: 'dedicated' | 'global'): Promise<void> {
+  const kv = getRedis(); if (!kv) return
+  const key = `proxim:ngntrack:${uid}`
+  if ((await kv.get(key).catch(() => null)) === route) await kv.del(key).catch(() => undefined)
+}
+
+/**
  * Issues (or fetches) the person's dedicated naira account and returns its details, or null when none could be made. Proxim issues it once per person and returns the
  * same account after, so asking again is safe; each ask has its own request key because a fixed key would replay an earlier failure forever.
  */
 async function issueNairaAccount(uid: number | string): Promise<Record<string, unknown> | null> {
-  const raw = await post<Record<string, unknown>>('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))
-  const found = isObj(raw.virtualAccount) ? raw.virtualAccount : isObj(raw.account) ? raw.account : raw
-  return typeof found.accountNumber === 'string' && found.accountNumber ? found : null
+  if (!(await claimNaira(uid, 'dedicated'))) return null
+  try {
+    const raw = await post<Record<string, unknown>>('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))
+    const found = isObj(raw.virtualAccount) ? raw.virtualAccount : isObj(raw.account) ? raw.account : raw
+    return typeof found.accountNumber === 'string' && found.accountNumber ? found : null
+  } catch (e) { await releaseNaira(uid, 'dedicated'); throw e }
 }
 /** One open compliance request (RFI) as the screens need it. */
 export interface Rfi { id: string; type: string; status: string; description: string; category: string; dueAt: string; round: number }
@@ -892,6 +940,8 @@ export async function issueNairaAccountFor(event: string, payload: unknown): Pro
     const c = await load(who.address, who.kind)
     if (!c || c.owner === true || String(c.userId) !== String(data.userId)) return
     if (await provState('va', c.userId)) return
+    // One naira account per person: a person who already has the global NGN account keeps it.
+    if ((await hasGlobalNgn(c.userId)) !== false) return
     if (!(await allow(`vaauto:${c.userId}`, 4, 3600))) return
     const made = await issueNairaAccount(c.userId).catch(() => null)
     if (made) await clearProv('va', c.userId); else await setProv('va', c.userId, ['NGN'])
@@ -929,16 +979,19 @@ export async function openAfricanAccounts(uid: number | string, have: Set<string
   const waiting = await provState('afr', uid)
   if (waiting && !manual) return { opened: [], pending: waiting }
   const closed = new Set((await subsFor(kv as unknown as SubKv, uid, kind, [...FREE_ACCOUNT_CURRENCIES]).catch(() => [])).filter(x => x.status === 'closed').map(x => x.currency))
-  const missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur))
+  let missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur))
+  // One naira account per person: someone who already has the dedicated naira account (or whose answer could not be read) is not given a global NGN one too.
+  if (missing.includes('NGN') && (await hasDedicatedNaira(uid)) !== false) missing = missing.filter(cur => cur !== 'NGN')
   if (!missing.length) { if (waiting) await clearProv('afr', uid); return { opened: [], pending: null } }
   // A backstop, whatever calls this: never more than a few rounds an hour.
   if (!(await allow(`afr:${uid}`, 6, 3600))) return { opened: [], pending: waiting }
   const opened: string[] = [], failed: string[] = []
   for (const currency of missing) {
+    if (currency === 'NGN' && !(await claimNaira(uid, 'global'))) continue
     try {
       await post('/global/accounts', { userId: uid, currency }, `afr_${uid}_${currency}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))
       opened.push(currency)
-    } catch (e) { failed.push(currency); console.warn(`[african-accounts] ${currency} not opened: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
+    } catch (e) { failed.push(currency); if (currency === 'NGN') await releaseNaira(uid, 'global'); console.warn(`[african-accounts] ${currency} not opened: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
   }
   if (opened.length) await kv.set(`proxim:changed:${uid}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
   if (!failed.length) { await clearProv('afr', uid); return { opened, pending: null } }
@@ -1512,7 +1565,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // the same one after), so it is there without a further tap. Tried a few times an hour at most; a failure leaves the "Get my account number" button as before.
         // The other naira account (the global NGN one, opened with the full photo-ID check) is a separate account from a separate provider and is opened on its own.
         // Asked once: if the bank cannot issue it, that is remembered and nothing asks again by itself. The person sees a note and a "Check again" button (after 30 minutes).
-        const canIssue = !hasNumber && nairaVerified && !c.owner && String(uid) === String(gid)
+        // A person who already has the global NGN account keeps it: one naira account per person.
+        const canIssue = !hasNumber && nairaVerified && !c.owner && String(uid) === String(gid) && (await hasGlobalNgn(uid)) === false
         if (canIssue && !(await provState('va', uid)) && (await allow(`vaauto:${uid}`, 4, 3600))) {
           const made = await issueNairaAccount(uid).catch(() => null)
           if (made) { await clearProv('va', uid); noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
@@ -1542,6 +1596,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The bank was asked a moment ago and could not issue it: it is not asked again until the wait is over ("Check again" after 30 minutes).
         const vaWait = await provState('va', uid)
         if (vaWait && Date.now() < vaWait.nextAt) return res.status(429).json({ success: false, code: 'too_soon', error: 'The bank was asked a moment ago. Please check again later.', nextAt: vaWait.nextAt, waitSeconds: Math.ceil((vaWait.nextAt - Date.now()) / 1000) })
+        // One naira account per person: someone who already has the global NGN account keeps it (it is listed under Accounts).
+        const globalNgn = await hasGlobalNgn(uid)
+        if (globalNgn === true) return res.status(409).json({ success: false, code: 'naira_account_exists', error: 'You already have a naira account number from your full identity check. Open Accounts to see it.' })
+        if (globalNgn === null) return fail(res, 503, 'naira_check_failed', 'We could not check your accounts just now. Please try again in a moment.')
         let last: unknown
         for (let i = 0; i < 2; i++) {
           try { const made = await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_')); await clearProv('va', uid); return res.status(200).json(made) } catch (e) {
@@ -1685,13 +1743,23 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // global NGN one a fully verified person (photo ID) gets here with the other currencies. They are separate and both are kept. Only a second GLOBAL NGN is never opened.
         if (!['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        let ngnClaimed = false
         if (currency === 'NGN') {
           const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`).catch(() => null)
           if ((have?.accounts ?? []).some(a => String(a.currency).toUpperCase() === 'NGN')) return res.status(200).json({ success: true, existing: 'global', accounts: have?.accounts })
+          // One naira account per person: someone with the dedicated naira account keeps it, and is not given a second one here.
+          if (kind === 'personal') {
+            const dedicated = await hasDedicatedNaira(uid)
+            if (dedicated === true) return res.status(200).json({ success: true, existing: 'naira' })
+            if (dedicated === null) return fail(res, 503, 'naira_check_failed', 'We could not check your accounts just now. Please try again in a moment.')
+            if (!(await claimNaira(uid, 'global'))) return fail(res, 409, 'naira_account_pending', 'Your naira account is being made. Please check again in a minute.')
+            ngnClaimed = true
+          }
         }
         // Opening an account can answer 503 (the partner bank is busy). Proxim rolls a failed account back, so each try is a fresh, safe one.
         const openAccount = async (body: Record<string, unknown>) => {
           try { return await post('/global/accounts', body) } catch (e) {
+            if (ngnClaimed) await releaseNaira(uid, 'global')
             if (e instanceof ProximError && e.status === 503) throw new ProximError(503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.')
             throw e
           }
