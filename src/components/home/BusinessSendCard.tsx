@@ -4,7 +4,6 @@
  * Without one (browser-wallet and passkey sign-ins), USDC leaves the Proxim-held business account with the business PIN.
  */
 import { NgFlag } from '../ramp/NgFlag'
-import { FlagStack } from './SendIcons'
 import { useRef, useState } from 'react'
 import { ArrowRight, AtSign, Check, Loader2, Send } from 'lucide-react'
 import { isAddress } from 'viem'
@@ -117,13 +116,11 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
           </button>
         </>
       )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 10px', color: C.t3, fontSize: 12 }}>
-        <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
-      </div>
+      <div aria-hidden style={{ height: 1, background: C.bdr, margin: '20px 0 18px' }} />
       {/* The same tile size as on the personal Send screen: two to a row, however many show. */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <Option C={C} emoji="🌍" label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} emoji="🏛️" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+        <Option C={C} emoji="🌍" label="Send abroad" onClick={() => onGo('send-abroad')} />
+        {nairaRampVisible() && <Option C={C} emoji="🏛️" label="Send to bank" flag={<NgFlag size={20} />} onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
   )
