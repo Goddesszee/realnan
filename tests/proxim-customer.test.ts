@@ -963,6 +963,35 @@ test('a bank that cannot issue African accounts is asked once, not on every scre
   expect(store.get('proxim:prov:afr:-777')).toBeUndefined()
 }, 15000)
 
+test('the owner business workspace shows the company USDC even when Proxim answers the business-only read with plain figures', async () => {
+  const token = await activate()
+  expect((await call({ action: 'activate', address: ME, token, accountKind: 'business', pin: '1357' })).code).toBe(200)
+  const linked = await linkOwnerWallet(fakeKv as never, ME, -2430174323)
+  const scoped = (u: string) => u.includes('/wallets/-2430174323/balance?accountType=business')
+  const run = async (reply: (u: string) => Record<string, unknown> | null) => {
+    globalThis.fetch = (async (url: string) => {
+      const u = String(url), json = (b: unknown, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { 'content-type': 'application/json' } })
+      const r = reply(u)
+      if (r) return json(r)
+      if (u.endsWith('/balance')) return json({ success: true, arcUsdc: 0, totalUsdc: 0, fiatBalances: [] })
+      return json({ success: true, accounts: [] })
+    }) as unknown as typeof fetch
+    return call({ action: 'balance', address: ME, token: linked.token, accountKind: 'business', fresh: true })
+  }
+  // 1. Proxim answers the business-only read with its own top-level figures (no byAccount block).
+  let r = await run(u => (scoped(u) ? { success: true, accountType: 'business', arcUsdc: 5.02, fiatBalances: [] } : null))
+  expect(r.code).toBe(200); expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
+  // 2. Same, spelled onchainUsdc.
+  r = await run(u => (scoped(u) ? { success: true, accountType: 'business', onchainUsdc: 5.02, fiatBalances: [] } : null))
+  expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
+  // 3. The business-only read says nothing useful: the whole account is read once and its business block is used.
+  r = await run(u => (scoped(u) ? { success: true, fiatBalances: [] } : u.endsWith('/wallets/-2430174323/balance') ? { success: true, accountType: 'all', arcUsdc: 5.03, byAccount: { personal: { arcUsdc: 0.01 }, business: { arcUsdc: 5.02 } } } : null))
+  expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
+  // 4. The usual shape (a byAccount block on the business-only read) still counts once.
+  r = await run(u => (scoped(u) ? { success: true, byAccount: { business: { arcUsdc: 5.02 } }, fiatBalances: [] } : null))
+  expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
+}, 15000)
+
 test('a naira deposit that is still converting leaves the sweep unfinished, so the webhook asks Proxim to send it again; a finished one does not', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token })

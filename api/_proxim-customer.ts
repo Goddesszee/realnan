@@ -1334,8 +1334,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (ob) {
             const bizPockets = scopePockets(ob.fiatBalances, 'business')
             r.fiatBalances = [...(Array.isArray(r.fiatBalances) ? r.fiatBalances : []), ...(Array.isArray(bizPockets) ? bizPockets : [])]
-            const mineB = isObj(ob.byAccount) && isObj(ob.byAccount.business) ? ob.byAccount.business : null
-            if (mineB && known(mineB.arcUsdc)) { r.arcUsdc = Number(r.arcUsdc ?? 0) + Number(mineB.arcUsdc); r.totalUsdc = Number(r.totalUsdc ?? 0) + Number(mineB.arcUsdc) }
+            // The company's on-chain dollars. Proxim's reply for this account may name them in its `byAccount.business` block, or (when asked for the business part only)
+            // in its own top-level figures, in either spelling. If neither is there, the whole account is read once for its business block. A reply that names no
+            // dollars is never read as zero.
+            const num = (v: unknown) => (known(v) ? Number(v) : null)
+            const obAny = ob as unknown as Record<string, unknown>
+            const bizBlock = (x: Record<string, unknown>) => (isObj(x.byAccount) && isObj(x.byAccount.business) ? x.byAccount.business : null)
+            const usdcOf = (x: Record<string, unknown> | null) => (x ? num(x.arcUsdc) ?? num(x.onchainUsdc) : null)
+            let bizUsdc = usdcOf(bizBlock(obAny))
+            if (bizUsdc === null && String(obAny.accountType ?? '').toLowerCase() === 'business') bizUsdc = usdcOf(obAny)
+            if (bizUsdc === null) { const whole = await get<Record<string, unknown>>(`/wallets/${ownerBizId}/balance`).catch(() => null); bizUsdc = usdcOf(whole ? bizBlock(whole) : null) }
+            if (bizUsdc !== null && bizUsdc > 0) { r.arcUsdc = Number(r.arcUsdc ?? 0) + bizUsdc; r.totalUsdc = Number(r.totalUsdc ?? 0) + bizUsdc }
           }
         }
         const byCurrency: Record<string, number> = {}
