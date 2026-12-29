@@ -1211,7 +1211,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     /** The person's cards: Proxim's list, then the same list asked another way, then the card ids in the history and the ones made here. `note` says what was tried. */
     const findCardsRaw = async (): Promise<{ cards: CardRow[]; note: string }> => {
       const notes: string[] = []
-      for (const path of [`/global/cards/${gid}`, `/global/cards/${gid}?accountType=business`, `/global/cards/${gid}?accountType=personal`, ...(String(uid) !== String(gid) ? [`/global/cards/${uid}`] : []), `/global/cards?userId=${gid}`]) {
+      // A customer wallet is asked for its own list only. The other ways of asking (the business and personal sides, and `/global/cards?userId=`, which answers with the
+      // developer's own cards when it cannot read the id) belong to the owner's account: for a customer they could list cards that are not theirs.
+      const listPaths = ownerPin
+        ? [`/global/cards/${gid}`, `/global/cards/${gid}?accountType=business`, `/global/cards/${gid}?accountType=personal`, ...(String(uid) !== String(gid) ? [`/global/cards/${uid}`] : []), `/global/cards?userId=${gid}`]
+        : [`/global/cards/${gid}`]
+      for (const path of listPaths) {
         try {
           const raw = await get<unknown>(path)
           const cards = readCards(raw)

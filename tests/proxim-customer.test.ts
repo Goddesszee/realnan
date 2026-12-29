@@ -1424,3 +1424,17 @@ test('a card Proxim cannot find is dropped, remembered, and not asked about agai
   // the card that is there keeps working
   expect((await call({ action: 'card-transactions', address: ME, token, cardId: 'card_mine' })).code).toBe(200)
 })
+
+test('a customer wallet is only ever asked for its own card list, never the developer-wide one', async () => {
+  const token = await activate()
+  const base = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('/global/cards') && String(url).endsWith('/global/cards/-777')) return new Response(JSON.stringify({ success: true, cards: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (String(url).includes('/global/cards?userId=')) return new Response(JSON.stringify({ success: true, cards: [{ cardId: '102', status: 'active' }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return base(url as never, init)
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'cards', address: ME, token })
+  expect(r.code).toBe(200)
+  expect(r.body?.cards).toEqual([])
+  expect(calls.some(c => c.url.includes('/global/cards?userId='))).toBe(false)
+})
