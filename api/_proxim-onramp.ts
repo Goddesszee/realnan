@@ -88,7 +88,9 @@ async function countDepositFee(o: StoredOrder, at?: number): Promise<boolean> {
   const kv = getRedis()
   const ngn = nairaFee(o.amountNgn)
   if (!kv || proximEnvironment() === 'test' || !(ngn > 0) || !(o.amountNgn > 0) || !(o.estimatedUsdc > 0)) return false
-  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', o.id, Math.round((ngn / o.amountNgn) * o.estimatedUsdc * 1e6), ngn, at)
+  // A deposit counted before deposits had their own line was counted under the naira line; it is not counted again.
+  if (Number(await Promise.resolve().then(() => kv.sismember('nan:feeled:seen', `naira_markup:${o.id}`)).catch(() => 0)) === 1) return false
+  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_deposit', o.id, Math.round((ngn / o.amountNgn) * o.estimatedUsdc * 1e6), ngn, at)
 }
 
 /** Counts the naira deposits still kept that were paid before the fee tally existed. Safe to run again. */

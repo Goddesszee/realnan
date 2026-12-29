@@ -1837,7 +1837,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const gate = await pinGate(pin)
             if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
             try {
-              await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(gid, kind, gate.send || undefined), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct' })
+              await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(gid, kind, gate.send || undefined), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct_open' })
               await gate.done()
             } catch (e) {
               if (e instanceof ProximError && e.status >= 400 && e.status < 500) return fail(res, 402, 'fee_not_covered', `Your held balance could not cover the $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee. Pay it from your wallet instead, or add money first.`)
@@ -1895,7 +1895,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           const have = cur ? await getSub(kv as unknown as SubKv, uid, cur, kind) : null
           return have?.monthlyMicro ?? (cur ? (await monthlyFeeMicro(cur)).micro : ACCT_MONTHLY_FEE_MICRO)
         }
-        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), str(b.purpose, 8) === 'monthly' ? await monthlyFor() : ACCT_OPEN_FEE_MICRO)
+        const monthly = str(b.purpose, 8) === 'monthly'
+        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), monthly ? await monthlyFor() : ACCT_OPEN_FEE_MICRO, monthly ? 'monthly' : 'open')
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
       case 'acct-fee-claim': {

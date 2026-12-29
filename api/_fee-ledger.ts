@@ -3,8 +3,12 @@
  * Each fee is added to a daily counter (millionths of a dollar and a count) when it is taken. A refunded fee is taken off again.
  * Counting never blocks or fails a payment.
  */
-export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy' | 'acct' | 'receive' | 'network'
-export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy', 'acct', 'receive', 'network']
+/**
+ * What each fee is for. `acct` is the old combined tally for accounts outside Africa (opening and monthly together); new fees go to `acct_open` and `acct_monthly`,
+ * and `naira_deposit` is split from `naira_markup` (payouts paid from the wallet), so each shows on its own. Older totals stay where they were counted.
+ */
+export type FeeKind = 'naira_first' | 'naira_markup' | 'naira_deposit' | 'intl' | 'card' | 'buy' | 'acct' | 'acct_open' | 'acct_monthly' | 'receive' | 'network'
+export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'naira_deposit', 'intl', 'card', 'buy', 'acct', 'acct_open', 'acct_monthly', 'receive', 'network']
 
 interface LedgerKv {
   incrby: (k: string, n: number) => Promise<number>
@@ -47,7 +51,7 @@ export async function recordFeeOnce(kv: LedgerKv | null | undefined, kind: FeeKi
   } catch { return false }
 }
 
-export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
+export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number; countToday: number; /** Dollars for each of the last 14 days, oldest first. */ daily: number[] }
 export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string; /** The fee in naira when it was charged in naira (exact). */ ngn?: number }
 
 /** The latest fees taken, newest first (up to 200). */
@@ -66,7 +70,7 @@ export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTo
     const keys = days.flatMap(d => [key(kind, d, 'micro'), key(kind, d, 'n')])
     let vals: unknown[] = []
     try { vals = kv.mget ? await kv.mget(...keys) : [] } catch { vals = [] }
-    const t: FeeTotals = { today: 0, d7: 0, d30: 0, d90: 0, d365: 0, count30: 0, count365: 0 }
+    const t: FeeTotals = { today: 0, d7: 0, d30: 0, d90: 0, d365: 0, count30: 0, count365: 0, countToday: 0, daily: Array.from({ length: 14 }, () => 0) }
     days.forEach((_, i) => {
       const usd = (Number(vals[i * 2]) || 0) / 1e6
       const n = Number(vals[i * 2 + 1]) || 0
@@ -74,7 +78,8 @@ export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTo
       if (i < 90) t.d90 += usd
       if (i < 30) { t.d30 += usd; t.count30 += n }
       if (i < 7) t.d7 += usd
-      if (i === 0) t.today += usd
+      if (i === 0) { t.today += usd; t.countToday += n }
+      if (i < 14) t.daily[13 - i] = Math.round(usd * 1e6) / 1e6
     })
     out[kind] = t
   }
@@ -82,7 +87,7 @@ export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTo
 }
 
 /** The fees that settle in the partner (Proxim) account. Card and buy-USDC fees are paid straight to the fee wallet on Arc, so they are not in it. */
-export const PARTNER_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'acct', 'receive', 'network']
+export const PARTNER_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'naira_deposit', 'intl', 'acct', 'acct_monthly', 'receive', 'network']
 const WITHDRAWN_KEY = 'nan:feeled:withdrawn:micro'
 
 /** Writes down fees taken out of the partner account (to the fee wallet), so that money is no longer counted as waiting there. */

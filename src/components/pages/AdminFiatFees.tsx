@@ -4,8 +4,10 @@
  */
 import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-api'
+import { ALL_KINDS, FEE_CATEGORIES, FEE_GROUPS } from './admin-fees/categories'
+import { FeeCategoryCard, PERIODS, money, sumTotals } from './admin-fees/FeeCategoryCard'
 
-interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
+interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number; countToday?: number; daily?: number[] }
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
 interface Earnings { partnerSlow?: boolean; partnerFees?: { earnedUsd: number; withdrawnUsd: number; waitingUsd: number; withdrawableUsd: number }; otherUsd?: number | null; feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
@@ -13,7 +15,7 @@ interface Billing { accounts: number; rows: Array<{ currency: string; accounts: 
 interface Wallets { acctBilling?: Billing; earnings?: Earnings }
 interface Data { ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
-const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
+const RANGES = PERIODS
 
 /** Naira: whole naira for bigger amounts, two decimals for small ones. */
 const ngnText = (n: number) => `₦${n >= 100 ? Math.round(n).toLocaleString('en') : n.toFixed(2)}`
@@ -22,18 +24,6 @@ const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 /** Small fees matter (a ₦1,000 payout earns under half a cent), so they keep their digits instead of rounding to $0.00. */
 const usd = (n: number) => `$${n === 0 ? '0.00' : n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n >= 0.01 ? n.toFixed(3) : n.toFixed(4)}`
-
-/** What is counted for each kind of fee, and whether it is money in hand or an estimate. */
-const COLLECTED: Array<{ kind: string; label: string; note: string }> = [
-  { kind: 'naira_markup', label: 'Naira deposits and wallet payouts', note: 'Estimate: Proxim settles it' },
-  { kind: 'naira_first', label: 'Naira payouts from held balances', note: 'Collected in USDC' },
-  { kind: 'intl', label: 'International payouts', note: 'Collected in USDC' },
-  { kind: 'card', label: 'Cards', note: 'Collected in USDC' },
-  { kind: 'buy', label: 'Buying USDC with card or bank', note: 'Collected in USDC' },
-  { kind: 'acct', label: 'Accounts outside Africa (opening and monthly)', note: 'Collected in USDC' },
-  { kind: 'receive', label: 'Money received in other currencies', note: 'Collected in USDC' },
-  { kind: 'network', label: 'Withdrawals to other networks', note: 'Collected in USDC' },
-]
 
 export type FeesView = 'summary' | 'withdraw' | 'details'
 
@@ -45,6 +35,8 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
   const [err, setErr] = useState('')
   const [range, setRange] = useState<Range>('today')
   const [showAll, setShowAll] = useState(false)
+  const [openCat, setOpenCat] = useState<string | null>(null)
+  const [catFilter, setCatFilter] = useState('all')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const [ownerId, setOwnerId] = useState('')
@@ -68,7 +60,7 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
   // The balances are slower to read, so they load only when the withdraw or details view is opened.
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { if (view !== 'summary' && !w && !wErr) void loadWallets() }, [view, w, wErr])
-  useEffect(() => { if (d && onTotal) onTotal(COLLECTED.reduce((a, c) => a + (d.totals?.[c.kind]?.d365 ?? 0), 0)) }, [d, onTotal])
+  useEffect(() => { if (d && onTotal) onTotal(ALL_KINDS.reduce((a, k) => a + (d.totals?.[k]?.d365 ?? 0), 0)) }, [d, onTotal])
 
   type Reply = { success?: boolean; error?: string; counted?: number; checked?: number; amountUsdc?: number }
   const post = async (path: string, body: Record<string, unknown>): Promise<Reply> => {
@@ -97,9 +89,10 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
     if (j.success) { setNote({ ok: true, text: `Counted ${j.counted ?? 0} past naira order(s) (${j.checked ?? 0} paid orders checked).` }); void load() } else setNote({ ok: false, text: j.error ?? 'Could not count past orders.' })
   }
 
-  const sum = (k: keyof Totals) => COLLECTED.reduce((a, c) => a + (d?.totals?.[c.kind]?.[k] ?? 0), 0)
-  const label = (kind: string) => COLLECTED.find(c => c.kind === kind)?.label ?? kind
-  const events = d?.log ?? []
+  const sum = (k: Range) => ALL_KINDS.reduce((a, kind) => a + (d?.totals?.[kind]?.[k] ?? 0), 0)
+  const label = (kind: string) => FEE_CATEGORIES.find(c => c.kinds.includes(kind))?.label ?? kind
+  const allEvents = d?.log ?? []
+  const events = catFilter === 'all' ? allEvents : allEvents.filter(e => FEE_CATEGORIES.find(c => c.id === catFilter)?.kinds.includes(e.kind))
   const rate = d?.ngnPerUsd ?? 0
   /** A fee in dollars and in naira (at today's rate, or the exact naira when the fee was charged in naira). */
   const both = (dollars: number, ngn?: number) => { const n = ngn ?? (rate > 0 ? dollars * rate : 0); return { usd: usd(dollars), ngn: n > 0 ? ngnText(n) : '' } }
@@ -119,33 +112,37 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
             <>
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12, scrollbarWidth: 'none' }}>
             {RANGES.map(([id, text]) => (
-              <button key={id} onClick={() => setRange(id)} style={{ flexShrink: 0, minHeight: 34, padding: '0 14px', borderRadius: 17, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${range === id ? 'var(--nan-blue)' : B}`, background: range === id ? 'var(--nan-blue)' : S, color: range === id ? '#fff' : 'var(--nan-text2)' }}>{text}</button>
+              <button key={id} onClick={() => setRange(id)} style={{ flexShrink: 0, minHeight: 36, padding: '0 14px', borderRadius: 18, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${range === id ? 'var(--nan-blue)' : B}`, background: range === id ? 'var(--nan-blue)' : S, color: range === id ? '#fff' : 'var(--nan-text2)', fontFamily: 'inherit' }}>{text}</button>
             ))}
           </div>
-          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px', marginBottom: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Total earned · {RANGES.find(r => r[0] === range)?.[1]}</div>
-            <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>{usd(sum(range))}</div>
+          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 16, padding: '16px 18px', marginBottom: 18 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Fiat, card and account fees · {RANGES.find(r => r[0] === range)?.[1]}</div>
+            <div style={{ fontSize: 28, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{usd(sum(range))}</div>
             {rate > 0 && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{ngnText(sum(range) * rate)} <span style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>at ₦{Math.round(rate).toLocaleString('en')} per $1</span></div>}
+            <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 8, lineHeight: 1.5 }}>Each fee below is counted on its own. Tap one to see its rate, where the money lands and its latest fees.</div>
           </div>
 
-          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-            {COLLECTED.map(c => {
-              const t = d.totals?.[c.kind]
-              return (
-                <div key={c.kind} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 16px', fontSize: 13, borderBottom: `1px solid ${B}`, alignItems: 'center' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{c.label}</div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{c.note} · {t?.count30 ?? 0} in 30 days · {t?.count365 ?? 0} in 1 year</div>
-                  </div>
-                  <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                    <div style={{ fontWeight: 600 }}>{both(t?.[range] ?? 0).usd}</div>
-                    {both(t?.[range] ?? 0).ngn && <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{both(t?.[range] ?? 0).ngn}</div>}
-                  </div>
+          {FEE_GROUPS.map(g => {
+            const cats = FEE_CATEGORIES.filter(c => c.group === g).filter(c => !c.hideWhenEmpty || sumTotals(c.kinds.map(k => d.totals?.[k])).count365 > 0)
+            if (!cats.length) return null
+            const groupTotal = sumTotals(cats.flatMap(c => c.kinds.map(k => d.totals?.[k])))
+            return (
+              <div key={g} style={{ marginBottom: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px 8px' }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{g}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', fontVariantNumeric: 'tabular-nums' }}>{money(groupTotal[range])}</div>
                 </div>
-              )
-            })}
-          </div>
-
+                {cats.map(c => {
+                  const row = d.schedule.find(r => r.id === c.scheduleId)
+                  return (
+                    <FeeCategoryCard key={c.id} cat={c} totals={sumTotals(c.kinds.map(k => d.totals?.[k]))} period={range} rate={rate}
+                      events={allEvents.filter(e => c.kinds.includes(e.kind))} rateText={row?.rate} how={row?.how}
+                      open={openCat === c.id} onToggle={() => setOpenCat(openCat === c.id ? null : c.id)} />
+                  )
+                })}
+              </div>
+            )
+          })}
             </>
           )}
           {view === 'withdraw' && (
@@ -246,8 +243,13 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
               )}
             </div>
           )}
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 10, scrollbarWidth: 'none' }}>
+            {[{ id: 'all', label: 'All fees' }, ...FEE_CATEGORIES.filter(c => !c.hideWhenEmpty || allEvents.some(e => c.kinds.includes(e.kind)))].map(c => (
+              <button key={c.id} onClick={() => { setCatFilter(c.id); setShowAll(false) }} style={{ flexShrink: 0, minHeight: 34, padding: '0 12px', borderRadius: 17, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${catFilter === c.id ? 'var(--nan-blue)' : B}`, background: catFilter === c.id ? 'var(--nan-blue)' : S, color: catFilter === c.id ? '#fff' : 'var(--nan-text2)', fontFamily: 'inherit' }}>{c.label}</button>
+            ))}
+          </div>
           <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-            <div style={{ padding: '12px 16px', fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: events.length ? `1px solid ${B}` : 'none' }}>Recent fees</div>
+            <div style={{ padding: '12px 16px', fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: events.length ? `1px solid ${B}` : 'none' }}>{catFilter === 'all' ? 'Recent fees' : `Recent: ${FEE_CATEGORIES.find(c => c.id === catFilter)?.label ?? ''}`}</div>
             {events.length === 0 && <div style={{ padding: '4px 16px 14px', fontSize: 12, color: 'var(--nan-text2)' }}>Nothing yet. Each fee appears here as it is taken.</div>}
             {(showAll ? events : events.slice(0, 8)).map((e, i) => (
               <div key={`${e.at}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 16px', fontSize: 12, borderBottom: `1px solid ${B}` }}>

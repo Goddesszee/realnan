@@ -32,7 +32,7 @@ export async function chargeSub(kv: Kv, s: AcctSub, cycle: string, accountMicro?
     const spent = await spendFee(kv, s.address, attempt, 0, s.kind === 'business' ? 'business:acct' : 'acct', feeOf(s))
     if (spent.ok) return { outcome: 'paid', takenFromAccountMicro: 0 }
     if (accountMicro !== undefined && accountMicro < feeOf(s)) return { outcome: 'failed', takenFromAccountMicro: 0 }
-    const r = await chargeFeeFirst(kv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: s.gid, attempt, feeMicro: feeOf(s), kind: 'acct' })
+    const r = await chargeFeeFirst(kv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: s.gid, attempt, feeMicro: feeOf(s), kind: 'acct_monthly' })
     return { outcome: 'paid', takenFromAccountMicro: r.chargedMicro }
   } catch (e) {
     // The partner is still converting held money to cover the fee: it finishes by itself, so this is neither paid nor missed.

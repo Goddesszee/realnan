@@ -71,14 +71,14 @@ export async function creditMicro(kv: FeeKv, address: string, scope?: string): P
 export interface FeeQuote { quoteId: string; to: string; payMicro: number; requiredMicro: number; creditMicro: number; bps: number }
 
 /** What the person has to pay before this load: the fee, less any credit they already hold. Zero means nothing is due. */
-export async function quoteFee(kv: FeeKv, address: string, amountUsd: number, attempt?: string, scope?: string, fixedMicro?: number): Promise<FeeQuote> {
+export async function quoteFee(kv: FeeKv, address: string, amountUsd: number, attempt?: string, scope?: string, fixedMicro?: number, tag?: string): Promise<FeeQuote> {
   const need = fixedMicro && fixedMicro > 0 ? fixedMicro : requiredMicro(amountUsd)
   const have = await creditMicro(kv, address, scope)
   // A retry of a load whose fee was already taken owes nothing more, so a dropped answer never makes anyone pay twice.
   const taken = attempt ? await kv.get(attemptKey(address, attempt, scope)) : null
   const payMicro = taken ? 0 : Math.max(0, need - have)
   const quoteId = crypto.randomBytes(18).toString('base64url')
-  if (payMicro > 0) await kv.set(quoteKey(quoteId), { address: lower(address), scope: scope ?? '', micro: payMicro, at: Date.now() }, { ex: 60 * 60 * 24 })
+  if (payMicro > 0) await kv.set(quoteKey(quoteId), { address: lower(address), scope: scope ?? '', micro: payMicro, at: Date.now(), ...(tag ? { tag } : {}) }, { ex: 60 * 60 * 24 })
   return { quoteId, to: feeWalletAddress(), payMicro, requiredMicro: need, creditMicro: have, bps: cardFeeBps() }
 }
 
@@ -98,7 +98,7 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   }
   // A payment the onramp fee (api/_onramp-fee.ts) has already used cannot also become card credit.
   if (await kv.get(`onrampfee:paid:${lower(txHash)}`)) return { ok: false, status: 409, code: 'fee_used', message: 'That payment was already used.' }
-  const quote = await kv.get<{ address: string; scope?: string; micro: number; at: number }>(quoteKey(quoteId))
+  const quote = await kv.get<{ address: string; scope?: string; micro: number; at: number; tag?: string }>(quoteKey(quoteId))
   if (!quote || quote.address !== lower(address) || (quote.scope ?? '') !== (scope ?? '')) return { ok: false, status: 404, code: 'fee_quote_expired', message: 'That fee quote has expired. Please start again.' }
   let v = await verify(txHash, address, feeWalletAddress())
   // The business wallet may pay the fee too. Its address was checked with Circle when it was registered, and the quote, amount and time checks below still apply.
@@ -121,7 +121,8 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   const won = await kv.set(key, { address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, creditMicro: await creditMicro(kv, address, scope), addedMicro: 0 }
   const total = await kv.incrby(creditKey(address, scope), paid)
-  await recordFee(kv, scope && /(^|:)acct$/.test(scope) ? 'acct' : 'card', paid, txHash)
+  // Accounts outside Africa: the quote says whether this payment was the opening fee or paid ahead for the month. Anything else here is a card fee.
+  await recordFee(kv, scope && /(^|:)acct$/.test(scope) ? (quote.tag === 'monthly' ? 'acct_monthly' : 'acct_open') : 'card', paid, txHash)
   await kv.del(quoteKey(quoteId))
   return { ok: true, creditMicro: total, addedMicro: paid }
 }
