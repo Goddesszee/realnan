@@ -32,6 +32,7 @@ const COLLECTED: Array<{ kind: string; label: string; note: string }> = [
   { kind: 'buy', label: 'Buying USDC with card or bank', note: 'Collected in USDC' },
   { kind: 'acct', label: 'Accounts outside Africa (opening and monthly)', note: 'Collected in USDC' },
   { kind: 'receive', label: 'Money received in other currencies', note: 'Collected in USDC' },
+  { kind: 'network', label: 'Withdrawals to other networks', note: 'Collected in USDC' },
 ]
 
 export type FeesView = 'summary' | 'withdraw' | 'details'

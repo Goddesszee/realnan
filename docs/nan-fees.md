@@ -68,3 +68,22 @@
 - Pay with another token or chain (`UniversalPayPanel`) now carries the same swap (0.3%) and bridge (0.5%) fee, and shows it before the wallet prompt.
 - Cards no longer show a separate "card funding wallet". A card is paid from the wallet or held money, picked when the card is made or topped up.
 - Still not enforceable by a server: swaps and bridges signed in a browser wallet, and Gateway transfers (signed by the person and sent to Circle).
+
+## Update (29 Dec 2026): Proxim's wholesale schedule and NAN's own fee on top
+
+Proxim's published schedule (`GET /api/v1/fees`) is wholesale. NAN's fee is separate and always added on top, so each rail earns NAN something after Proxim's cut.
+
+| Rail | Proxim charges | NAN adds | How NAN's part is taken |
+|---|---|---|---|
+| Naira deposit | 0% | 0.6%, at most ₦15,000 | `markupBps` on the order |
+| Naira payout | 0.50% (₦50 to ₦500) | 0.6%, at most ₦15,000 | fee taken first, or `markupBps` (see above) |
+| Payout in another currency | partner rail fee + 0.60% (at least $0.50) | 3% | taken first from the person's account |
+| Card | $1.25 reusable, $0 single use; 0.75% per load (at least $0.25) | 3% of the load (at least $0.10, at most $50), plus $0.25 reusable or $1 single use at creation | USDC to the fee wallet, or taken first from held money |
+| Withdraw to another network (Proxim bridge) | $0.35 + 0.15% | 0.5% (`NETWORK_FEE_BPS`, new) | taken first by a USDC transfer to NAN's account, then the rest is bridged |
+| Non-naira account, monthly | USD $2, EUR €2, GBP £2, CAD CA$2, AED 10 (billed to the partner account) | $0.50 | monthly run |
+| Gasless Arc USDC transfers | $0 | $0 | none |
+
+- Proxim's fees are paid by the person to Proxim (they are in Proxim's quote and in the card total) and are never taken out of NAN's fee. NAN's fee is an addition on every rail above.
+- Cross-chain withdrawals through Proxim used to carry no NAN fee. The fee is taken first (`chargeFeeFirst`, kind `network`, at least one cent) and the bridge then carries the amount typed minus that fee, so the person pays what they typed in all. A bridge Proxim refuses outright gives the fee back as credit. The owner's own account pays none. The screen shows "Nαn fee (0.5%)" next to Proxim's network fee. Moving money to another Arc address stays free. It is not sent as `markupBps`, because Proxim's OpenAPI does not declare that field on `/bridge/transfer`.
+- Checkout sessions and payment links: Proxim charges 0.75% (at most ₦1,500 or $15). NAN does not sell customer checkout through Proxim today (only the admin test checkout), so no NAN fee is added there. Savings (10% of yield) and Capital are not part of the NAN product.
+- The admin Fees tab lists the network withdrawal row and Proxim's full schedule.

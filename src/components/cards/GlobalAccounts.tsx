@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { accountCurrencyOpen, accountIsFree } from '../../lib/account-currencies'
 import { CustomerError, callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
-import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
+import { DOC_ACCEPT, docTooLarge, isAllowedDoc, readDoc } from '../../lib/kyc-files'
 import { notifyAccountReady } from '../../lib/notify'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { BusinessKyb } from './BusinessKyb'
@@ -13,26 +13,23 @@ import { PROXIM_LINKED_EVENT } from './LinkProxim'
 import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
-const MAX_BYTES = 3 * 1024 * 1024
 /** Used when the fees could not be read: the account then shows only its Close option. */
 const NO_FEES: AcctFees = { openFeeUsd: 0, monthlyFeeUsd: 0, noticeDays: 2, exempt: true, creditUsd: 0, subs: [] }
 
 /** Details Proxim can ask for when opening an account (a 422 names them). Each is sent with PATCH /global/kyc, never by registering the person again. */
-const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'phoneNumber' | 'bvn' | 'nin'; label: string; type: 'date' | 'text'; hint?: string }> = [
+const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'idNumber' | 'phoneNumber' | 'bvn' | 'nin' | 'line1' | 'city' | 'state' | 'postalCode'; label: string; type: 'date' | 'text'; hint?: string }> = [
   { test: /expiry/i, key: 'expiry', label: 'ID expiry date', type: 'date' },
   { test: /phone/i, key: 'phoneNumber', label: 'Phone number', type: 'text', hint: 'With country code, for example +2348012345678' },
   { test: /bvn/i, key: 'bvn', label: 'BVN (11 digits)', type: 'text' },
   { test: /(^|[._])nin($|[._])/i, key: 'nin', label: 'NIN (11 digits)', type: 'text' },
+  { test: /id[._]?(document[._])?number|document[._]number/i, key: 'idNumber', label: 'ID number', type: 'text' },
+  { test: /postal|zip/i, key: 'postalCode', label: 'Postal code', type: 'text' },
+  { test: /line_?1|street|address[._]line/i, key: 'line1', label: 'Street address', type: 'text' },
+  { test: /(^|[._])city($|[._])/i, key: 'city', label: 'City', type: 'text' },
+  { test: /(^|[._])(state|province|region)($|[._])/i, key: 'state', label: 'State or region', type: 'text' },
 ]
 
 interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees; provisioning?: Provisioning }
-
-const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
-  const r = new FileReader()
-  r.onload = () => resolve(typeof r.result === 'string' ? (r.result.split(',')[1] ?? '') : '')
-  r.onerror = () => reject(new Error('Could not read that file.'))
-  r.readAsDataURL(file)
-})
 
 export function GlobalAccounts({ address, currency, onChanged }: { address: string; /** The currency page this is shown on, so the right account can be opened. */ currency?: string; onChanged?: () => void }) {
   const [st, setSt] = useState<GlobalStatus | null>(null)
@@ -82,8 +79,8 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     setBusy(true); setError('')
     try {
       if (!isAllowedDoc(f)) throw new Error('Use a JPG, PNG, PDF or Word file.')
-      if (f.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
-      await callCustomer(address, business ? 'business-kyb-doc' : 'global-kyc-doc', { key, fileType: docType(f), fileBase64: await toBase64(f), submit: true })
+      if (docTooLarge(f)) throw new Error('That file is too large. PDF and Word files must be under 3 MB.')
+      await callCustomer(address, business ? 'business-kyb-doc' : 'global-kyc-doc', { key, ...(await readDoc(f)), submit: true })
       setExtra(p => ({ ...p, [key]: undefined }))
       await load(); onChanged?.()
     } catch (e) { setError(errText(e)) }
@@ -126,13 +123,19 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     if (!fix) return
     const v = fix.values
     const body: Record<string, unknown> = {}
+    const idDocument: Record<string, string> = {}
+    const addr: Record<string, string> = {}
     for (const f of fix.fields) {
       const val = (v[f.key] ?? '').trim()
       if (!val) { setError(`Enter your ${f.label.toLowerCase()}.`); return }
-      if (f.key === 'expiry') { if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { setError('Enter the expiry date as a date.'); return } body.idDocument = { expiryDate: val } }
+      if (f.key === 'expiry') { if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { setError('Enter the expiry date as a date.'); return } idDocument.expiryDate = val }
+      else if (f.key === 'idNumber') idDocument.number = val
+      else if (f.key === 'line1' || f.key === 'city' || f.key === 'state' || f.key === 'postalCode') addr[f.key] = val
       else if (f.key === 'bvn' || f.key === 'nin') { if (!/^\d{11}$/.test(val)) { setError(`${f.key.toUpperCase()} must be 11 digits.`); return } body[f.key] = val }
       else body[f.key] = val
     }
+    if (Object.keys(idDocument).length) body.idDocument = idDocument
+    if (Object.keys(addr).length) body.address2 = addr
     setBusy(true); setError('')
     try {
       await callCustomer(address, 'global-kyc-patch', body)

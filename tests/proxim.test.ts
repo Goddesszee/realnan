@@ -143,3 +143,20 @@ test('a 422 that names the field only in its message still gives the field', asy
   const e = await proximRequest('/global/accounts', { method: 'POST', body: {} }).catch(x => x) as ProximError
   expect(e.fields).toEqual(['person.id_expiry_date'])
 })
+
+test('409 idempotency_in_progress waits and asks again with the same key, so a double tap is never a second payment', async () => {
+  process.env.PROXIM_INFLIGHT_RETRY_MS = '0'
+  let n = 0
+  const keys: string[] = []
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    keys.push((init.headers as Record<string, string>)['Idempotency-Key'])
+    n += 1
+    return n < 3
+      ? new Response(JSON.stringify({ success: false, code: 'idempotency_in_progress', error: 'Still running' }), { status: 409, headers: { 'content-type': 'application/json' } })
+      : new Response(JSON.stringify({ success: true, reference: 'r1' }), { status: 200, headers: { 'content-type': 'application/json', 'idempotency-replayed': 'true' } })
+  }) as unknown as typeof fetch
+  const r = await proximRequest<{ reference: string }>('/transfers', { method: 'POST', body: { amountUsdc: 1 }, idempotencyKey: 'idem_double_tap_1' })
+  expect(r.data.reference).toBe('r1')
+  expect(keys).toEqual(['idem_double_tap_1', 'idem_double_tap_1', 'idem_double_tap_1'])
+  delete process.env.PROXIM_INFLIGHT_RETRY_MS
+})

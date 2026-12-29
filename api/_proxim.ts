@@ -78,10 +78,15 @@ export interface ProximOptions {
   timeoutMs?: number
   /** Internal: how many times this call was already tried again after a busy partner. */
   busyRetries?: number
+  /** Internal: how many times this call waited for the same request still running at Proxim (409 `idempotency_in_progress`). */
+  inFlightRetries?: number
 }
 
 /** Opening a bank account can answer 503 while the partner bank is busy. Proxim rolls a failed account back, so trying again (with a fresh key) is safe. */
 const OPEN_ACCOUNT_RETRIES = 2
+/** The same Idempotency-Key sent twice at once: Proxim answers 409 `idempotency_in_progress` while the first is still running. Waiting and asking again returns that first result. */
+const IN_FLIGHT_RETRIES = 3
+const inFlightWaitMs = () => { const n = Number(process.env.PROXIM_INFLIGHT_RETRY_MS); return Number.isFinite(n) && n >= 0 ? n : 1500 }
 const busyWaitMs = () => { const n = Number(process.env.PROXIM_BUSY_RETRY_MS); return Number.isFinite(n) && n >= 0 ? n : 1500 }
 
 export interface ProximResponse<T = unknown> {
@@ -208,6 +213,12 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
     if (r.status === 503 && method === 'POST' && /^\/global\/accounts(\?|$)/.test(path) && tried < OPEN_ACCOUNT_RETRIES) {
       await new Promise(res => setTimeout(res, busyWaitMs() * (tried + 1)))
       return proximRequest<T>(path, { ...opts, idempotencyKey: undefined, busyRetries: tried + 1 })
+    }
+    // A duplicate of a request that is still running is never a second payment: wait and ask again with the SAME key, which returns the first request's answer.
+    const waited = opts.inFlightRetries ?? 0
+    if (r.status === 409 && method === 'POST' && (parsed as { code?: unknown })?.code === 'idempotency_in_progress' && waited < IN_FLIGHT_RETRIES) {
+      await new Promise(res => setTimeout(res, inFlightWaitMs() * (waited + 1)))
+      return proximRequest<T>(path, { ...opts, idempotencyKey: headers['Idempotency-Key'] ?? opts.idempotencyKey, inFlightRetries: waited + 1 })
     }
     const err = toError(r.status, parsed, num(r.headers.get('retry-after')))
     // Tell the owner about faults that are ours or the partner's (a server error, our key refused, our account not approved), never about a person's wrong PIN or input.

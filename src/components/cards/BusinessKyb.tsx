@@ -2,23 +2,15 @@
 import { useState } from 'react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { fullPhone } from '../../lib/countries'
-import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
+import { DOC_ACCEPT, docTooLarge, isAllowedDoc, readDoc } from '../../lib/kyc-files'
 import { Btn, Card, Err, T3, errText, field, label } from './ui'
 import { CountrySelect } from './CountrySelect'
 import { DobSelect } from './DobSelect'
 import { PickerField } from './PickerField'
 
-const MAX_BYTES = 3 * 1024 * 1024
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const thisYear = new Date().getFullYear()
 const YEARS = Array.from({ length: 80 }, (_, i) => String(thisYear - i))
-
-const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
-  const r = new FileReader()
-  r.onload = () => resolve(typeof r.result === 'string' ? (r.result.split(',')[1] ?? '') : '')
-  r.onerror = () => reject(new Error('Could not read that file.'))
-  r.readAsDataURL(file)
-})
 
 type DocKey = 'certificate_of_incorporation' | 'identity' | 'proof_of_address' | 'memorandum_of_association'
 const DOCS: Array<{ key: DocKey; title: string; required: boolean }> = [
@@ -57,7 +49,7 @@ export function BusinessKyb({ address, onSubmitted }: { address: string; onSubmi
         const file = files[d.key]
         if (!file) continue
         if (!isAllowedDoc(file)) throw new Error('Use a JPG, PNG, PDF or Word file.')
-        if (file.size > MAX_BYTES) throw new Error(`${d.title}: that file is too large. Use one under 3 MB.`)
+        if (docTooLarge(file)) throw new Error(`${d.title}: that file is too large. PDF and Word files must be under 3 MB.`)
       }
       await callCustomer(address, 'business-kyb-submit', {
         incorporationCountry: f.country, legalName: f.legalName.trim(), registrationNumber: f.registrationNumber.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.country, f.phone),
@@ -70,7 +62,7 @@ export function BusinessKyb({ address, onSubmitted }: { address: string; onSubmi
       for (const [i, d] of queue.entries()) {
         const file = files[d.key]
         if (!file) continue
-        await callCustomer(address, 'business-kyb-doc', { key: d.key, fileType: docType(file), fileBase64: await toBase64(file), submit: i === queue.length - 1 })
+        await callCustomer(address, 'business-kyb-doc', { key: d.key, ...(await readDoc(file)), submit: i === queue.length - 1 })
       }
       onSubmitted()
     } catch (e) { setError(errText(e)) }

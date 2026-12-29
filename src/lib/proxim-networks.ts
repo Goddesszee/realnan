@@ -3,6 +3,8 @@
  * Reads the partner's answers leniently (camelCase or snake_case, strings or objects) and checks addresses before anything is sent.
  */
 
+import { PARTNER_BRIDGE_BPS, PARTNER_BRIDGE_FLAT_USD } from './proxim-schedule'
+
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -52,10 +54,26 @@ export function validAddress(chain: string, addr: string): boolean {
   return isEvmChain(chain) ? EVM_RE.test(addr) : SOL_RE.test(addr)
 }
 
-/** Fee the partner charges for a cross-chain withdrawal: $0.35 plus 0.15%. Moving funds to another Arc address is free of it. */
-export function bridgeFee(chain: string, amount: number): number {
+/** Nαn's own fee on a cross-chain withdrawal, in basis points (0.5%). Must match `NETWORK_FEE_BPS` in api/_nan-fees.ts. */
+export const NAN_NETWORK_FEE_BPS = 50
+
+const cents = (n: number) => Math.round(n * 100) / 100
+
+/** What the payment partner charges for a cross-chain withdrawal: $0.35 plus 0.15%. Moving funds to another Arc address is free of it. */
+export function partnerBridgeFee(chain: string, amount: number): number {
   if (/^arc$/i.test(chain) || !(amount > 0)) return 0
-  return Math.round((0.35 + amount * 0.0015) * 100) / 100
+  return cents(PARTNER_BRIDGE_FLAT_USD + (amount * PARTNER_BRIDGE_BPS) / 10_000)
+}
+
+/** What Nαn adds to a cross-chain withdrawal: 0.5% of the amount. None for another Arc address. */
+export function nanBridgeFee(chain: string, amount: number): number {
+  if (/^arc$/i.test(chain) || !(amount > 0)) return 0
+  return cents((amount * NAN_NETWORK_FEE_BPS) / 10_000)
+}
+
+/** The whole fee taken from a cross-chain withdrawal: the partner's $0.35 + 0.15% plus Nαn's 0.5%. */
+export function bridgeFee(chain: string, amount: number): number {
+  return cents(partnerBridgeFee(chain, amount) + nanBridgeFee(chain, amount))
 }
 
 /** A transaction hash or reference from a withdrawal answer, to show the person. */

@@ -66,7 +66,7 @@ export function calcFee(amountUsdc: number, bps: number): number {
   return Math.round(amountUsdc * bps) / 10000
 }
 
-/** What Nαn adds to the partner's card creation cost: every new card (reusable or single use) shows the partner's creation cost plus this $0.25, and the $0.25 goes to Nαn with the 3%. */
+/** What Nαn adds on top of the partner's own card creation cost (Proxim: $1.25 reusable, $0 single use, paid to Proxim). The $0.25 goes to Nαn with the 3%. */
 export const CARD_CREATE_MARKUP_USD = 0.25
 
 /** What Nαn charges to make a single-use card (Proxim charges nothing for one). It replaces the $0.25 and goes to the Nαn fee wallet with the percentage. */

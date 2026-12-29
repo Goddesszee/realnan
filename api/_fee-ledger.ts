@@ -3,8 +3,8 @@
  * Each fee is added to a daily counter (millionths of a dollar and a count) when it is taken. A refunded fee is taken off again.
  * Counting never blocks or fails a payment.
  */
-export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy' | 'acct' | 'receive'
-export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy', 'acct', 'receive']
+export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy' | 'acct' | 'receive' | 'network'
+export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy', 'acct', 'receive', 'network']
 
 interface LedgerKv {
   incrby: (k: string, n: number) => Promise<number>
@@ -82,7 +82,7 @@ export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTo
 }
 
 /** The fees that settle in the partner (Proxim) account. Card and buy-USDC fees are paid straight to the fee wallet on Arc, so they are not in it. */
-export const PARTNER_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'acct', 'receive']
+export const PARTNER_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'acct', 'receive', 'network']
 const WITHDRAWN_KEY = 'nan:feeled:withdrawn:micro'
 
 /** Writes down fees taken out of the partner account (to the fee wallet), so that money is no longer counted as waiting there. */

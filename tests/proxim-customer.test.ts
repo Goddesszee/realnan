@@ -198,7 +198,12 @@ test('a withdrawal to another network is bridged with the server user id, and Ar
   const base = { action: 'net-withdraw', address: ME, token, destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '12.5', pin: '4829', attemptId: 'd'.repeat(20), userId: 5 }
   expect((await call({ ...base, chain: 'Base' })).code).toBe(200)
   const bridge = calls.filter(c => c.url.endsWith('/bridge/transfer')).at(-1)
-  expect(bridge?.body).toMatchObject({ userId: -777, destinationChain: 'Base', amountUsdc: 12.5 })
+  // Nαn's 0.5% ($0.0625) is taken first by a transfer to the fee wallet, then the rest is bridged: the person pays the 12.50 they typed, in all.
+  expect(bridge?.body).toMatchObject({ userId: -777, destinationChain: 'Base', amountUsdc: 12.4375 })
+  expect(bridge?.body).not.toHaveProperty('markupBps')
+  const feeIdx = calls.findIndex(c => c.url.endsWith('/transfers') && (c.body as { narration?: string })?.narration === 'NAN fee' && (c.body as { amountUsdc?: number })?.amountUsdc === 0.0625)
+  expect(feeIdx).toBeGreaterThan(-1)
+  expect(feeIdx).toBeLessThan(calls.findIndex(c => c.url.endsWith('/bridge/transfer')))
   expect((await call({ ...base, chain: 'Arc', attemptId: 'e'.repeat(20) })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -777, amountUsdc: 12.5 })
 })
@@ -357,6 +362,30 @@ test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport intern
   expect((await call({ ...base, bvn: '22212345678', nin: '12345678901' })).code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)
   expect(sent?.body).toMatchObject({ userId: -777, gender: 'f', bvn: '22212345678', nin: '12345678901', idDocument: { type: 'international_passport', number: 'A12345678' } })
+})
+
+test('anyone can start Global KYC: a person outside Nigeria needs no BVN or NIN, and a person under 18 is refused before Proxim is asked', async () => {
+  const token = await activate()
+  const uk = { action: 'global-kyc-submit', address: ME, token, countryCode: 'GB', firstName: 'Sam', lastName: 'Jones', email: 'sam@example.com', phoneNumber: '+447700900123', dateOfBirth: '1990-05-01', gender: 'm', address2: { line1: '1 High St', city: 'London', state: 'England', postalCode: 'N1 1AA' }, idDocument: { type: 'national_id', expiryDate: '2032-01-10', number: 'X1234567' } }
+  const before = calls.length
+  const minor = new Date(); minor.setUTCFullYear(minor.getUTCFullYear() - 17)
+  const young = await call({ ...uk, dateOfBirth: minor.toISOString().slice(0, 10) })
+  expect(young.code).toBe(400); expect(young.body?.code).toBe('under_age')
+  expect(calls.slice(before).some(c => c.url.endsWith('/global/kyc'))).toBe(false)
+  expect((await call(uk)).code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)
+  expect(sent?.body).toMatchObject({ userId: -777, countryCode: 'GB', idDocument: { type: 'national_id', number: 'X1234567' } })
+  expect(sent?.body).not.toHaveProperty('bvn')
+})
+
+test('the front and back of an ID are refused together when they would not fit in one request', async () => {
+  const token = await activate()
+  const big = 'A'.repeat(2_300_000)
+  const r = await call({ action: 'global-kyc-doc', address: ME, token, key: 'identity', fileType: 'image/jpeg', fileBase64: big, fileBackBase64: big, submit: true })
+  expect(r.code).toBe(400); expect(r.body?.code).toBe('file_too_large')
+  const ok = await call({ action: 'global-kyc-doc', address: ME, token, key: 'identity', fileType: 'image/jpeg', fileBase64: 'A'.repeat(1_000_000), fileBackBase64: 'A'.repeat(1_000_000), submit: true })
+  expect(ok.code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/global/kyc/documents')).at(-1)?.body).toMatchObject({ userId: -777, key: 'identity', submit: true })
 })
 
 test('a wallet left linked to an owner account is dropped so the person sets up as their own customer', async () => {

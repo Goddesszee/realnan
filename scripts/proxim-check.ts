@@ -10,6 +10,7 @@
 import { normalizeCorridors } from '../src/lib/proxim-payouts'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
 import { describeShape } from '../api/_proxim-global'
+import { PARTNER_BRIDGE_BPS, PARTNER_BRIDGE_FLAT_USD, PARTNER_CREATE_REUSABLE_USD, PARTNER_LOAD_BPS, PARTNER_LOAD_MIN_USD } from '../src/lib/proxim-schedule'
 
 type Row = { name: string; ok: boolean; note: string }
 const rows: Row[] = []
@@ -35,6 +36,26 @@ if (proximConfigured()) {
     const d = (await proximRequest<Record<string, unknown>>('/auth/me')).data
     const scopes: unknown = d.scopes ?? (d.key as Record<string, unknown> | undefined)?.scopes 
     return Array.isArray(scopes) ? `scopes: ${scopes.join(', ')}` : ''
+  })
+  // The compliance tier decides which products open: naira_only unlocks the naira rails, global (Business KYB) adds the other currencies, global payouts and cards.
+  await check('Compliance tier (auth/me)', async () => {
+    const d = (await proximRequest<{ environment?: string; compliance?: { tier?: string; nairaEnabled?: boolean; globalEnabled?: boolean } }>('/auth/me')).data
+    const c = d.compliance ?? {}
+    if (!c.tier) throw new Error('Proxim did not report a compliance tier')
+    return `${d.environment ?? '?'}: tier=${c.tier}, naira=${c.nairaEnabled === true ? 'on' : 'off'}, global=${c.globalEnabled === true ? 'on' : 'off'}${c.tier === 'unverified' ? ' (nothing opens until Naira KYC or Business KYB is approved)' : ''}`
+  })
+  // Everything a customer needs to open a global (USD, GBP, EUR, CAD, AED...) account: the developer account must be at the `global` tier (approved Business KYB),
+  // and the key needs the wallets, onramp, global_payouts and virtual_cards features. Without the tier, Proxim refuses every customer's identity check and account with 403.
+  await check('Customers can open global accounts (tier and key features)', async () => {
+    const d = (await proximRequest<{ compliance?: { tier?: string; globalEnabled?: boolean }; scopes?: unknown; key?: { scopes?: unknown } }>('/auth/me')).data
+    const tier = d.compliance?.tier, enabled = d.compliance?.globalEnabled === true
+    const scopes = [d.scopes, d.key?.scopes].find(Array.isArray) as string[] | undefined
+    const lacking = scopes ? ['wallets', 'onramp', 'global_payouts', 'virtual_cards'].filter(x => !scopes.includes(x)) : []
+    const problems: string[] = []
+    if (tier !== 'global' || !enabled) problems.push(`the developer account is at tier "${tier ?? 'unknown'}": finish Business KYB at proximfi.xyz/developer (Compliance) so customers can be verified for global accounts`)
+    if (lacking.length) problems.push(`the key lacks: ${lacking.join(', ')}`)
+    if (problems.length) throw new Error(problems.join('; '))
+    return 'tier global, key features present'
   })
   // What the key and your Proxim account are allowed to do, with no secrets printed.
   await check('Account details (auth/me)', async () => {
@@ -68,6 +89,28 @@ if (proximConfigured()) {
     const list = normalizeCorridors((await proximRequest('/global/corridors')).data)
     if (!list.length) throw new Error('0 currencies understood: send the raw answer to the developer')
     return `${list.length} currencies, e.g. ${list.slice(0, 6).map(c => c.code).join(', ')}`
+  })
+  // The key's own markup. Per-request `markupBps` is only described in Proxim's prose docs, not in its OpenAPI schema, so a request-level markup can be ignored
+  // without an error. NAN therefore takes its payout, card and network fees itself (transfer first) and uses `markupBps` only for the naira deposit/payout percentage.
+  await check('Key markup (auth/me markupBps)', async () => {
+    const d = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+    const bps = Number(d.markupBps ?? (d.key as Record<string, unknown> | undefined)?.markupBps)
+    if (!Number.isFinite(bps)) return 'not reported by Proxim'
+    return `${bps} bps (${(bps / 100).toFixed(2)}%); NAN sends its own naira markup per request, so a key default above 0 may stack on top of it: keep it at 0 unless that is intended`
+  })
+  // Proxim's published wholesale schedule against what the screens show people before they pay.
+  await check('Fee schedule matches the screens (GET /fees)', async () => {
+    const r = await fetch(`${process.env.PROXIM_BASE_URL?.trim() || 'https://proximfi.xyz/api/v1'}/fees`, { signal: AbortSignal.timeout(8000) })
+    const j = await r.json() as { schedule?: { rails?: Array<Record<string, unknown>> } }
+    const rails = new Map((j.schedule?.rails ?? []).map(x => [String(x.id), x]))
+    const off: string[] = []
+    const card = rails.get('virtual_cards'), bridge = rails.get('bridge'), payouts = rails.get('global_payouts'), naira = rails.get('naira_offramp')
+    if (card && (Number(card.reusableIssueUsd) !== PARTNER_CREATE_REUSABLE_USD || Number(card.loadBps) !== PARTNER_LOAD_BPS || Number(card.loadMinUsd) !== PARTNER_LOAD_MIN_USD)) off.push('cards')
+    if (bridge && (Number(bridge.flatUsd) !== PARTNER_BRIDGE_FLAT_USD || Number(bridge.bps) !== PARTNER_BRIDGE_BPS)) off.push('bridge')
+    if (payouts && (Number(payouts.bps) !== 60 || Number(payouts.minUsd) !== 0.5)) off.push('global payouts')
+    if (naira && (Number(naira.bps) !== 50 || Number(naira.capNgn) !== 500)) off.push('naira payouts')
+    if (off.length) throw new Error(`Proxim's schedule changed for: ${off.join(', ')}. Update src/lib/proxim-schedule.ts and the screens that show these fees`)
+    return `${rails.size} rails, same as the screens`
   })
   await check('Webhook delivery log reachable', async () => { await proximRequest('/webhooks/deliveries?limit=1'); return '' })
   // POST /wallets provisions a customer wallet, or returns the same one for an externalId it already knows, so this probe name is created once and then only resolved.

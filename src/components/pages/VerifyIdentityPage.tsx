@@ -12,22 +12,16 @@ import { CountrySelect } from '../cards/CountrySelect'
 import { DobSelect } from '../cards/DobSelect'
 import { PickerField } from '../cards/PickerField'
 import { dialCode, fullPhone } from '../../lib/countries'
-import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
+import { DOC_ACCEPT, docTooLarge, isAllowedDoc, readDoc } from '../../lib/kyc-files'
 import { clearDraft, loadDraft, loadDraftFile, saveDraft, saveDraftFile } from '../../lib/kyc-draft'
 import { notifyIdentityApproved, notifyIdentitySent } from '../../lib/notify'
 
-const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
+/** Proxim opens bank accounts only for adults. */
+const isAdult = (dob: string) => { const d = new Date(`${dob}T00:00:00Z`); if (Number.isNaN(d.getTime())) return false; const t = new Date(); t.setUTCFullYear(t.getUTCFullYear() - 18); return d <= t && d.getUTCFullYear() >= 1900 }
 const STEPS = ['About you', 'Address, BVN and NIN', 'Documents'] as const
 
 interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: unknown[] }
-
-const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
-  const r = new FileReader()
-  r.onload = () => resolve(typeof r.result === 'string' ? (r.result.split(',')[1] ?? '') : '')
-  r.onerror = () => reject(new Error('Could not read that file.'))
-  r.readAsDataURL(file)
-})
 
 /** A shorter field than the shared one, so each step fits on one screen. */
 const fcStyle = { ...field, minHeight: 46, padding: '10px 14px', borderRadius: 14, fontSize: 15 }
@@ -131,7 +125,7 @@ export function VerifyIdentityPage() {
 
 
   const valid = [
-    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !!f.gender,
+    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && isAdult(f.dateOfBirth) && !!f.gender,
     f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || (f.bvn.length === 11 && f.nin.length === 11)),
     // The ID's expiry date is always asked for (some currencies, AED for one, are refused without it) and must not be in the past.
     !!f.idNumber.trim() && /^\d{4}-\d{2}-\d{2}$/.test(f.idExpiry) && f.idExpiry >= new Date().toISOString().slice(0, 10) && !!idFile && !!proofFile,
@@ -141,9 +135,9 @@ export function VerifyIdentityPage() {
     if (!idFile || !proofFile) return
     setBusy(true); setError('')
     try {
-      if (idBack && (!isAllowedDoc(idBack) || idBack.size > MAX_BYTES)) throw new Error('The back of your ID must be a JPG, PNG, PDF or Word file under 3 MB.')
+      if (idBack && (!isAllowedDoc(idBack) || docTooLarge(idBack))) throw new Error('The back of your ID must be a JPG, PNG, PDF or Word file (PDF and Word under 3 MB).')
       if (!isAllowedDoc(idFile) || !isAllowedDoc(proofFile)) throw new Error('Use a JPG, PNG, PDF or Word file.')
-      if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
+      if (docTooLarge(idFile) || docTooLarge(proofFile)) throw new Error('A file is too large. Photos are shrunk for you; PDF and Word files must be under 3 MB.')
       // A record may already exist from an earlier try: then go straight to the documents instead of registering the person twice.
       const current = await callCustomer<Status>(address, 'global-status').catch(() => null)
       const hasRecord = !!current && !/^(none|not_started|)$/.test(String(current.kyc?.status ?? 'none').toLowerCase()) && !/reject|declin|fail/.test(String(current.kyc?.status ?? '').toLowerCase())
@@ -163,8 +157,8 @@ export function VerifyIdentityPage() {
         }
       }
       try {
-        await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
-        await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
+        await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', ...(await readDoc(proofFile)), submit: false })
+        await callCustomer(address, 'global-kyc-doc', { key: 'identity', ...(await readDoc(idFile, idBack ? 2_000_000 : undefined)), ...(idBack ? { fileBackBase64: (await readDoc(idBack, 2_000_000)).fileBase64 } : {}), submit: true })
       } catch (e) {
         if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). If you are already verified, open an account in your Accounts list and choose "Already verified? Link your account". Otherwise please contact support.`)
         throw e
@@ -181,8 +175,8 @@ export function VerifyIdentityPage() {
     setBusy(true); setError('')
     try {
       if (!isAllowedDoc(file)) throw new Error('Use a JPG, PNG, PDF or Word file.')
-      if (file.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
-      await callCustomer(address, 'global-kyc-doc', { key, fileType: docType(file), fileBase64: await toBase64(file), submit: true })
+      if (docTooLarge(file)) throw new Error('That file is too large. PDF and Word files must be under 3 MB.')
+      await callCustomer(address, 'global-kyc-doc', { key, ...(await readDoc(file)), submit: true })
       setExtra(p => ({ ...p, [key]: null })); await load()
     } catch (e) { setError(errText(e)) }
     setBusy(false)
@@ -244,7 +238,10 @@ export function VerifyIdentityPage() {
             <input className="nan-fld" value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone number" aria-label="Phone number" autoComplete="tel-national" style={{ ...fcStyle, marginBottom: 0, flex: 1, minWidth: 0 }} />
           </div>
         </Block>
-        <Block title="Date of birth" required><DobSelect value={f.dateOfBirth} onChange={v => setF(p => ({ ...p, dateOfBirth: v }))} /></Block>
+        <Block title="Date of birth" required>
+          <DobSelect value={f.dateOfBirth} onChange={v => setF(p => ({ ...p, dateOfBirth: v }))} />
+          {/^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !isAdult(f.dateOfBirth) && <div role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 8 }}>You must be 18 or older to open a bank account.</div>}
+        </Block>
         <Block title="Gender" required>
           <PickerField title="Gender" placeholder="Gender" value={f.gender} onChange={v => setF(p => ({ ...p, gender: v }))} options={[{ value: 'f', label: 'Female' }, { value: 'm', label: 'Male' }]} />
         </Block>

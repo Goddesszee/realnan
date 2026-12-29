@@ -5,9 +5,10 @@
 import { useEffect, useState } from 'react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { CARD_MIN_USD } from '../../lib/card-limits'
+import { PARTNER_LOAD_BPS, PARTNER_LOAD_MIN_USD } from '../../lib/proxim-schedule'
 
-export const PARTNER_LOAD_RATE = 0.0075
-export const PARTNER_LOAD_MIN_USD = 0.25
+export const PARTNER_LOAD_RATE = PARTNER_LOAD_BPS / 10_000
+export { PARTNER_LOAD_MIN_USD }
 
 const cents = (n: number) => Math.round(n * 100) / 100
 const num = (...v: Array<number | string | undefined | null>): number | undefined => { for (const x of v) { if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) return Number(x) } return undefined }

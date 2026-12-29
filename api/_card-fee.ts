@@ -46,7 +46,7 @@ export function requiredMicro(amountUsd: number): number {
   return Math.min(CARD_FEE_MAX_MICRO, Math.max(CARD_FEE_MIN_MICRO, Math.ceil((micro * cardFeeBps()) / 10_000)))
 }
 
-/** What Nαn adds to the partner's card creation cost ($0.25), paid with the 3% when any new card is made. */
+/** What Nαn adds on top of the partner's own card creation cost (Proxim charges $1.25 for a reusable card, which the person pays Proxim directly), paid with the 3% when any new card is made. */
 export const CARD_CREATE_MARKUP_MICRO = 250_000
 
 /** What Nαn charges to make a single-use card, which Proxim makes for nothing: $1 instead of the $0.25. */

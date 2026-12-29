@@ -21,7 +21,7 @@ import { ProximError, patchTargetFor, proximEnvironment, proximConfigured, proxi
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
-import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, networkFeeMicro, ngnPerUsd, withMarkup } from './_nan-fees.js'
 import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
@@ -1660,6 +1660,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           idDocument: { type: docType, number: str(d.number, 40), expiryDate: ymd(d.expiryDate) },
         }
         if (!body.idDocument.expiryDate) return fail(res, 400, 'bad_expiry', 'Enter your ID expiry date (YYYY-MM-DD).')
+        if (/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth)) { const cut = new Date(); cut.setUTCFullYear(cut.getUTCFullYear() - 18); if (new Date(`${body.dateOfBirth}T00:00:00Z`) > cut) return fail(res, 400, 'under_age', 'You must be 18 or older to open a bank account.') }
         if (!/^[A-Z]{2}$/.test(body.countryCode) || !body.firstName || !body.lastName || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
           || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.address.state || !body.idDocument.type || !body.idDocument.number) {
           return fail(res, 400, 'bad_request', 'Please fill in every field.')
@@ -1871,6 +1872,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Cards such as a national ID or driving licence have a back side. Proxim takes it as fileBackBase64.
         const back = typeof b.fileBackBase64 === 'string' ? b.fileBackBase64 : ''
         if (back && (back.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(back))) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        // The host refuses a request body over about 4.5 MB, so the front and back together must fit in it.
+        if (fileBase64.length + back.length > 4_200_000) return fail(res, 400, 'file_too_large', 'The front and back of the ID are too large together. Use smaller photos.')
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
       }
 
@@ -1939,6 +1942,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
         const back = typeof b.fileBackBase64 === 'string' ? b.fileBackBase64 : ''
         if (back && (back.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(back))) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        // The host refuses a request body over about 4.5 MB, so the front and back together must fit in it.
+        if (fileBase64.length + back.length > 4_200_000) return fail(res, 400, 'file_too_large', 'The front and back of the ID are too large together. Use smaller photos.')
         if (!(await allow(`kd:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         return res.status(200).json(await post('/global/kyb/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
       }
@@ -2068,7 +2073,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           await gate.done()
           return res.status(200).json(out)
         }
-        const bridged = await post('/bridge/transfer', { userId: uid, ...(gate.send ? { pin: gate.send } : {}), destinationChain: chain, destinationAddress: to, amountUsdc }, `bridge_nan_${uid}_${attempt}`)
+        // Proxim charges $0.35 + 0.15% for this. NAN's own 0.5% is taken FIRST by a transfer to NAN's account (the owner's own account pays none), then the rest is bridged,
+        // so the person pays the amount they typed in all. A bridge Proxim refuses outright gives the fee back as credit.
+        const feeMicro = c.owner === true ? 0 : networkFeeMicro(amountUsdc)
+        if (c.owner !== true && !(feeMicro > 0)) return fail(res, 502, 'nan_fee_unavailable', FEE_UNAVAILABLE_MESSAGE)
+        if (feeMicro > 0) await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(uid, kind, gate.send || undefined), { gid: uid, attempt: `net_${attempt}`, feeMicro, pin: gate.send || undefined, kind: 'network', fingerprint: requestFingerprint('bridge', chain.toLowerCase(), to.toLowerCase(), rawAmt) })
+        const bridgeAmount = Math.round(amountUsdc * 1e6 - feeMicro) / 1e6
+        let bridged: unknown
+        try { bridged = await post('/bridge/transfer', { userId: uid, ...(gate.send ? { pin: gate.send } : {}), destinationChain: chain, destinationAddress: to, amountUsdc: bridgeAmount }, `bridge_nan_${uid}_${attempt}`) } catch (e) {
+          if (feeMicro > 0 && refused(e)) await creditFeeBack(kv as unknown as FeeFirstKv, uid, `net_${attempt}`).catch(() => undefined)
+          throw e
+        }
         await gate.done()
         return res.status(200).json(bridged)
       }

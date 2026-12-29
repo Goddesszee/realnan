@@ -1,7 +1,7 @@
 /**
  * api/_nan-fees.ts - what NAN earns on money coming in and going out through Proxim.
  *
- *   Naira (deposit and payout)        0.6% of the naira amount, never more than N1,000
+ *   Naira (deposit and payout)        0.6% of the naira amount, never more than N15,000
  *   Other currencies (USD, EUR, ...)  3%
  *
  * Proxim lets a developer add a markup of 0 to 500 basis points to a request (`markupBps`); Proxim settles it into the developer account.
@@ -16,6 +16,8 @@ import { getRedis } from './_redis.js'
 export const NAIRA_FEE_BPS = 60
 export const NAIRA_FEE_CAP_NGN = 15_000
 export const INTL_FEE_BPS = 300
+/** NAN's own fee on a cross-chain withdrawal through Proxim's bridge (Proxim itself charges $0.35 + 0.15%): 0.5%, the same as NAN's own bridge, taken first. */
+export const NETWORK_FEE_BPS = 50
 const MAX_BPS = 500
 
 /** NAN's fee on a naira amount, in naira (whole), capped. */
@@ -34,6 +36,15 @@ export function intlFee(amount: number): number {
 export function nairaMarkupBps(amountNgn: number): number {
   if (!(amountNgn > 0) || !Number.isFinite(amountNgn)) return 0
   return Math.max(0, Math.min(NAIRA_FEE_BPS, MAX_BPS, Math.floor((NAIRA_FEE_CAP_NGN / amountNgn) * 10_000)))
+}
+
+/**
+ * NAN's fee on a cross-chain withdrawal of `amountUsdc`, in micro-USDC, rounded up, at least one cent. It is taken FIRST (see api/_nan-fee-first.ts) and the
+ * rest is bridged, because Proxim's OpenAPI does not declare `markupBps` on /bridge/transfer, so a markup there could be ignored without any error.
+ */
+export function networkFeeMicro(amountUsdc: number): number {
+  if (!Number.isFinite(amountUsdc) || !(amountUsdc > 0)) return 0
+  return Math.max(10_000, Math.ceil((Math.round(amountUsdc * 1e6) * NETWORK_FEE_BPS) / 10_000))
 }
 
 /** The markup to send on a request in another currency. */

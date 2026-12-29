@@ -14,6 +14,7 @@ import { CardSourcePicker, canPayLoad, pickSource, useCardSources, type CardSour
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
+import { PARTNER_CREATE_REUSABLE_USD } from '../../lib/proxim-schedule'
 import { recordCardActivity } from './cardActivity'
 import { retryWhenShort } from './retryWhenShort'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
@@ -69,7 +70,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
 /** What Proxim's card quote says. `creationFeeUsd` is $1.25 for a reusable card and $0 for a single-use one; `userTotalUsd` is everything the person pays. */
 interface CardQuote { creationFeeUsd?: number; feeUsd?: number; userTotalUsd?: number; totalDebitUsd?: number }
 /** What the card provider charges to make a reusable card. Shown at once, then replaced by the provider's own quote when it arrives. */
-const PARTNER_CREATION_USD = 1.25
+const PARTNER_CREATION_USD = PARTNER_CREATE_REUSABLE_USD
 const firstNumber = (...v: Array<number | string | undefined>): number | undefined => { for (const x of v) { if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) return Number(x) } return undefined }
 
 interface IssuedCard { cardId?: string; last4?: string; cardName?: string }

@@ -10,7 +10,7 @@ import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
-import { bridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
+import { bridgeFee, nanBridgeFee, partnerBridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
 import { Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, BLUE, BDR, GREEN, errText, field, label } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
 import { NetworkLogo } from '../ui/NetworkLogo'
@@ -215,7 +215,8 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {amountOk && (
               <div style={{ marginBottom: 10 }}>
                 <Line k="Amount" v={`$${fmt(amt)}`} />
-                <Line k="Network fee" v={fee ? `$${fmt(fee)} (taken from the amount)` : 'None'} />
+                <Line k="Network fee" v={fee ? `$${fmt(partnerBridgeFee(chain, amt))} (taken from the amount)` : 'None'} />
+                {nanBridgeFee(chain, amt) > 0 && <Line k="Nαn fee (0.5%)" v={`$${fmt(nanBridgeFee(chain, amt))} (taken from the amount)`} />}
                 <Line k="Arrives" v={`about $${fmt(Math.max(0, amt - fee))} on ${chain}`} />
               </div>
             )}
