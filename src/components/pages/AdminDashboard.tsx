@@ -792,6 +792,8 @@ interface TxReport {
   txCount: number
   byType: Record<string, { count: number; volume: number }>
   recent: TxRecord[]
+  unverifiedCount?: number
+  unverifiedReasons?: Record<string, number>
 }
 
 function AdminTxPanel() {
@@ -828,6 +830,12 @@ function AdminTxPanel() {
         <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Transaction Volume</div>
         <button onClick={load} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>Refresh</button>
       </div>
+      {(report?.unverifiedCount ?? 0) > 0 && (
+        <div style={{ fontSize: 12, color: '#B45309', background: 'rgba(245,158,11,0.10)', borderRadius: 10, padding: '10px 12px', margin: '8px 0 12px', lineHeight: 1.5 }}>
+          {report?.unverifiedCount} report{report?.unverifiedCount === 1 ? '' : 's'} from the app could not be checked on Arc, so {report?.unverifiedCount === 1 ? 'it is' : 'they are'} not counted here
+          ({Object.entries(report?.unverifiedReasons ?? {}).map(([k, v]) => `${({ rpc_error: 'chain unreachable', not_found: 'not on the chain yet', no_hash: 'no transaction hash', wallet_not_in_tx: 'wallet not in the transaction', reverted: 'failed on chain', bad_hash: 'bad hash' } as Record<string, string>)[k] ?? k}: ${v}`).join(', ') || 'newest 100 shown'}).
+        </div>
+      )}
 
       {/* Volume summary cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 20, marginTop: 16 }}>

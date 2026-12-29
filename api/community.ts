@@ -1002,7 +1002,16 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
     // Only the chain is trusted. Without a hash that verifies on Arc, the entry is parked
     // in a separate capped list for review and never touches volume, fees or user history.
-    const v = TX_HASH_RE.test(txHash) ? await verifyArcTx(txHash, claimedWallet) : { verified: false as const, reason: 'no_hash' as const, amount: 0 }
+    // A report can arrive a moment before the chain shows the transaction, or while the public node is busy. Those two are asked again a couple of times
+    // before the report is parked, so a good payment is not lost to a blink.
+    let v: Awaited<ReturnType<typeof verifyArcTx>> | { verified: false; reason: 'no_hash'; amount: number } = { verified: false, reason: 'no_hash', amount: 0 }
+    if (TX_HASH_RE.test(txHash)) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        v = await verifyArcTx(txHash, claimedWallet)
+        if (v.verified || (v.reason !== 'rpc_error' && v.reason !== 'not_found')) break
+        if (attempt < 2) await new Promise(r => setTimeout(r, 1200))
+      }
+    }
     if (!v.verified) {
       // A signed-in user's own activity (no verifiable hash, e.g. a Circle wallet id) is still kept in THEIR history so it
       // restores on another device. It is flagged unverified and never counted toward volume, fees or user stats.
@@ -1096,6 +1105,12 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       txCount: hasStats ? num(stats.txCount) : all.length,
       // Reports that could not be verified on Arc. They are parked for review and excluded from every figure above.
       unverifiedCount: num(await kv.llen('tx:unverified')),
+      // Why the newest parked reports were not counted (for example the chain could not be reached, or no transaction hash came with the report).
+      unverifiedReasons: await (async () => {
+        const out: Record<string, number> = {}
+        try { for (const u of (await kv.lrange<{ reason?: string }>('tx:unverified', 0, 99)) ?? []) { const k = String(u?.reason ?? 'unknown'); out[k] = (out[k] ?? 0) + 1 } } catch { /* shown as nothing */ }
+        return out
+      })(),
       byType,
       recent: all.slice(0, 200),
     })
