@@ -891,32 +891,58 @@ export async function issueNairaAccountFor(event: string, payload: unknown): Pro
     if (!who || who.kind !== 'personal') return
     const c = await load(who.address, who.kind)
     if (!c || c.owner === true || String(c.userId) !== String(data.userId)) return
+    if (await provState('va', c.userId)) return
     if (!(await allow(`vaauto:${c.userId}`, 4, 3600))) return
-    await issueNairaAccount(c.userId)
+    const made = await issueNairaAccount(c.userId).catch(() => null)
+    if (made) await clearProv('va', c.userId); else await setProv('va', c.userId, ['NGN'])
     await kv.set(`proxim:changed:${c.userId}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
   } catch (e) { console.warn(`[naira-account] not made on verification: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
 }
 
+// ── A bank that has not issued an account yet is asked once, then left alone ────────────────────────────────
+// When the bank cannot issue an account number right now, the account is asked for ONCE. The refusal is remembered and nothing asks again by itself: the person is told, and
+// a "Check again" button (allowed after PROV_WAIT_MS) asks once more. This keeps a slow bank from being called on every screen open.
+export const PROV_WAIT_MS = 30 * 60_000
+export interface ProvState { nextAt: number; currencies: string[] }
+const provKey = (what: 'afr' | 'va', uid: number | string) => `proxim:prov:${what}:${uid}`
+export async function provState(what: 'afr' | 'va', uid: number | string): Promise<ProvState | null> {
+  const kv = getRedis(); if (!kv) return null
+  const raw = await kv.get<unknown>(provKey(what, uid)).catch(() => null)
+  if (!raw) return null
+  try { const v = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<ProvState>; return typeof v.nextAt === 'number' ? { nextAt: v.nextAt, currencies: Array.isArray(v.currencies) ? v.currencies.map(String) : [] } : null } catch { return null }
+}
+async function setProv(what: 'afr' | 'va', uid: number | string, currencies: string[]): Promise<ProvState> {
+  const st: ProvState = { nextAt: Date.now() + PROV_WAIT_MS, currencies }
+  await getRedis()?.set(provKey(what, uid), JSON.stringify(st), { ex: 60 * 60 * 24 * 14 }).catch(() => undefined)
+  return st
+}
+async function clearProv(what: 'afr' | 'va', uid: number | string): Promise<void> { await getRedis()?.del(provKey(what, uid)).catch(() => undefined) }
+
 /**
  * A person whose identity check is approved gets every African bank account (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) without asking for each.
- * They are free, so nothing is charged. A currency they closed, or that already exists, is left alone; one Proxim refuses (a missing detail) is simply tried again
- * later, at most a few times an hour. Returns the currencies opened.
+ * They are free, so nothing is charged. A currency they closed, or that already exists, is left alone. Each missing one is asked for once: if the bank cannot
+ * issue it, that is remembered (`provState`), nothing asks again by itself, and only a manual check (`manual`, allowed after 30 minutes) asks once more.
  */
-export async function openAfricanAccounts(uid: number | string, have: Set<string>, kind: Kind = 'personal'): Promise<string[]> {
+export async function openAfricanAccounts(uid: number | string, have: Set<string>, kind: Kind = 'personal', manual = false): Promise<{ opened: string[]; pending: ProvState | null }> {
   const kv = getRedis()
-  if (!kv || kind !== 'personal') return []
+  if (!kv || kind !== 'personal') return { opened: [], pending: null }
+  const waiting = await provState('afr', uid)
+  if (waiting && !manual) return { opened: [], pending: waiting }
   const closed = new Set((await subsFor(kv as unknown as SubKv, uid, kind, [...FREE_ACCOUNT_CURRENCIES]).catch(() => [])).filter(x => x.status === 'closed').map(x => x.currency))
   const missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur))
-  if (!missing.length || !(await allow(`afr:${uid}`, 4, 3600))) return []
-  const opened: string[] = []
+  if (!missing.length) { if (waiting) await clearProv('afr', uid); return { opened: [], pending: null } }
+  // A backstop, whatever calls this: never more than a few rounds an hour.
+  if (!(await allow(`afr:${uid}`, 6, 3600))) return { opened: [], pending: waiting }
+  const opened: string[] = [], failed: string[] = []
   for (const currency of missing) {
     try {
-      await post('/global/accounts', { userId: uid, currency }, `afr_${uid}_${currency}_${Math.floor(Date.now() / 600_000)}`)
+      await post('/global/accounts', { userId: uid, currency }, `afr_${uid}_${currency}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))
       opened.push(currency)
-    } catch (e) { console.warn(`[african-accounts] ${currency} not opened: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
+    } catch (e) { failed.push(currency); console.warn(`[african-accounts] ${currency} not opened: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
   }
   if (opened.length) await kv.set(`proxim:changed:${uid}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
-  return opened
+  if (!failed.length) { await clearProv('afr', uid); return { opened, pending: null } }
+  return { opened, pending: await setProv('afr', uid, failed) }
 }
 
 /** The identity check was approved (webhook): open the person's African accounts at once, with the app closed. Never throws. */
@@ -932,7 +958,7 @@ export async function openAfricanAccountsFor(event: string, payload: unknown): P
     if ((await loadLinkedFor(who.address, who.kind).catch(() => null))?.ownerUserId !== undefined) return
     const have = new Set(((await get<{ accounts?: unknown[] }>(`/global/accounts/${c.userId}`).catch(() => ({ accounts: [] }))).accounts ?? []).map(a => String((isObj(a) ? a.currency : '') ?? '').toUpperCase()))
     await openAfricanAccounts(c.userId, have)
-  } catch { /* nothing to do: the next time they open Accounts it is tried again */ }
+  } catch { /* nothing to do: it is asked for again only when the person checks */ }
 }
 
 /** Which wallet and workspace a Proxim customer id belongs to (null when this server has not seen that person yet). */
@@ -1476,12 +1502,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // A person whose BVN or NIN check passed and who has no account number yet gets the dedicated naira account made right now (Proxim issues it once and returns
         // the same one after), so it is there without a further tap. Tried a few times an hour at most; a failure leaves the "Get my account number" button as before.
         // The other naira account (the global NGN one, opened with the full photo-ID check) is a separate account from a separate provider and is opened on its own.
-        if (!hasNumber && nairaVerified && !c.owner && String(uid) === String(gid) && (await allow(`vaauto:${uid}`, 4, 3600))) {
+        // Asked once: if the bank cannot issue it, that is remembered and nothing asks again by itself. The person sees a note and a "Check again" button (after 30 minutes).
+        const canIssue = !hasNumber && nairaVerified && !c.owner && String(uid) === String(gid)
+        if (canIssue && !(await provState('va', uid)) && (await allow(`vaauto:${uid}`, 4, 3600))) {
           const made = await issueNairaAccount(uid).catch(() => null)
-          if (made) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
+          if (made) { await clearProv('va', uid); noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
+          await setProv('va', uid, ['NGN'])
         }
         noteStatus(address, kind, st)
-        return res.status(200).json(st)
+        const vaPending = canIssue ? await provState('va', uid) : null
+        return res.status(200).json(vaPending ? { ...st, provisioning: { currencies: ['NGN'], nextAt: vaPending.nextAt } } : st)
       }
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
@@ -1500,9 +1530,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'naira-account': {
         // Issuing the account is idempotent per person on Proxim's side, so each try gets its own request key: a fixed key would replay
         // an earlier failure forever. Right after the BVN check Proxim's bank partner can need a moment to know the customer, so retry briefly.
+        // The bank was asked a moment ago and could not issue it: it is not asked again until the wait is over ("Check again" after 30 minutes).
+        const vaWait = await provState('va', uid)
+        if (vaWait && Date.now() < vaWait.nextAt) return res.status(429).json({ success: false, code: 'too_soon', error: 'The bank was asked a moment ago. Please check again later.', nextAt: vaWait.nextAt, waitSeconds: Math.ceil((vaWait.nextAt - Date.now()) / 1000) })
         let last: unknown
         for (let i = 0; i < 2; i++) {
-          try { return res.status(200).json(await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))) } catch (e) {
+          try { const made = await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_')); await clearProv('va', uid); return res.status(200).json(made) } catch (e) {
             last = e
             if (!(e instanceof ProximError) || e.status !== 404 || !/customer not found/i.test(e.message) || i === 1) break
             await new Promise(r => setTimeout(r, 1000))
@@ -1522,7 +1555,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           } catch { /* fall through to the original message */ }
           // Still no account: say so plainly. The other currencies do not depend on this.
           console.warn(`[proxim-customer] naira account not created: ${(last as ProximError).message.slice(0, 200)}`)
-          return fail(res, 503, 'naira_account_pending', 'Your naira account number is not ready yet. Our bank partner is still setting it up. Your other currency accounts are not affected. Please try again later.')
+          const waitFor = await setProv('va', uid, ['NGN'])
+          return res.status(503).json({ success: false, code: 'naira_account_pending', nextAt: waitFor.nextAt, error: 'Your naira account number is not ready yet. Our bank partner is still setting it up. Your other currency accounts are not affected. Please try again later.' })
         }
         throw last
       }
@@ -1566,12 +1600,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if ((biz.length || comp.business) && !/^(approved|verified|active)$/i.test(String(norm.status))) norm = { ...norm, status: 'approved' }
         }
         // An approved person gets every African account without tapping for each one (they are free). Their own account only: never a linked or owner account.
+        // Each is asked for once; one the bank could not issue is reported as pending, with when the person may check again.
+        let provisioning: { currencies: string[]; nextAt: number } | undefined
         if (kind === 'personal' && !ownerShared && !c.owner && !kycDown && /^(approved|verified|active)$/i.test(String(norm.status)) && !(await readOnlyAccount(uid))) {
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
-          if ((await openAfricanAccounts(uid, have, kind)).length) {
+          const out = await openAfricanAccounts(uid, have, kind)
+          if (out.opened.length) {
             const again = await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null)
             if (again?.accounts) list = again.accounts.map((a, i) => { if (!isObj(a)) return a; const n = readGlobalAccount(a, i); const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_')))); return { ...a, ...found } })
           }
+          const stillMissing = out.pending?.currencies.filter(cur => !list.some(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase() === cur)) ?? []
+          if (out.pending && stillMissing.length) provisioning = { currencies: stillMissing, nextAt: out.pending.nextAt }
         }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
         if (kind === 'personal') { const st = normStatus(norm.status); if (st !== 'none') await saveContact(address, { status: st }).catch(() => undefined) }
@@ -1579,7 +1618,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const closedNow = new Set((await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'])).filter(x => x.status === 'closed').map(x => x.currency))
         if (closedNow.size) list = list.filter(a => !closedNow.has(String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
         const acctFees = await acctFeeInfo(kv, c, uid, address, kind).catch(() => null)
-        return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(acctFees ? { acctFees } : {}), ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })
+        return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(provisioning ? { provisioning } : {}), ...(acctFees ? { acctFees } : {}), ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })
+      }
+      case 'african-accounts-retry': {
+        // The "Check again" button: asks the bank once more for the African accounts it could not issue, no sooner than 30 minutes after the last ask.
+        if (kind !== 'personal' || c.owner || String(uid) !== String(gid) || (await readOnlyAccount(uid))) return fail(res, 400, 'bad_request', 'This account cannot open these accounts.')
+        const waiting = await provState('afr', uid)
+        if (waiting && Date.now() < waiting.nextAt) return res.status(429).json({ success: false, code: 'too_soon', error: 'The bank was asked a moment ago. Please check again later.', nextAt: waiting.nextAt, waitSeconds: Math.ceil((waiting.nextAt - Date.now()) / 1000) })
+        const kyc = normaliseKyc(await get(`/global/kyc/${uid}`).catch(() => ({})))
+        if (!/^(approved|verified|active)$/i.test(String(kyc.status))) return fail(res, 400, 'not_verified', 'Your identity check must be approved first.')
+        const have = new Set((((await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] }))).accounts ?? []) as unknown[]).map(a => String((isObj(a) ? a.currency : '') ?? '').toUpperCase()))
+        const out = await openAfricanAccounts(uid, have, kind, true)
+        await kv.set(`proxim:changed:${uid}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
+        return res.status(200).json({ success: true, opened: out.opened, pending: out.pending ? { currencies: out.pending.currencies, nextAt: out.pending.nextAt } : null })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>

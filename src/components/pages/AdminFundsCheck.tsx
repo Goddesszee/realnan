@@ -66,7 +66,7 @@ export async function runFundsChecks(): Promise<Row[]> {
 const FINDINGS: Array<{ level: Level; title: string; detail: string }> = [
   { level: 'warn', title: 'Fixed contracts are not deployed yet', detail: 'The escrow bridge call, name commitments, dispute timing, merchant payouts and expired names are fixed in the source and tested. The live contracts still run the old code until a new deployment.' },
   { level: 'warn', title: 'Business account used as a customer wallet', detail: 'Cards and payouts then need the business account\'s own Proxim PIN. Unlink it in Proxim admin to use a normal Nαn wallet.' },
-  { level: 'warn', title: 'Webhook events are stored but not used', detail: 'Deposits are found only when a screen checks, so nothing refreshes on its own when money arrives.' },
+  { level: 'warn', title: 'Naira held as "naira only" cannot become USDC', detail: 'Proxim only turns naira into USDC when the deposit came from the account holder\'s own name (the balance shows eligibleOnrampNgn 0 and nairaOnlyNgn above 0). That naira stays as naira: it counts in the Unified balance and can be paid to a bank account in the holder\'s own name, but it will not move to a wallet as USDC.' },
   { level: 'warn', title: 'Provider: naira transfer completed but not credited', detail: 'A Proxim internal transfer shows completed while the receiving account reports zero. Ask Proxim to trace it.' },
   { level: 'warn', title: 'Provider: payout rejected with "customerId should not exist"', detail: 'Proxim\'s own validator refuses the request. Nαn does not send that field.' },
 ]

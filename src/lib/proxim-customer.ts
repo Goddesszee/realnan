@@ -32,6 +32,8 @@ export interface GlobalAccount {
 export interface NairaStatus {
   kycStatus?: string; verified?: boolean; hasVirtualAccount?: boolean
   virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string; balanceNgn?: number }
+  /** The bank could not issue the account yet: it was asked once and is not asked again until this time. */
+  provisioning?: { currencies: string[]; nextAt: number }
 }
 
 /**

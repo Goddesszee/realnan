@@ -8,6 +8,7 @@ import { notifyAccountReady } from '../../lib/notify'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { BusinessKyb } from './BusinessKyb'
 import { ComplianceRequests } from './ComplianceRequests'
+import { ProvisioningNotice, type Provisioning } from './ProvisioningNotice'
 import { PROXIM_LINKED_EVENT } from './LinkProxim'
 import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
@@ -24,7 +25,7 @@ const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'phoneNumber' | 'bvn' | 
   { test: /(^|[._])nin($|[._])/i, key: 'nin', label: 'NIN (11 digits)', type: 'text' },
 ]
 
-interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees }
+interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees; provisioning?: Provisioning }
 
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   const r = new FileReader()
@@ -173,6 +174,9 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
         </div>
       )}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
+      {approved && st?.provisioning && st.provisioning.currencies.length > 0 && (!wantCur || st.provisioning.currencies.includes(wantCur)) && (
+        <ProvisioningNotice address={address} provisioning={st.provisioning} action="african-accounts-retry" onChecked={() => { void load(); onChanged?.() }} />
+      )}
 
       {plan && st?.acctFees && (
         <AcctFeePlan address={address} currency={plan} fees={st.acctFees} busy={busy} onCancel={() => setPlan(null)}

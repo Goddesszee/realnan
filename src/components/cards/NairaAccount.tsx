@@ -4,6 +4,7 @@ import { Check } from 'lucide-react'
 import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
 import { clearCodeSession, loadCodeSession, saveCodeSession } from '../../lib/kyc-draft'
 import { notifyNairaReady } from '../../lib/notify'
+import { ProvisioningNotice } from './ProvisioningNotice'
 import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
 
 export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
@@ -65,7 +66,10 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
         </>
       )}
 
-      {st !== null && !va?.accountNumber && verified && (
+      {st !== null && !va?.accountNumber && verified && st.provisioning && (
+        <ProvisioningNotice address={address} provisioning={st.provisioning} action="naira-account" onChecked={() => { void load(); onChanged?.() }} />
+      )}
+      {st !== null && !va?.accountNumber && verified && !st.provisioning && (
         <Btn onClick={() => void makeAccount()} disabled={busy}>{busy ? 'Getting your account…' : 'Get my account number'}</Btn>
       )}
 

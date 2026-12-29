@@ -933,6 +933,36 @@ test('an approved person gets every African account without tapping, free; a clo
   expect(posted).toEqual(['TZS'])
 }, 15000)
 
+test('a bank that cannot issue African accounts is asked once, not on every screen open; "Check again" works only after 30 minutes', async () => {
+  const token = await activate()
+  let posts = 0, bankDown = true
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url), json = (b: unknown, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/global/kyc/-777')) return json({ success: true, status: 'approved' })
+    if (u.endsWith('/global/accounts/-777')) return json({ success: true, accounts: [] })
+    if (u.endsWith('/global/accounts') && init?.method === 'POST') { posts++; return bankDown ? json({ success: false, code: 'bank_down', error: 'The bank is busy' }, 400) : json({ success: true }) }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const first = await call({ action: 'global-status', address: ME, token })
+  expect(posts).toBe(4)
+  const prov = first.body?.provisioning as { currencies: string[]; nextAt: number }
+  expect(prov.currencies.sort()).toEqual(['GHS', 'KES', 'NGN', 'TZS'])
+  expect(prov.nextAt).toBeGreaterThan(Date.now() + 25 * 60_000)
+  // Opening the screen again and again never asks the bank again.
+  for (let i = 0; i < 3; i++) await call({ action: 'global-status', address: ME, token })
+  expect(posts).toBe(4)
+  // "Check again" too early is refused with the wait, and asks nothing.
+  const early = await call({ action: 'african-accounts-retry', address: ME, token })
+  expect(early.code).toBe(429); expect(early.body?.code).toBe('too_soon'); expect(posts).toBe(4)
+  // After 30 minutes it asks once more; the bank has recovered, so the notice goes away.
+  const st = JSON.parse(String(store.get('proxim:prov:afr:-777'))) as { nextAt: number; currencies: string[] }
+  store.set('proxim:prov:afr:-777', JSON.stringify({ ...st, nextAt: Date.now() - 1000 }))
+  bankDown = false
+  const retry = await call({ action: 'african-accounts-retry', address: ME, token })
+  expect(retry.code).toBe(200); expect(posts).toBe(8); expect(retry.body?.pending).toBeNull()
+  expect(store.get('proxim:prov:afr:-777')).toBeUndefined()
+}, 15000)
+
 test('a naira deposit that is still converting leaves the sweep unfinished, so the webhook asks Proxim to send it again; a finished one does not', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token })
