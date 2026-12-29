@@ -229,10 +229,10 @@ export interface SettleResult { settled: number; pending?: boolean; reason?: str
 const settleTimes = new Map<string, number>()
 const settling = new Set<string>()
 
-const SETTLE_MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+const SETTLE_MIN: Record<string, number> = { NGN: 500, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
 /** True when the partner holds enough (USDC, or a currency worth converting) for a move to the wallet to be worth asking for. */
 export const worthSettling = (arcUsdc: number, fiatHeld: Record<string, number> = {}): boolean =>
-  arcUsdc >= 0.5 || Object.entries(fiatHeld).some(([code, v]) => v >= (SETTLE_MIN[code] ?? 1))
+  arcUsdc >= 0.25 || Object.entries(fiatHeld).some(([code, v]) => v >= (SETTLE_MIN[code] ?? 1))
 
 /** Moves what the partner holds for this account to the person's own Nαn wallet. Never throws: a failed try is simply made again later. */
 export async function settleToWallet(address: string, kind: AccountKind, everyMs = 45_000): Promise<SettleResult> {

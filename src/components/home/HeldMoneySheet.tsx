@@ -56,7 +56,9 @@ export function HeldMoneySheet({ C, address, kind, held, failed, destination, on
           <Banknote size={22} color={C.blue} />
           <div style={{ fontSize: 22, fontWeight: 600, color: C.text }}>${Math.max(0, held).toFixed(2)}</div>
         </div>
-        {note(C, `Nothing is waiting here. Money from a card withdrawal, a refund or a bank deposit shows up here until it reaches your ${where}.${business ? ' Business money only ever goes to the business wallet.' : ''}`)}
+        {held >= 0.01
+          ? note(C, `This is under $0.50, the smallest amount that can be moved by hand.${held >= 0.25 ? ` It moves to your ${where} by itself within a few minutes.` : ' It moves to your wallet once it reaches $0.25.'}`)
+          : note(C, `Nothing is waiting here. Money from a card withdrawal, a refund or a bank deposit shows up here until it reaches your ${where}.${business ? ' Business money only ever goes to the business wallet.' : ''}`)}
       </div>
     )
   }

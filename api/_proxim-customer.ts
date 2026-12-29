@@ -27,7 +27,7 @@ import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFin
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
-import { accountCurrencyOpen, accountIsFree } from '../src/lib/account-currencies.js'
+import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { normStatus, saveContact } from './_contacts.js'
 
@@ -897,6 +897,44 @@ export async function issueNairaAccountFor(event: string, payload: unknown): Pro
   } catch (e) { console.warn(`[naira-account] not made on verification: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
 }
 
+/**
+ * A person whose identity check is approved gets every African bank account (naira, Kenyan shilling, Ghana cedi, Tanzanian shilling) without asking for each.
+ * They are free, so nothing is charged. A currency they closed, or that already exists, is left alone; one Proxim refuses (a missing detail) is simply tried again
+ * later, at most a few times an hour. Returns the currencies opened.
+ */
+export async function openAfricanAccounts(uid: number | string, have: Set<string>, kind: Kind = 'personal'): Promise<string[]> {
+  const kv = getRedis()
+  if (!kv || kind !== 'personal') return []
+  const closed = new Set((await subsFor(kv as unknown as SubKv, uid, kind, [...FREE_ACCOUNT_CURRENCIES]).catch(() => [])).filter(x => x.status === 'closed').map(x => x.currency))
+  const missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur))
+  if (!missing.length || !(await allow(`afr:${uid}`, 4, 3600))) return []
+  const opened: string[] = []
+  for (const currency of missing) {
+    try {
+      await post('/global/accounts', { userId: uid, currency }, `afr_${uid}_${currency}_${Math.floor(Date.now() / 600_000)}`)
+      opened.push(currency)
+    } catch (e) { console.warn(`[african-accounts] ${currency} not opened: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
+  }
+  if (opened.length) await kv.set(`proxim:changed:${uid}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
+  return opened
+}
+
+/** The identity check was approved (webhook): open the person's African accounts at once, with the app closed. Never throws. */
+export async function openAfricanAccountsFor(event: string, payload: unknown): Promise<void> {
+  try {
+    if (event !== 'kyc.approved') return
+    const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+    if (!data || !getRedis()) return
+    const who = await walletOfProximUser(data.userId)
+    if (!who || who.kind !== 'personal') return
+    const c = await load(who.address, who.kind)
+    if (!c || c.owner === true || String(c.userId) !== String(data.userId)) return
+    if ((await loadLinkedFor(who.address, who.kind).catch(() => null))?.ownerUserId !== undefined) return
+    const have = new Set(((await get<{ accounts?: unknown[] }>(`/global/accounts/${c.userId}`).catch(() => ({ accounts: [] }))).accounts ?? []).map(a => String((isObj(a) ? a.currency : '') ?? '').toUpperCase()))
+    await openAfricanAccounts(c.userId, have)
+  } catch { /* nothing to do: the next time they open Accounts it is tried again */ }
+}
+
 /** Which wallet and workspace a Proxim customer id belongs to (null when this server has not seen that person yet). */
 export async function walletOfProximUser(userId: unknown): Promise<{ address: string; kind: Kind } | null> {
   const kv = getRedis()
@@ -1527,10 +1565,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (biz.length) list = [...list, ...biz]
           if ((biz.length || comp.business) && !/^(approved|verified|active)$/i.test(String(norm.status))) norm = { ...norm, status: 'approved' }
         }
+        // An approved person gets every African account without tapping for each one (they are free). Their own account only: never a linked or owner account.
+        if (kind === 'personal' && !ownerShared && !c.owner && !kycDown && /^(approved|verified|active)$/i.test(String(norm.status)) && !(await readOnlyAccount(uid))) {
+          const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
+          if ((await openAfricanAccounts(uid, have, kind)).length) {
+            const again = await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null)
+            if (again?.accounts) list = again.accounts.map((a, i) => { if (!isObj(a)) return a; const n = readGlobalAccount(a, i); const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_')))); return { ...a, ...found } })
+          }
+        }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
         if (kind === 'personal') { const st = normStatus(norm.status); if (st !== 'none') await saveContact(address, { status: st }).catch(() => undefined) }
         // Accounts the person closed are not listed. The partner keeps them, but Nαn no longer shows or charges them.
-        const closedNow = new Set((await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])).filter(x => x.status === 'closed').map(x => x.currency))
+        const closedNow = new Set((await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'])).filter(x => x.status === 'closed').map(x => x.currency))
         if (closedNow.size) list = list.filter(a => !closedNow.has(String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
         const acctFees = await acctFeeInfo(kv, c, uid, address, kind).catch(() => null)
         return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(acctFees ? { acctFees } : {}), ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })

@@ -902,6 +902,37 @@ test('a sweep that did not finish stays queued, and the scheduled run tries it a
   expect(sent.some(c => c.url.endsWith('/transfers') && (c.body as { toAddress?: string }).toAddress === ME.toLowerCase())).toBe(true)
 })
 
+test('an approved person gets every African account without tapping, free; a closed one is not reopened and an unverified person gets none', async () => {
+  const token = await activate()
+  const mock = (status: string, have: string[]) => {
+    const posted: string[] = []
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const u = String(url), json = (b: unknown, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { 'content-type': 'application/json' } })
+      if (u.endsWith('/global/kyc/-777')) return json({ success: true, status })
+      if (u.endsWith('/global/accounts/-777')) return json({ success: true, accounts: have.map(currency => ({ currency, accountNumber: '0123456789' })) })
+      if (u.endsWith('/global/accounts') && init?.method === 'POST') { posted.push(JSON.parse(String(init.body)).currency); return json({ success: true }) }
+      return json({ success: true })
+    }) as unknown as typeof fetch
+    return posted
+  }
+  // Unverified: nothing is opened.
+  let posted = mock('pending', [])
+  await call({ action: 'global-status', address: ME, token })
+  expect(posted).toEqual([])
+  // Approved with no accounts: the four free African ones are opened, with no fee and no agreement.
+  store.delete(`afr:-777`)
+  posted = mock('approved', [])
+  const r = await call({ action: 'global-status', address: ME, token })
+  expect(r.code).toBe(200)
+  expect(posted.sort()).toEqual(['GHS', 'KES', 'NGN', 'TZS'])
+  // Ones that already exist are not asked for again, and a closed one stays closed.
+  store.set('acctsub:personal:-777:KES', JSON.stringify({ status: 'closed', currency: 'KES', kind: 'personal', gid: -777 }))
+  for (const k of [...store.keys()]) if (k.startsWith('rl:') && k.includes('afr:')) store.delete(k)
+  posted = mock('approved', ['NGN', 'GHS'])
+  await call({ action: 'global-status', address: ME, token })
+  expect(posted).toEqual(['TZS'])
+}, 15000)
+
 test('a naira deposit that is still converting leaves the sweep unfinished, so the webhook asks Proxim to send it again; a finished one does not', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token })

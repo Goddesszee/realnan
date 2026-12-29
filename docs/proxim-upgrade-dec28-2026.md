@@ -90,3 +90,7 @@ Proxim has no EURC. EUR exists only as held fiat, which converts to USDC. A sing
 - **History.** A naira deposit that Proxim has already converted (`sourceCurrency: NGN`, `sourceAmount`) is kept in History as naira.
 - **One-time naira transfers** already send the USDC straight to the person's wallet (`recipientAddress`); only the dedicated account has to be swept.
 - **Still needs a PIN:** a wallet linked to the developer's own Proxim account (the owner) is never swept by the server, because that account's PIN is never stored. Its money is moved from Held money with the PIN.
+
+## Thirteenth pass (29 Dec 2026): small held balances and automatic African accounts
+- **Held money under the old limits was invisible.** The server moves USDC from $0.25 and naira from N500, but the app only asked for a move from $0.50 / N1,000, and the Held money sheet said "Nothing is waiting here" for anything under $0.50. The app now asks from $0.25 / N500 and the sheet says what is held and when it moves. Manual moves by hand still start at $0.50.
+- **African accounts open by themselves.** Once a person's identity check is approved, `global-status` (when they open Accounts) and the `kyc.approved` webhook open naira (global), Kenyan shilling, Ghana cedi and Tanzanian shilling accounts. Free, no agreement. One they closed, or already have, is skipped; one Proxim refuses is retried at most 4 times an hour. Never for linked, owner or read-only accounts. The BVN/NIN naira account still opens when that check passes (`kyc.naira.verified`).
