@@ -39,6 +39,18 @@ export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, 
 }
 
 /**
+ * Writes down a payment that carried no Nαn fee on purpose (the owner's own account pays none), so it still shows in the admin list instead of looking lost.
+ * It is only a list entry: it never changes a total.
+ */
+export async function recordWaived(kv: LedgerKv | null | undefined, kind: FeeKind, ref: string, note: string, ngn?: number, at: number = Date.now()): Promise<void> {
+  if (!kv?.lpush) return
+  try {
+    await kv.lpush(LOG_KEY, JSON.stringify({ at, kind, micro: 0, waived: true, ref: String(ref).slice(0, 80), note: note.slice(0, 120), ...(ngn ? { ngn: Math.round(ngn * 100) / 100 } : {}) }))
+    await kv.ltrim?.(LOG_KEY, 0, 499)
+  } catch { /* the list is for reporting only */ }
+}
+
+/**
  * Counts a fee once per payment, however many times the payment is seen (every status check, every webhook, a later backfill).
  * Returns true when this call counted it.
  */
@@ -52,7 +64,7 @@ export async function recordFeeOnce(kv: LedgerKv | null | undefined, kind: FeeKi
 }
 
 export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number; countToday: number; /** Dollars for each of the last 14 days, oldest first. */ daily: number[] }
-export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string; /** The fee in naira when it was charged in naira (exact). */ ngn?: number }
+export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string; /** True when no fee was charged on purpose (the owner's own account). Shown in the list, never added to a total. */ waived?: boolean; /** What the payment was, for a waived entry. */ note?: string; /** The fee in naira when it was charged in naira (exact). */ ngn?: number }
 
 /** The latest fees taken, newest first (up to 200). */
 export async function readFeeLog(kv: LedgerKv): Promise<FeeEvent[]> {

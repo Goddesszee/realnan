@@ -10,7 +10,7 @@
  *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
  *   GET  ?action=orders&address=      this wallet's recent orders
  */
-import { recordFee, recordFeeOnce } from './_fee-ledger.js'
+import { recordFee, recordFeeOnce, recordWaived } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { getCaller, owns } from './_caller.js'
@@ -691,6 +691,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       paymentReference: null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
+    if (a.ownerAccount) await recordWaived(kv as never, 'naira_first', order.id, `Naira payout of ₦${Number(order.naira).toLocaleString('en')} from your own account`, nairaFee(Number(order.naira)))
     if (kv) {
       await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
       await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
@@ -883,6 +884,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
+    if (a.ownerAccount) await recordWaived(kv as never, 'naira_first', order.id, `Naira payout of ₦${amountNgn.toLocaleString('en')} from your own account`, nairaFee(amountNgn))
     if (kv && order.paymentReference) await kv.set(`proxim:vawref:${order.paymentReference}`, order.id, { ex: 60 * 60 * 24 * 30 }).catch(() => undefined)
     if (kv) {
       await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)

@@ -8,7 +8,7 @@ import { ALL_KINDS, FEE_CATEGORIES, FEE_GROUPS } from './admin-fees/categories'
 import { FeeCategoryCard, PERIODS, money, sumTotals } from './admin-fees/FeeCategoryCard'
 
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number; countToday?: number; daily?: number[] }
-interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
+interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number; waived?: boolean; note?: string }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
 interface Earnings { partnerSlow?: boolean; partnerFees?: { earnedUsd: number; withdrawnUsd: number; waitingUsd: number; withdrawableUsd: number }; otherUsd?: number | null; feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
 interface Billing { accounts: number; rows: Array<{ currency: string; accounts: number; proximUsd: number; nanUsd: number }>; proximUsd: number; nanUsd: number; recent: Array<{ at: string; text: string; amount: number }> }
@@ -255,12 +255,13 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
               <div key={`${e.at}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 16px', fontSize: 12, borderBottom: `1px solid ${B}` }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{label(e.kind)}</div>
-                  <div style={{ color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}</div>
+                  <div style={{ color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.waived ? ` · ${e.note ?? 'No fee'}` : e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}</div>
                 </div>
+                {e.waived ? <div style={{ flexShrink: 0, fontWeight: 600, color: 'var(--nan-text3)' }}>No fee</div> : (
                 <div style={{ flexShrink: 0, textAlign: 'right', color: e.micro < 0 ? '#ef4444' : undefined }}>
                   <div style={{ fontWeight: 600 }}>{e.micro < 0 ? '-' : ''}{both(Math.abs(e.micro) / 1e6, e.ngn).usd}</div>
                   {both(Math.abs(e.micro) / 1e6, e.ngn).ngn && <div style={{ fontSize: 11, opacity: 0.75 }}>{both(Math.abs(e.micro) / 1e6, e.ngn).ngn}</div>}
-                </div>
+                </div>)}
               </div>
             ))}
             {events.length > 8 && <button onClick={() => setShowAll(v => !v)} style={{ width: '100%', padding: '11px', background: 'none', border: 'none', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{showAll ? 'Show fewer' : `Show all ${events.length}`}</button>}

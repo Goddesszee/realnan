@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import type { FeeCategory } from './categories'
 
 export interface KindTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number; countToday?: number; daily?: number[] }
-export interface KindEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
+export interface KindEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number; waived?: boolean; note?: string }
 export type Period = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
 export const PERIODS: Array<[Period, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
 
@@ -100,9 +100,11 @@ export function FeeCategoryCard({ cat, totals, period, rate, events, rateText, h
           {events.slice(0, 6).map((e, i) => (
             <div key={`${e.at}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${B}`, fontSize: 12 }}>
               <div style={{ minWidth: 0, color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}
+                {new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.waived ? ` · ${e.note ?? 'No fee'}` : e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}
               </div>
-              <div style={{ flexShrink: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: e.micro < 0 ? '#ef4444' : undefined }}>{e.micro < 0 ? '-' : ''}{money(Math.abs(e.micro) / 1e6)}{e.ngn ? ` · ${ngnText(Math.abs(e.ngn))}` : ''}</div>
+              {e.waived
+                ? <div style={{ flexShrink: 0, fontWeight: 600, color: 'var(--nan-text3)' }}>No fee</div>
+                : <div style={{ flexShrink: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: e.micro < 0 ? '#ef4444' : undefined }}>{e.micro < 0 ? '-' : ''}{money(Math.abs(e.micro) / 1e6)}{e.ngn ? ` · ${ngnText(Math.abs(e.ngn))}` : ''}</div>}
             </div>
           ))}
         </div>

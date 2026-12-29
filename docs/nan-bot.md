@@ -56,3 +56,12 @@ After deploying: `bun run scripts/nanbot-setup.ts https://your-live-site`. Teleg
 
 ## Proxim change watch (29 Dec 2026)
 Once an hour (a server that stays running) or once a day (the daily scan on a host with cron only), NAN BOT reads Proxim's public pages: the OpenAPI spec (`/api/v1/openapi.json`), the fee schedule (`/api/v1/fees`) and the nine guides. It keeps the last look in Redis (`nanbot:proxim:snapshot`) and sends **"Proxim changed"** when something differs: new or removed API calls, new or removed webhook events, a changed price (named with the old and new value), an edited or new guide, or a new API version. The first look only saves a baseline. A page that cannot be read never counts as a removal (the check fails quietly). Code: `api/_proxim-watch.ts`, started from `scanAndReport` and `sendDigest`. `bun run proxim:check` shows what it can read. After a message, read the guide it links and run `bun run proxim:check`.
+
+## Account opening watch (29 Dec 2026)
+
+NAN BOT messages the owner whenever an account is opened or fails to open (`api/_account-watch.ts`, called from `global-account-open` and `naira-account` in `api/_proxim-customer.ts`).
+
+- **Opened:** "Account opened (GBP)" with the account type (Personal or Business, and global or dedicated naira), the customer's name, email, phone, country and identity check status, a short wallet and the Proxim id, the bank and last four digits of the new account, and the fees the person agreed to.
+- **Not opened:** "Account NOT opened (GBP)" with the same customer details, then the error type (partner busy, identity check not approved, customer not found, timeout, read-only linked account, opening fee not covered, and so on), the message and HTTP code, and a short list of possible reasons.
+- The same failure for the same person is sent once every five minutes. Full account numbers, PINs and tokens are never sent. The message carries the customer's name, email and phone, so keep the Telegram chat private.
+- Needs `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; does nothing without them or with `NAN_BOT=off`.

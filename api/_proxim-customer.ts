@@ -23,6 +23,7 @@ import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout 
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, networkFeeMicro, ngnPerUsd, withMarkup } from './_nan-fees.js'
 import { recordFeeOnce } from './_fee-ledger.js'
+import { watchAccountFailed, watchAccountOpened, type AcctWatchCtx } from './_account-watch.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
@@ -57,6 +58,8 @@ const TOKEN = /^[a-f0-9]{64}$/
 interface Customer { /** The company's registered name, kept when the business check is submitted so the workspace switch can show it. */ businessName?: string; /** Ids of cards added by hand that sit under the owner account ("me"). */ meCardIds?: string[]; /** The field names of the last card-issue reply, to trace a card whose id was not found. */ lastIssue?: string; /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
+/** Waits for a NAN BOT message, but never longer than a few seconds: telling the owner must not hold up a person's account. */
+const tell = (p: Promise<void>): Promise<void> => Promise.race([p, new Promise<void>(r => setTimeout(r, 4000))])
 /** A salted hash of the person's PIN, kept so NAN can ask for the PIN itself before it shows card details. The PIN is never stored. */
 const hashPin = (pin: string): string => { const salt = crypto.randomBytes(16).toString('hex'); return `${salt}:${crypto.scryptSync(pin, salt, 32).toString('hex')}` }
 const checkPin = (pin: string, stored: string): boolean => {
@@ -1641,9 +1644,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const globalNgn = await hasGlobalNgn(uid)
         if (globalNgn === true) return res.status(409).json({ success: false, code: 'naira_account_exists', error: 'You already have a naira account number from your full identity check. Open Accounts to see it.' })
         if (globalNgn === null) return fail(res, 503, 'naira_check_failed', 'We could not check your accounts just now. Please try again in a moment.')
+        const nairaWatch: AcctWatchCtx = { address, kind, currency: 'NGN', userId: uid, businessName: c.businessName, route: 'naira', ownerAccount: c.owner === true }
         let last: unknown
         for (let i = 0; i < 2; i++) {
-          try { const made = await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_')); await clearProv('va', uid); return res.status(200).json(made) } catch (e) {
+          try { const made = await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_')); await clearProv('va', uid); await tell(watchAccountOpened(nairaWatch, made)); return res.status(200).json(made) } catch (e) {
             last = e
             if (!(e instanceof ProximError) || e.status !== 404 || !/customer not found/i.test(e.message) || i === 1) break
             await new Promise(r => setTimeout(r, 1000))
@@ -1658,14 +1662,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
               // Proxim says never to give one person two NGN accounts: if one already exists, return it instead of opening another.
               const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] as Array<{ currency?: unknown }> }))
               if ((have.accounts ?? []).some(a => String(a.currency).toUpperCase() === 'NGN')) return res.status(200).json({ success: true, accounts: have.accounts })
-              return res.status(200).json(await post('/global/accounts', { userId: uid, currency: 'NGN' }))
+              const viaGlobal = await post('/global/accounts', { userId: uid, currency: 'NGN' })
+              await tell(watchAccountOpened({ ...nairaWatch, route: 'global' }, viaGlobal))
+              return res.status(200).json(viaGlobal)
             }
           } catch { /* fall through to the original message */ }
           // Still no account: say so plainly. The other currencies do not depend on this.
           console.warn(`[proxim-customer] naira account not created: ${(last as ProximError).message.slice(0, 200)}`)
+          await tell(watchAccountFailed(nairaWatch, last))
           const waitFor = await setProv('va', uid, ['NGN'])
           return res.status(503).json({ success: false, code: 'naira_account_pending', nextAt: waitFor.nextAt, error: 'Your naira account number is not ready yet. Our bank partner is still setting it up. Your other currency accounts are not affected. Please try again later.' })
         }
+        await tell(watchAccountFailed(nairaWatch, last))
         throw last
       }
 
@@ -1815,6 +1823,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number'
         let undoFee: () => Promise<void> = async () => undefined
         let agreedMonthlyMicro = 0
+        // NAN BOT tells the owner when an account is opened, or when it could not be, with who it is and why (api/_account-watch.ts).
+        const watchCtx: AcctWatchCtx = { address, kind, currency, userId: uid, businessName: c.businessName, route: 'global', ownerAccount: exempt && feeBearing(currency) }
+        const readOnlyLinked = !!(linked && !linked.ownerUserId && !c.owner)
         if (!exempt) {
           const current = (await monthlyFeeMicro(currency)).micro
           if (b.agree !== true) return fail(res, 400, 'agreement_needed', `Please agree to the account fees first: $${ACCT_OPEN_FEE_MICRO / 1e6} to open and $${(current / 1e6).toFixed(2)} a month.`)
@@ -1840,7 +1851,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
               await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(gid, kind, gate.send || undefined), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct_open' })
               await gate.done()
             } catch (e) {
-              if (e instanceof ProximError && e.status >= 400 && e.status < 500) return fail(res, 402, 'fee_not_covered', `Your held balance could not cover the $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee. Pay it from your wallet instead, or add money first.`)
+              if (e instanceof ProximError && e.status >= 400 && e.status < 500) { await tell(watchAccountFailed({ ...watchCtx, feeText: `$${ACCT_OPEN_FEE_MICRO / 1e6} opening` }, Object.assign(new Error('fee_not_covered: the held balance could not cover the opening fee'), { code: 'fee_not_covered' }))); return fail(res, 402, 'fee_not_covered', `Your held balance could not cover the $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee. Pay it from your wallet instead, or add money first.`) }
               throw e
             }
             undoFee = () => creditFeeBack(kv as unknown as FeeFirstKv, gid, feeAttempt)
@@ -1858,12 +1869,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
               const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${target}`).catch(() => null)
               if (have && Array.isArray(have.accounts) && !have.accounts.some(x => String(x?.currency ?? '').toUpperCase() === currency)) await undoFee().catch(() => undefined)
             }
+            // A linked account that can only be read cannot open new ones: say that, not the partner's own words.
+            const readOnly = readOnlyLinked && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429
+            await tell(watchAccountFailed(
+              { ...watchCtx, feeText: exempt ? undefined : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + $${((agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) / 1e6).toFixed(2)}/month` },
+              readOnly ? new Error(`linked_read_only: ${e instanceof Error ? e.message : ''}`) : e,
+            ))
             throw e
           }
           if (!exempt) {
             const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
             if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: agreedMonthlyMicro || m.micro, proximMicro: m.proximMicro })) }
           }
+          await tell(watchAccountOpened({ ...watchCtx, feeText: exempt ? undefined : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + $${((agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) / 1e6).toFixed(2)}/month` }, out))
           return out
         }
         if (ownerBizOk) return res.status(200).json(await settle(ownerBiz, () => openAccount({ userId: ownerBiz, currency, accountType: 'business' })))

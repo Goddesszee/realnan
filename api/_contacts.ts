@@ -108,6 +108,18 @@ export async function notifyVerified(address: string): Promise<boolean> {
   } catch { return false }
 }
 
+/** What is known about one person from their wallet: the details they gave the identity check, and the email on their Nαn account. Never throws. */
+export async function contactDetails(address: string): Promise<{ fullName: string; email: string; phone: string; country: string; status: Verification }> {
+  const none = { fullName: '', email: '', phone: '', country: '', status: 'none' as Verification }
+  try {
+    const kv = getRedis()
+    if (!kv || !/^0x[0-9a-fA-F]{40}$/.test(address)) return none
+    const raw = await kv.get<unknown>(key(address)).catch(() => null)
+    const c = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<Contact> : {}
+    return { fullName: c.fullName ?? '', email: c.email || await accountEmail(kv, address), phone: c.phone ?? '', country: c.country ?? '', status: c.status ?? 'none' }
+  } catch { return none }
+}
+
 export async function listContacts(kv: Kv): Promise<Contact[]> {
   const addrs = ((await kv.smembers(INDEX)) ?? []).map(String)
   if (!addrs.length) return []
