@@ -1,3 +1,4 @@
+import { mergeProxFiat } from '../../lib/proxim-fiat'
 import { useState, useEffect, useMemo } from 'react'
 import { onlyActivity } from '../../lib/scope'
 import { useAccount, useReadContract } from 'wagmi'
@@ -175,14 +176,14 @@ export function HomePage() {
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const kesPerUsd = useFxRate('KES'), ghsPerUsd = useFxRate('GHS'), tzsPerUsd = useFxRate('TZS'), mxnPerUsd = useFxRate('MXN')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
-  const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The naira held in the person's naira account, as Proxim reports it. It is never made up from a dollar balance, so naira is only ever counted once.
   const vaNgn = prox.portfolio?.nairaVaBalanceNgn
   const nairaBalance = prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined
-  // Money held in each currency, in dollars.
-  const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  // The bank total is the money held in the fiat accounts only. USDC and EURC are shown from the wallet, never from the partner's balance.
-  const bankUsd = Object.keys(prox.fiatHeld).length > 0 ? fiatUsd : heldUsd
+  // Everything Proxim holds for the person in fiat, per currency: its pockets first, then the figure for any currency the pockets did not list (a bank account's
+  // balance, or the naira account's own figure), so a virtual account never goes missing from the Unified balance. Each currency is counted once.
+  const proxFiat = useMemo(() => mergeProxFiat(prox.fiatHeld, prox.held, nairaBalance), [prox.fiatHeld, prox.held, nairaBalance])
+  // Held in each currency, in dollars. USDC and EURC are shown from the wallet, never from this.
+  const bankUsd = Object.entries(proxFiat).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
@@ -400,7 +401,7 @@ export function HomePage() {
   const asMoney = (usd: number) => totalLocalNumber ? `${currencySymbol(localCcy.code)}${localCcy.localNumber(usd)}` : `$${fmt2(usd)}`
   const walletUsdc = isBiz ? (bizWallet ? bw.usdc : 0) : Number(portfolio.byToken.USDC.quantity) || 0
   const walletEurcUsd = isBiz ? (bizWallet ? (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0) : (Number(portfolio.byToken.EURC.quantity) || 0) * eurUsd
-  const fiatRows = Object.entries(prox.fiatHeld).map(([code, amt]) => ({ code, usd: perUsd[code] ? amt / perUsd[code] : 0 })).filter(r => r.usd > 0)
+  const fiatRows = Object.entries(proxFiat).map(([code, amt]) => ({ code, usd: perUsd[code] ? amt / perUsd[code] : 0 })).filter(r => r.usd > 0)
   const knownUsd = walletUsdc + walletEurcUsd + heldOnBankUsd + fiatRows.reduce((n, r) => n + r.usd, 0)
   const otherUsd = Math.max(0, (Number.isFinite(totalUsdNum) ? totalUsdNum : 0) - knownUsd)
   const dashboardData: DashboardData | undefined = dashboardHome ? {
