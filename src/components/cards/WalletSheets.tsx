@@ -10,7 +10,7 @@ import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
-import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
+import { CardSourcePicker, canPayLoad, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
@@ -116,8 +116,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   // What the card costs in all: the provider's total plus Nαn's two charges. The person pays it from whichever balance they pick.
   const needNow = partnerTotal(Number(form.amount) || 0) + nanFee(Number(form.amount) || 0)
   const source = chosen ?? pickSource(sources, needNow)
-  const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
-  const enough = !!source && available + 0.005 >= needNow
+  const enough = source === 'wallet' && canPayLoad(sources, needNow, nanFee(Number(form.amount) || 0))
   const attempt = useRef('')
   const go = async () => {
     setBusy(true); setError('')

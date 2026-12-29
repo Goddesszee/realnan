@@ -937,6 +937,29 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'GBP', agree: true })).code).toBe(402)
 })
 
+test('every account currency Proxim can provision opens the same way: agree to the fees, pay the $1 opening fee, and the monthly fee starts', async () => {
+  const token = await activate()
+  const opens = (c: string) => calls.filter(x => x.url.endsWith('/global/accounts') && x.method === 'POST' && (x.body as Record<string, unknown> | undefined)?.currency === c).length
+  const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
+  for (const currency of ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']) {
+    // not agreed, or the opening fee not paid: nothing is opened and nothing is taken (checked once, the rule is the same for every currency)
+    if (currency === 'USD') {
+      store.delete(acctKey)
+      const unpaid = await call({ action: 'global-account-open', address: ME, token, currency, agree: true })
+      expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(unpaid.body?.payUsd).toBe(1)
+      expect(opens(currency)).toBe(0)
+    }
+    // agreed and paid: it opens, takes exactly $1, and saves the monthly price (Proxim's charge for the currency plus Nαn's $0.50)
+    store.set(acctKey, 1_000_000)
+    const ok = await call({ action: 'global-account-open', address: ME, token, currency, agree: true, attemptId: `o${currency}`.padEnd(20, 'x') })
+    expect(ok.code).toBe(200); expect(opens(currency)).toBe(1)
+    expect(Number(store.get(acctKey))).toBe(0)
+    const sub = JSON.parse(String(store.get(`acctsub:personal:-777:${currency}`))) as { status: string; monthlyMicro: number; proximMicro: number }
+    expect(sub.status).toBe('active'); expect(sub.monthlyMicro).toBe(Math.ceil((sub.proximMicro + 500_000) / 10_000) * 10_000)
+    if (currency === 'USD') expect(sub.monthlyMicro).toBe(2_500_000)
+  }
+})
+
 test('the opening fee goes back when the partner refuses to open the account', async () => {
   const token = await activate()
   const was = globalThis.fetch
@@ -988,7 +1011,7 @@ test('money received in another currency pays 3% of its dollar value, once per d
     return was(url as never, init)
   }) as unknown as typeof fetch
   const { takeReceiveFee } = await import('../api/_proxim-customer')
-  const deposit = (currency: string, amount: number, reference: string) => ({ event: 'deposit.completed', data: { userId: -777, currency, amount, reference } })
+  const deposit = (currency: string, amount: number, reference: string) => ({ event: 'deposit.completed', data: { userId: -777, currency, amount, reference, senderName: 'Some Sender', senderBank: 'Some Bank' } })
   const feeCalls = () => calls.filter(c => c.url.endsWith('/transfers') && (c.body as Record<string, unknown>)?.narration === 'NAN fee')
   await takeReceiveFee('deposit.completed', deposit('EUR', 100, 'dep_1'), 'd1')
   expect(feeCalls()).toHaveLength(1)
@@ -1020,6 +1043,9 @@ test('money the person sends from their own wallet to fund a card is never charg
   expect(feeCalls()).toHaveLength(before)
   // while the app is funding a card the account is on hold, and dollars arriving then are the person's own money
   await call({ action: 'settle-hold', address: ME, token })
-  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'held_1' } }, 'c2')
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'held_1', senderName: 'A Person' } }, 'c2')
+  expect(feeCalls()).toHaveLength(before)
+  // dollars with no sender (money the person moved themselves: funding a card, money taken off a card, a refund) are never charged, hold or not
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'own_1' } }, 'c3')
   expect(feeCalls()).toHaveLength(before)
 })

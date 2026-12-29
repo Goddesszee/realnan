@@ -794,6 +794,14 @@ export function isOnchainDeposit(data: Record<string, unknown>): boolean {
   return ['rail', 'method', 'channel', 'source', 'type', 'kind', 'asset', 'token', 'depositType'].some(k => typeof data[k] === 'string' && ONCHAIN_WORDS.test(String(data[k])))
 }
 
+/** True when a deposit event names a bank sender (a name, a bank or an account), which is what a real bank deposit carries. */
+export function hasBankSender(data: Record<string, unknown>): boolean {
+  return ['senderName', 'senderBank', 'senderAccount', 'senderAccountNumber', 'originatorName', 'payerName', 'counterparty'].some(k => {
+    const v = data[k]
+    return typeof v === 'string' ? v.trim() !== '' : !!v && typeof v === 'object'
+  })
+}
+
 /**
  * Nαn's 3% on money received in another currency. When a bank deposit in any currency but naira completes, 3% of its dollar value is taken from the person's
  * own account (held money is converted to cover it) before the rest is moved on to their wallet. One deposit is one fee: the deposit's reference is the attempt id.
@@ -811,6 +819,9 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     // Naira is charged its own way (0.6%). Anything that is not a plain currency code is left alone.
     if (!/^[A-Z]{3}$/.test(code) || code === 'NGN' || !(amount > 0)) return
     if (isOnchainDeposit(data)) return
+    // Dollars and euros also come back to the account as the person's own money (money sent over to fund a card, money taken off a card, a refund). Those carry no
+    // sender. Only a deposit that names who sent it from a bank is "received", so nothing the person moved themselves is ever charged.
+    if ((code === 'USD' || code === 'EUR') && !hasBankSender(data)) return
     const id = data.userId
     const who = await walletOfProximUser(id)
     if (!who) return

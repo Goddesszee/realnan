@@ -18,6 +18,8 @@ export type CardSource = 'wallet' | 'held'
 
 export interface CardSources {
   walletUsd: number
+  /** USDC already sitting in the card account (for example money taken off a card that has not gone on to the wallet). It counts toward a card load. */
+  cardWalletUsd: number
   heldUsd: number
   /** What the held money is made of, for example "Naira ₦12,000". */
   heldParts: string[]
@@ -47,6 +49,7 @@ export function useCardSources(address: string): CardSources {
     ]
     return {
       walletUsd: rawUsdc !== undefined ? Number(rawUsdc) / 1e6 : 0,
+      cardWalletUsd: Math.floor(usdc * 100) / 100,
       heldUsd: Math.floor((usdc + usd + ngnUsd) * 100) / 100,
       heldParts: parts,
       ready: rawUsdc !== undefined || prox.balanceUsd !== null,
@@ -56,12 +59,15 @@ export function useCardSources(address: string): CardSources {
 
 /** Cards are paid from the wallet only. */
 export function pickSource(s: CardSources, _need: number): CardSource | null {
-  return s.walletUsd >= 0.01 ? 'wallet' : null
+  return s.walletUsd >= 0.01 || s.cardWalletUsd >= 0.01 ? 'wallet' : null
 }
+
+/** What can pay a card load: the wallet plus any USDC already in the card account. The Nαn fee is paid from the wallet itself, so the wallet must cover it. */
+export const canPayLoad = (s: CardSources, need: number, nanFee: number): boolean => s.walletUsd + 0.005 >= nanFee && s.walletUsd + s.cardWalletUsd + 0.005 >= need
 
 export function CardSourcePicker({ sources, value, onChange, need }: { sources: CardSources; value: CardSource | null; onChange: (v: CardSource) => void; need: number }) {
   const options: Array<{ id: CardSource; title: string; sub: string; usd: number }> = [
-    ...(sources.walletUsd >= 0.01 ? [{ id: 'wallet' as const, title: 'My wallet', sub: 'USDC', usd: sources.walletUsd }] : []),
+    ...(sources.walletUsd >= 0.01 || sources.cardWalletUsd >= 0.01 ? [{ id: 'wallet' as const, title: 'My wallet', sub: sources.cardWalletUsd >= 0.01 ? `USDC, with ${money(sources.cardWalletUsd)} already in your card account` : 'USDC', usd: sources.walletUsd + sources.cardWalletUsd }] : []),
   ]
   if (!sources.ready) return <div style={{ fontSize: 13, color: T2, marginBottom: 12 }}>Checking what you can pay with…</div>
   if (options.length === 0) {

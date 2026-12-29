@@ -7,7 +7,7 @@ import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
-import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
+import { CardSourcePicker, canPayLoad, pickSource, useCardSources, type CardSource } from './CardSource'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
@@ -72,8 +72,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   const { loadFee } = usePartnerTopUpFee(address, Number(amount))
   const needNow = Number(amount) + loadFee + cardFee(Number(amount))
   const source = chosen ?? pickSource(sources, needNow)
-  const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
-  const enough = !!source && available + 0.005 >= needNow
+  const enough = source === 'wallet' && canPayLoad(sources, needNow, cardFee(Number(amount)))
   return (
     <div>
       {error && <Err text={error} />}

@@ -386,16 +386,6 @@ test('opening an account that fails with an unclear error (server error) gives t
   expect(Number(store.get(acctKey))).toBe(0)
 })
 
-test('a USD account cannot be opened for now: it is refused before any fee is taken, and other currencies still work', async () => {
-  const token = await activate()
-  const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
-  store.set(acctKey, 1_000_000)
-  const usd = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'USD', attemptId: 'u'.repeat(20) })
-  expect(usd.code).toBe(400); expect(usd.body?.code).toBe('currency_unavailable')
-  expect(Number(store.get(acctKey))).toBe(1_000_000)
-  expect(calls.some(c => c.url.endsWith('/global/accounts') && c.method === 'POST')).toBe(false)
-})
-
 test('a card that sits under the same account is funded there; the funding answer says so', async () => {
   const token = await activate()
   const r = await call({ action: 'card-funding', address: ME, token, cardId: 'card_mine' })
