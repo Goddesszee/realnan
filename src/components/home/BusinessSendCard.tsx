@@ -123,7 +123,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
       {/* The same tile size as on the personal Send screen: two to a row, however many show. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <Option C={C} emoji="🌍" label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} emoji="🏧" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
+        {nairaRampVisible() && <Option C={C} emoji="🏛️" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
   )

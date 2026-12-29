@@ -9,7 +9,7 @@ import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F, MONO } from './shared'
 import { shareLink } from '../../lib/share-sheet'
 import { NgFlag } from '../ramp/NgFlag'
-import { FlagStack } from './SendIcons'
+import { CoinPair, FlagStack } from './SendIcons'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
 import { useNearby } from '../../hooks/useNearby'
@@ -40,14 +40,14 @@ export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 110
   )
 }
 
-export function Option({ C, Icon, emoji, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; /** Line icon, used when there is no emoji. */ Icon?: ElementType; /** An emoji in a soft rounded square, like the Manage business shortcuts. */ emoji?: string; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
-  const soft = !!emoji
+export function Option({ C, Icon, emoji, art, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; /** Line icon, used when there is no emoji. */ Icon?: ElementType; /** An emoji in a soft rounded square, like the Manage business shortcuts. */ emoji?: string; /** A picture in the same soft square instead of an emoji (a card, a pair of logos). */ art?: ReactNode; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
+  const soft = !!emoji || !!art
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: soft ? 124 : 104, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: soft ? 10 : 6, padding: '12px 8px 10px', border: soft ? `1px solid ${C.isDark ? 'rgba(18,89,245,0.28)' : '#DCE6FB'}` : 'none', borderRadius: soft ? 24 : 22, background: soft ? (C.isDark ? 'rgba(18,89,245,0.10)' : '#F5F8FF') : (C.isDark ? C.surf2 : '#F5F6F8'), fontFamily: F, color: C.text }}>
       <span aria-hidden style={soft
         ? { width: 58, height: 58, borderRadius: 18, boxSizing: 'border-box', background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', fontSize: 28, lineHeight: 1, fontFamily: MONO }
         : { width: 46, height: 46, borderRadius: 23, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        {emoji ?? (Icon && <Icon size={22} strokeWidth={1.8} />)}
+        {art ?? emoji ?? (Icon && <Icon size={22} strokeWidth={1.8} />)}
         {flag && <span style={{ position: 'absolute', right: -6, bottom: -6, width: 24, height: 24, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
       </span>
       <span style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', marginTop: 1, fontSize: 12, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.03em' }}>{sub}</span>}</span>
@@ -110,7 +110,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
         <Option C={C} emoji="📷" label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
         {address && <Option C={C} emoji="📍" label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
         <Option C={C} emoji="🌍" label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} emoji="🏧" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
+        {nairaRampVisible() && <Option C={C} emoji="🏛️" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
       {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}
     </CenterCard>
@@ -178,28 +178,25 @@ export function ReceiveCryptoCard({ C, address, onClose, business, nanHandle }: 
     }).catch(() => toast.error('Could not copy the address'))
   }
   return (
-    <CenterCard full C={C} title="Receive crypto" subtitle="Your wallet address on Arc" Icon={QrCode} onClose={onClose}>
+    <CenterCard full C={C} title="Receive crypto" Icon={QrCode} onClose={onClose}>
       {address ? (
         <>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
             <div style={{ background: '#fff', padding: 12, borderRadius: 20, lineHeight: 0, border: `1px solid ${C.bdr}` }}>
               <QRCodeSVG value={address} size={150} level="M" role="img" aria-label="Wallet address QR code" />
             </div>
           </div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><CoinPair size={30} /></div>
           {nanHandle && (
-            <>
-              <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name</div>
-              <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', marginBottom: 14, fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>@{nanHandle.replace(/^@/, '')}</div>
-            </>
+            <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', marginBottom: 10, fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>@{nanHandle.replace(/^@/, '')}</div>
           )}
-          <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: 'var(--nan-mono)', fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
           <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.blue, color: copied ? '#fff' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
           </button>
           {/* The phone's own share menu lists AirDrop (iPhone) and Nearby Share (Android), so someone close by gets a payment link without typing anything. */}
           <button onClick={() => { void shareLink({ title: 'Pay me on Nαn', text: 'Send me money on Nαn:', url: `${window.location.origin}/?pay=${address}` }) }} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 10, borderRadius: 24, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.text, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', fontFamily: F }}>
-            <Share2 size={17} />Share with someone nearby
+            <Share2 size={17} />Share
           </button>
                   </>
       ) : (

@@ -3,8 +3,9 @@ import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
 import { Check, Copy } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { F, MONO, ellipsis } from './shared'
+import { F, MONO } from './shared'
 import { Option } from './CenterCard'
+import { CoinPair, MiniNanCard } from './SendIcons'
 
 interface Props {
   C: NanTheme
@@ -64,12 +65,12 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
           {!agent && <Option C={C} emoji="🏦" label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
           {!agent && (business
             ? onMove && <Option C={C} emoji="🔀" label="Move from personal" onClick={onMove} />
-            : <Option C={C} emoji="💳" label="Buy with card" onClick={() => onGo('onramp')} />)}
-          {!agent && <Option C={C} emoji="📥" label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+            : <Option C={C} art={<MiniNanCard width={44} />} label="Buy with card" onClick={() => onGo('onramp')} />)}
+          {!agent && <Option C={C} art={<CoinPair size={26} />} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
           {!agent && !business && (nanHandle || onClaim) && (nanHandle
             ? <Option C={C} emoji={nameCopied ? '✅' : '🔗'} label={`@${nanHandle.replace(/^@/, '')}`} sub={nameCopied ? 'Link copied' : 'Copy your link'} subColor={C.blue} onClick={copyName} />
             : <Option C={C} emoji="✨" label="Nαn name" sub="Claim yours" subColor={C.blue} onClick={() => onClaim?.()} />)}
-          {agent && <Option C={C} emoji="📥" label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
+          {agent && <Option C={C} art={<CoinPair size={26} />} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
         </div>
       </div>
 
@@ -83,7 +84,7 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
                 </div>
               </div>
 
-              <div style={{ fontSize: 12, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Your wallet address (Arc network)</div>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><CoinPair size={28} /></div>
               <div style={{ background: C.surf2, borderRadius: 12, padding: '12px 14px', fontFamily: MONO, fontSize: 13, lineHeight: 1.5, color: C.text, overflowWrap: 'anywhere' }}>
                 {address}
               </div>
@@ -101,16 +102,6 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
                 {copied ? 'Copied' : 'Copy address'}
               </button>
 
-              <p style={{ margin: '12px 0 0', fontSize: 12, lineHeight: 1.5, color: C.t2 }}>
-                Send only USDC or EURC on Arc.
-              </p>
-              {!agent && <button
-                onClick={() => onGo('receive')}
-                className="nan-home-hit"
-                style={{ marginTop: 6, padding: '10px 0', background: 'none', border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, ...ellipsis }}
-              >
-                Open the full Receive page
-              </button>}
             </>
           ) : (
             <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>{business ? 'Create your business wallet first to get its address.' : 'Connect a wallet to receive.'}</div>

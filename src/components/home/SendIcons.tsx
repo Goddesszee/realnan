@@ -1,5 +1,27 @@
 /** Small pictures for the Send money tiles: a phone scanning a code, and a few of the flags you can send money to. */
 import { useId } from 'react'
+import { TokenLogo } from '../ui/TokenLogo'
+import { NanMark } from '../NanMark'
+
+/** The USDC and EURC logos side by side, for anything that takes both coins. */
+export function CoinPair({ size = 28 }: { size?: number }) {
+  return (
+    <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center' }}>
+      <span style={{ display: 'inline-flex', borderRadius: '50%', boxShadow: '0 0 0 2px #E3ECFD' }}><TokenLogo symbol="USDC" size={size} radius={size / 2} /></span>
+      <span style={{ display: 'inline-flex', borderRadius: '50%', marginLeft: -size * 0.3, boxShadow: '0 0 0 2px #E3ECFD' }}><TokenLogo symbol="EURC" size={size} radius={size / 2} /></span>
+    </span>
+  )
+}
+
+/** A small Nαn card: brand blue with the logo and a gold chip. */
+export function MiniNanCard({ width = 42 }: { width?: number }) {
+  return (
+    <span aria-hidden style={{ position: 'relative', display: 'block', width, height: width / 1.586, borderRadius: width * 0.1, background: '#1259F5', boxShadow: '0 3px 8px rgba(18,89,245,0.3)' }}>
+      <NanMark height={0} color="#fff" style={{ position: 'absolute', left: '11%', top: '14%', width: '38%', height: 'auto' }} />
+      <span style={{ position: 'absolute', left: '11%', bottom: '18%', width: '24%', height: '24%', borderRadius: width * 0.03, background: 'linear-gradient(135deg, #D8AE45, #F8DA85)' }} />
+    </span>
+  )
+}
 
 /** A phone with a code on its screen and a line sweeping over it. Takes the same `size` as the other icons and uses the colour of the text. */
 export function PhoneScanIcon({ size = 20 }: { size?: number; strokeWidth?: number }) {
