@@ -155,7 +155,7 @@ export async function runAgentBridge(
   // Email / Google (Circle user-controlled wallet): server creates challenge, user approves PIN
   if (kind === 'ucw') {
     const auth = store.auth
-    if (!auth?.userToken) throw new Error('Session expired. Please log in again.')
+    if (!auth?.userToken) throw new Error('Please sign in again to continue. Your money is safe.')
     let walletId = auth.circleWalletId
     let walletAddress = auth.circleWalletAddress
     if (!walletId || !walletAddress) {
@@ -262,7 +262,7 @@ export async function runAgentSwap(
     if (kind === 'ucw') {
       const auth = store.auth
       const walletAddress = auth?.circleWalletAddress
-      if (!auth?.userToken || !auth.circleWalletId || !walletAddress) throw new Error('Session expired. Please log in again.')
+      if (!auth?.userToken || !auth.circleWalletId || !walletAddress) throw new Error('Please sign in again to continue. Your money is safe.')
       const base = { userToken: auth.userToken, walletAddress, walletId: auth.circleWalletId, tokenIn, tokenOut, slippageBps: SLIPPAGE_BPS }
 
       notify(`Getting a quote for ${params.amount} ${tokenIn} → ${tokenOut}…`)

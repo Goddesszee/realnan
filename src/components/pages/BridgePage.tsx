@@ -853,7 +853,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
     // Circle UCW (email / Google) path
     if (isCircleUser && wagmiAddress === undefined) {
       const authState = useAppStore.getState().auth
-      if (!authState?.userToken) { setErrMsg('Session expired. Please log in again.'); setStatus('error'); return }
+      if (!authState?.userToken) { setErrMsg('Please sign in again to continue. Your money is safe.'); setStatus('error'); return }
 
       let resolvedWalletId  = authState.circleWalletId
       let resolvedAddress   = authState.circleWalletAddress

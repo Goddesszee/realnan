@@ -1385,7 +1385,7 @@ function SendFlow({
               </div>
               {(isCircleUser || isPasskeyUser) && circleError?.toLowerCase().includes('session expired') && (
                 <div style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>
-                  Your Circle session has expired. Please log out and log in again.
+                  Please sign in again to continue. Your money is safe.
                 </div>
               )}
             </div>

@@ -298,7 +298,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId: response.data?.challengeId })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Could not create the business wallet')
     }
   }
@@ -313,7 +313,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ wallet: found })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Could not read wallets')
     }
   }
@@ -337,7 +337,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId: response.data?.challengeId })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Circle API error')
     }
   }
@@ -376,7 +376,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId: response.data?.challengeId })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Circle API error')
     }
   }
@@ -759,7 +759,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Sign typed data failed')
     }
   }
@@ -778,7 +778,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId })
     } catch (e) {
       const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
-      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      if (code === 155104) return res.status(401).json({ error: 'Please sign in again to continue. Your money is safe.', code: 155104 })
       return err(res, 500, e instanceof Error ? e.message : 'Sign message failed')
     }
   }

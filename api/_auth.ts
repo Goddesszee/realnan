@@ -394,11 +394,11 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       try {
         const client = circleClient()
         const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
-        if (!r?.userToken) return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
+        if (!r?.userToken) return fail(res, 401, 'Please sign in again to continue. Your money is safe.', 'circle_expired')
         await saveCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
         return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address, deviceId: c.deviceId })
       } catch {
-        return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
+        return fail(res, 401, 'Please sign in again to continue. Your money is safe.', 'circle_expired')
       } finally { await kv.del(`auth:lock:${s.uid}`) }
     }
 

@@ -99,7 +99,7 @@ export function useCircleTransaction() {
       // encryptionKey is required by the Circle SDK to execute the challenge — if it is
       // missing (wiped on reload), the SDK will prompt the user to re-authenticate.
       if (!walletId) {
-        setError('Circle session expired. Please log in again')
+        setError('Please sign in again to continue. Your money is safe and nothing was sent.')
         setStatus('error')
         return undefined
       }
@@ -316,7 +316,7 @@ export function useCircleTransaction() {
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
       if (!walletId) {
-        setError('Circle session expired. Please log in again')
+        setError('Please sign in again to continue. Your money is safe and nothing was sent.')
         setStatus('error')
         return undefined
       }
@@ -397,7 +397,7 @@ export function useCircleTransaction() {
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
       if (!walletId) {
-        setError('Circle session expired. Please log in again')
+        setError('Please sign in again to continue. Your money is safe and nothing was sent.')
         setStatus('error')
         return undefined
       }
