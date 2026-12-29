@@ -21,6 +21,7 @@ import { handleProximOfframp } from './_proxim-offramp.js'
 import { handleProximWebhook } from './_proxim-webhook.js'
 import { handleSweepCron } from './_proxim-sweep-cron.js'
 import { handleAcctFeesCron } from './_acct-fees-cron.js'
+import { handleCircleKeepAliveCron } from './_circle-keepalive.js'
 import { handleBotWebhook } from './_nan-bot-chat.js'
 import { handleBotScan } from './_nan-bot-scan.js'
 import { handleProximOnramp } from './_proxim-onramp.js'
@@ -60,6 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query?.route === 'nanbot-scan') return handleBotScan(req, res)
   if (req.query?.route === 'proxim-sweep') return handleSweepCron(req, res)
   if (req.query?.route === 'acct-fees') return handleAcctFeesCron(req, res)
+  if (req.query?.route === 'circle-keepalive') return handleCircleKeepAliveCron(req, res)
 
   // No wildcard origin: these routes use the signed-in cookie, so only the app's own pages may call them from a browser.
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')

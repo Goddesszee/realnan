@@ -307,11 +307,32 @@ export async function destroySession(kv: Kv, req: VercelRequest, res: VercelResp
 
 // ── Circle credentials kept on the server for a user ─────────────────────────
 
-export interface CircleCreds { userToken: string; refreshToken?: string; deviceId?: string; walletId: string; address: string }
+export interface CircleCreds {
+  userToken: string; refreshToken?: string; deviceId?: string; walletId: string; address: string
+  /** When the person last signed in or opened the app (ms). The background refresh never moves this. */
+  activeAt?: number
+  /** When the Circle session was last renewed, by the person or in the background (ms). */
+  refreshedAt?: number
+}
 
-export const saveCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circle:${uid}`, seal(c), { ex: 60 * 60 * 24 * 30 })
+/** Everyone who has a saved Circle session, so the background refresh knows whom to look at. */
+export const CIRCLE_INDEX_KEY = 'auth:circle:index'
+
+/**
+ * Saves a person's Circle session. A person's own sign-in or refresh counts as activity; the background refresh passes
+ * `background: true` so it renews the session without making an absent person look active.
+ */
+export const saveCircleCreds = async (kv: Kv, uid: string, c: CircleCreds, o: { background?: boolean; now?: number } = {}) => {
+  const now = o.now ?? Date.now()
+  const rec: CircleCreds = { ...c, refreshedAt: now, activeAt: o.background ? c.activeAt ?? now : now }
+  await kv.set(`auth:circle:${uid}`, seal(rec), { ex: 60 * 60 * 24 * 30 })
+  await Promise.resolve().then(() => kv.sadd(CIRCLE_INDEX_KEY, uid)).catch(() => undefined)
+}
 export const loadCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circle:${uid}`))
-export const dropCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circle:${uid}`)
+export const dropCircleCreds = async (kv: Kv, uid: string) => {
+  await kv.del(`auth:circle:${uid}`)
+  await Promise.resolve().then(() => kv.srem(CIRCLE_INDEX_KEY, uid)).catch(() => undefined)
+}
 
 // ── The business wallet's own Circle session ─────────────────────────────────
 // People who sign in with a passkey or a browser wallet have no Circle account of their own. The business wallet is a separate Circle user
