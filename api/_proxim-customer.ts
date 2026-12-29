@@ -26,6 +26,7 @@ import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
+import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
@@ -164,6 +165,9 @@ function payoutBase(b: Record<string, unknown>): { railKey: string; targetCurren
   const raw = typeof b.targetAmountMajor === 'number' ? String(b.targetAmountMajor) : str(b.targetAmountMajor, 20)
   if (!/^[A-Za-z0-9_]{2,60}$/.test(railKey) || !/^[A-Z]{3}$/.test(targetCurrency)) return 'Choose a currency.'
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(raw) || !(Number(raw) > 0)) return 'Enter an amount.'
+  // Rules Proxim publishes for some rails (whole shillings for KES and TZS, the Zelle range, the Alipay minimum).
+  const ruleError = amountRuleError(targetCurrency, railKey, Number(raw))
+  if (ruleError) return ruleError
   return { railKey, targetCurrency, targetAmountMajor: Number(raw) }
 }
 
@@ -429,6 +433,8 @@ async function transferAutoConvert<T>(from: number | string, body: Record<string
 const patch = async <T>(path: string, body: unknown) => (await proximRequest<T>(path, { method: 'PATCH', body })).data
 /** A date as YYYY-MM-DD, or empty. */
 const ymd = (v: unknown) => { const t = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '' }
+/** A date that has already passed (an ID's issue date), or ''. */
+const pastYmd = (v: unknown) => { const t = ymd(v); return t && t <= new Date().toISOString().slice(0, 10) && t >= '1900-01-01' ? t : '' }
 /** An address object with only the parts that were given. */
 const addrOf = (v: unknown) => { const a = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>; const o: Record<string, string> = {}; for (const [k, max] of [['line1', 120], ['city', 60], ['state', 60], ['postalCode', 20]] as const) { const t = str(a[k], max); if (t) o[k] = t } return o }
 
@@ -1723,7 +1729,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           ...(nin ? { nin } : {}),
           address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), ...(str(a.postalCode, 20) ? { postalCode: str(a.postalCode, 20) } : {}) },
           // The ID's expiry date is always sent: some currencies (AED, for one) are refused without it.
-          idDocument: { type: docType, number: str(d.number, 40), expiryDate: ymd(d.expiryDate) },
+          // The issue date is optional (Proxim's example sends it); it is sent only when it is a real date that is not in the future.
+          idDocument: { type: docType, number: str(d.number, 40), expiryDate: ymd(d.expiryDate), ...(pastYmd(d.issueDate) ? { issueDate: pastYmd(d.issueDate) } : {}) },
         }
         if (!body.idDocument.expiryDate) return fail(res, 400, 'bad_expiry', 'Enter your ID expiry date (YYYY-MM-DD).')
         if (/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth)) { const cut = new Date(); cut.setUTCFullYear(cut.getUTCFullYear() - 18); if (new Date(`${body.dateOfBirth}T00:00:00Z`) > cut) return fail(res, 400, 'under_age', 'You must be 18 or older to open a bank account.') }
@@ -1957,11 +1964,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'global-kyc-patch': {
         const d = (b.idDocument && typeof b.idDocument === 'object' ? b.idDocument : {}) as Record<string, unknown>
         const bvn = str(b.bvn, 11), nin = str(b.nin, 11), phoneNumber = str(b.phoneNumber, 20)
-        const expiry = ymd(d.expiryDate), idType = str(d.type, 30), idNumber = str(d.number, 40)
+        const expiry = ymd(d.expiryDate), idType = str(d.type, 30), idNumber = str(d.number, 40), issued = pastYmd(d.issueDate)
         const address = addrOf(b.address2)
         if ((bvn && !/^\d{11}$/.test(bvn)) || (nin && !/^\d{11}$/.test(nin))) return fail(res, 400, 'bad_request', 'A BVN or NIN must be 11 digits.')
         if (str(d.expiryDate, 10) && !expiry) return fail(res, 400, 'bad_request', 'Enter the expiry date as YYYY-MM-DD.')
-        const idDocument = { ...(idType ? { type: idType } : {}), ...(idNumber ? { number: idNumber } : {}), ...(expiry ? { expiryDate: expiry } : {}) }
+        if (str(d.issueDate, 10) && !issued) return fail(res, 400, 'bad_request', 'Enter the issue date as YYYY-MM-DD, a day that has passed.')
+        const idDocument = { ...(idType ? { type: idType } : {}), ...(idNumber ? { number: idNumber } : {}), ...(expiry ? { expiryDate: expiry } : {}), ...(issued ? { issueDate: issued } : {}) }
         const body = { userId: uid, ...(Object.keys(idDocument).length ? { idDocument } : {}), ...(Object.keys(address).length ? { address } : {}), ...(phoneNumber ? { phoneNumber } : {}), ...(bvn ? { bvn } : {}), ...(nin ? { nin } : {}), ...(b.resubmit === true ? { resubmit: true } : {}) }
         if (Object.keys(body).length <= 1 + (b.resubmit === true ? 1 : 0)) return fail(res, 400, 'bad_request', 'Enter the detail to fix.')
         if (!(await allow(`gp:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
@@ -2225,6 +2233,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (val) recipientDetails[k] = val
         }
         if (Object.keys(recipientDetails).length === 0) return fail(res, 400, 'bad_request', 'Enter the recipient details.')
+        // Rules Proxim publishes for some rails: Alipay is for individuals only, and the phone, email and ID formats.
+        if (kind === 'business' && railNotForBusiness(p.railKey)) return fail(res, 400, 'rail_individuals_only', 'Alipay is for individuals only, so a business account cannot use it. Use your personal account.')
+        const recipientProblem = recipientRuleError(p.railKey, recipientDetails)
+        if (recipientProblem) return fail(res, 400, 'bad_recipient', recipientProblem)
         const narration = str(b.narration, 80).replace(/[^\w .,'#-]/g, '')
         if (!(await allow(`ps:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
         const gate = await pinGate(pin)

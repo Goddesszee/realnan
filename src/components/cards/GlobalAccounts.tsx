@@ -17,8 +17,9 @@ import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './
 const NO_FEES: AcctFees = { openFeeUsd: 0, monthlyFeeUsd: 0, noticeDays: 2, exempt: true, creditUsd: 0, subs: [] }
 
 /** Details Proxim can ask for when opening an account (a 422 names them). Each is sent with PATCH /global/kyc, never by registering the person again. */
-const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'idNumber' | 'phoneNumber' | 'bvn' | 'nin' | 'line1' | 'city' | 'state' | 'postalCode'; label: string; type: 'date' | 'text'; hint?: string }> = [
+const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'issueDate' | 'idNumber' | 'phoneNumber' | 'bvn' | 'nin' | 'line1' | 'city' | 'state' | 'postalCode'; label: string; type: 'date' | 'text'; hint?: string }> = [
   { test: /expiry/i, key: 'expiry', label: 'ID expiry date', type: 'date' },
+  { test: /issue/i, key: 'issueDate', label: 'ID issue date', type: 'date' },
   { test: /phone/i, key: 'phoneNumber', label: 'Phone number', type: 'text', hint: 'With country code, for example +2348012345678' },
   { test: /bvn/i, key: 'bvn', label: 'BVN (11 digits)', type: 'text' },
   { test: /(^|[._])nin($|[._])/i, key: 'nin', label: 'NIN (11 digits)', type: 'text' },
@@ -129,6 +130,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       const val = (v[f.key] ?? '').trim()
       if (!val) { setError(`Enter your ${f.label.toLowerCase()}.`); return }
       if (f.key === 'expiry') { if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { setError('Enter the expiry date as a date.'); return } idDocument.expiryDate = val }
+      else if (f.key === 'issueDate') { if (!/^\d{4}-\d{2}-\d{2}$/.test(val) || val > new Date().toISOString().slice(0, 10)) { setError('Enter the issue date as a day that has passed.'); return } idDocument.issueDate = val }
       else if (f.key === 'idNumber') idDocument.number = val
       else if (f.key === 'line1' || f.key === 'city' || f.key === 'state' || f.key === 'postalCode') addr[f.key] = val
       else if (f.key === 'bvn' || f.key === 'nin') { if (!/^\d{11}$/.test(val)) { setError(`${f.key.toUpperCase()} must be 11 digits.`); return } body[f.key] = val }
@@ -170,7 +172,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
             <label key={f.key} style={{ display: 'block', marginBottom: 8 }}>
               <span style={{ display: 'block', fontSize: 12.5, color: T2, marginBottom: 4 }}>{f.label}</span>
               <input type={f.type} value={fix.values[f.key] ?? ''} placeholder={f.hint ?? ''} onChange={e => setFix(p => (p ? { ...p, values: { ...p.values, [f.key]: e.target.value } } : p))}
-                {...(f.type === 'date' ? { min: new Date().toISOString().slice(0, 10) } : {})} aria-label={f.label} style={{ ...field, width: '100%' }} />
+                {...(f.type === 'date' ? (f.key === 'issueDate' ? { max: new Date().toISOString().slice(0, 10) } : { min: new Date().toISOString().slice(0, 10) }) : {})} aria-label={f.label} style={{ ...field, width: '100%' }} />
             </label>
           ))}
           <Btn onClick={() => void saveFix()} disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</Btn>

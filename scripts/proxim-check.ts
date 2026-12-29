@@ -10,6 +10,7 @@
 import { normalizeCorridors } from '../src/lib/proxim-payouts'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
 import { describeShape } from '../api/_proxim-global'
+import { takeSnapshot } from '../api/_proxim-watch'
 import { PARTNER_BRIDGE_BPS, PARTNER_BRIDGE_FLAT_USD, PARTNER_CREATE_REUSABLE_USD, PARTNER_LOAD_BPS, PARTNER_LOAD_MIN_USD } from '../src/lib/proxim-schedule'
 
 type Row = { name: string; ok: boolean; note: string }
@@ -111,6 +112,11 @@ if (proximConfigured()) {
     if (naira && (Number(naira.bps) !== 50 || Number(naira.capNgn) !== 500)) off.push('naira payouts')
     if (off.length) throw new Error(`Proxim's schedule changed for: ${off.join(', ')}. Update src/lib/proxim-schedule.ts and the screens that show these fees`)
     return `${rails.size} rails, same as the screens`
+  })
+  // NAN BOT watches these same public pages hourly and messages the owner when Proxim changes its API, webhook events, prices or guides.
+  await check('Proxim change watch can read the public API, prices and guides', async () => {
+    const s = await takeSnapshot()
+    return `${s.ops.length} API calls, ${s.events.length} webhook events, ${Object.keys(s.fees).length} price fields, ${Object.keys(s.docs).length} guides (API ${s.version || '?'})`
   })
   await check('Webhook delivery log reachable', async () => { await proximRequest('/webhooks/deliveries?limit=1'); return '' })
   // POST /wallets provisions a customer wallet, or returns the same one for an externalId it already knows, so this probe name is created once and then only resolved.

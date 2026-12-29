@@ -1310,6 +1310,35 @@ function naraFetch(state: { globalNgn: boolean; nairaVa: boolean; globalLookupFa
   return { log, restore: () => { globalThis.fetch = was } }
 }
 
+test('payout rules Proxim publishes are told before anything is priced or sent: whole shillings, the Zelle range, Alipay for individuals only', async () => {
+  const token = await activate()
+  const before = calls.length
+  const q = (extra: Record<string, unknown>) => call({ action: 'payout-quote', address: ME, token, railKey: 'kes_momo', targetCurrency: 'KES', targetAmountMajor: 1500, ...extra })
+  expect((await q({ targetAmountMajor: 1500.5 })).code).toBe(400)
+  expect((await q({ railKey: 'tzs_momo', targetCurrency: 'TZS', targetAmountMajor: '2500.25' })).code).toBe(400)
+  expect((await q({ railKey: 'usd_zelle', targetCurrency: 'USD', targetAmountMajor: 0.5 })).code).toBe(400)
+  expect(calls.slice(before).some(c => c.url.endsWith('/global/payouts/quote'))).toBe(false)
+  expect((await q({})).code).toBe(200)
+  // a malformed Zelle phone is refused on send, before the NAN fee is taken or Proxim is called
+  const send = { action: 'payout-send', address: ME, token, railKey: 'usd_zelle', targetCurrency: 'USD', targetAmountMajor: 150, pin: '4829', attemptId: 'z'.repeat(20), recipientDetails: { account_holder_name: 'Jane Smith', wallet_identifier_type: 'phone', wallet_identifier: '2025550123' } }
+  const mark = calls.length
+  const bad = await call(send)
+  expect(bad.code).toBe(400); expect(bad.body?.code).toBe('bad_recipient')
+  expect(calls.slice(mark).some(c => c.url.endsWith('/global/payouts') || c.url.endsWith('/transfers'))).toBe(false)
+})
+
+test('an ID issue date is sent only when it is a real past date, and can be patched in', async () => {
+  const token = await activate()
+  const base = { action: 'global-kyc-submit', address: ME, token, countryCode: 'GB', firstName: 'Sam', lastName: 'Jones', email: 'sam@example.com', phoneNumber: '+447700900123', dateOfBirth: '1990-05-01', gender: 'm', address2: { line1: '1 High St', city: 'London', state: 'England' }, idDocument: { type: 'national_id', expiryDate: '2032-01-10', number: 'X1234567', issueDate: '2022-01-10' } }
+  expect((await call(base)).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)?.body).toMatchObject({ idDocument: { number: 'X1234567', issueDate: '2022-01-10' } })
+  expect((await call({ ...base, idDocument: { ...base.idDocument, issueDate: '2999-01-01' } })).code).toBe(200)
+  expect((calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)?.body as { idDocument: Record<string, unknown> }).idDocument).not.toHaveProperty('issueDate')
+  expect((await call({ action: 'global-kyc-patch', address: ME, token, idDocument: { issueDate: '2999-01-01' } })).code).toBe(400)
+  expect((await call({ action: 'global-kyc-patch', address: ME, token, idDocument: { issueDate: '2021-06-01' } })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/global/kyc') && c.method === 'PATCH').at(-1)?.body).toMatchObject({ idDocument: { issueDate: '2021-06-01' } })
+})
+
 test('one naira account per person: a person with the dedicated account is not given a global NGN one', async () => {
   const token = await activate()
   const m = naraFetch({ globalNgn: false, nairaVa: true })

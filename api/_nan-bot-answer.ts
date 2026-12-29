@@ -7,6 +7,7 @@
  */
 import { getRedis } from './_redis.js'
 import { botSend, recentAlerts, signupCounts } from './_nan-bot.js'
+import { watchProxim } from './_proxim-watch.js'
 import { formatScan, networkChecks, scanApp, scanAndReport } from './_nan-bot-health.js'
 import { formatSnapshot, gatherSnapshot, type NanSnapshot } from './_nan-stats.js'
 import { proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
@@ -57,6 +58,8 @@ export async function buildSummary(): Promise<string[]> {
 
 /** Sends the daily update. Returns whether it went out. */
 export async function sendDigest(): Promise<boolean> {
+  // A host that only runs the daily scan (no always-on server) still learns about Proxim changes once a day.
+  await watchProxim()
   return botSend('Daily update', await buildSummary(), { key: `digest:${Date.now()}` })
 }
 

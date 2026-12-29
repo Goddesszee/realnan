@@ -25,6 +25,7 @@ import { useCustomer } from '../cards/useCustomer'
 import { useWalletFunding } from '../cards/useWalletFunding'
 import { UnlockDevice } from '../cards/UnlockDevice'
 import { Flag } from '../ui/Flag'
+import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -107,7 +108,9 @@ export function SendAbroadPage() {
     if (c.code === 'NGN' && nairaRampVisible()) { setActiveView('cashout'); return }
     setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setStage('form')
   }
-  const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
+  // Rules Proxim publishes for some rails (whole shillings for KES and TZS, the Zelle range, the Alipay minimum and phone format), told on the form.
+  const ruleProblem = cur && rail ? amountRuleError(cur.code, rail.railKey, Number(amount)) : ''
+  const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0 && !ruleProblem
   const missing = (rail?.fields ?? []).some(f => f.required && !values[f.key]?.trim())
   // What leaves the account: the payout and its fees, plus NAN's fee (taken first, before the payout is sent).
   const total = quote ? quote.totalDebitUsd + quote.nanFeeUsd : 0
@@ -115,6 +118,8 @@ export function SendAbroadPage() {
 
   const getQuote = async () => {
     if (!cur || !rail) return
+    const recipientProblem = recipientRuleError(rail.railKey, values)
+    if (recipientProblem) { setError(recipientProblem); return }
     setBusy(true); setError('')
     try {
       const r = await callCustomer(address, 'payout-quote', { railKey: rail.railKey, targetCurrency: cur.code, targetAmountMajor: amount })
@@ -250,6 +255,7 @@ export function SendAbroadPage() {
             <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} placeholder="Note (optional)" aria-label="Note" style={field} />
           </Card>
 
+          {ruleProblem && amount && <Err text={ruleProblem} />}
           {error && <Err text={error} />}
           <Btn onClick={() => void getQuote()} disabled={busy || !amountOk || missing}>{busy ? 'Getting the price…' : 'See the cost'}</Btn>
         </>

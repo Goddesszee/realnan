@@ -7,6 +7,7 @@
  */
 import { getRedis } from './_redis.js'
 import { botSend } from './_nan-bot.js'
+import { watchProxim } from './_proxim-watch.js'
 import { PROXIM_BASE_URL, proximConfigured, proximEnvironment, proximRequest, ProximError } from './_proxim.js'
 import { ARC_RPC_URLS } from '../src/lib/arc-rpc.js'
 
@@ -107,6 +108,8 @@ export const networkChecks = (checks: Check[]): Check[] => checks.filter(c => c.
  * `always` sends the full report (used by the daily summary).
  */
 export async function scanAndReport(opts: { always?: boolean } = {}): Promise<Check[]> {
+  // Proxim's API, webhook events and prices are checked once an hour; the owner is told when any of them changes.
+  void watchProxim()
   const checks = await scanApp()
   const kv = getRedis()
   const failing = checks.filter(c => !c.ok).map(c => c.name)
