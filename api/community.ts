@@ -287,31 +287,37 @@ const within = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> =>
   Promise.race([p.catch(() => fallback), new Promise<T>(r => setTimeout(() => r(fallback), ms))])
 async function feeEarnings(kv: RedisClient) {
   const wallet = feeWalletAddress()
-  let walletUsdc: number | null = null
-  try {
-    const hex = await within(arcRpc('eth_call', [{ to: USDC_ARC, data: `0x70a08231${wallet.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']) as Promise<string>, 6000, '')
-    walletUsdc = hex ? Number(BigInt(hex)) / 1e6 : null
-  } catch { /* shown as unavailable */ }
-  let partnerUsdc: number | null = null
-  let partnerHeld: Record<string, number> = {}
-  let nairaVa = 0
-  const id = await within(developerId(), 6000, null)
-  if (id !== null) {
-    const b = await within(partnerBalance(id), 8000, null)
-    if (b) { partnerUsdc = b.usdc; partnerHeld = b.held; nairaVa = b.nairaVa }
-  }
+  // Everything is read at the same time, each with its own time limit, so one slow service can never push the page past the server's limit.
+  const [walletUsdc, partner, fees, rate] = await Promise.all([
+    within((async () => {
+      const hex = await arcRpc('eth_call', [{ to: USDC_ARC, data: `0x70a08231${wallet.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']) as string
+      return hex ? Number(BigInt(hex)) / 1e6 : null
+    })(), 5000, null as number | null),
+    within((async () => {
+      const id = await developerId()
+      if (id === null) return { id: null as number | null, b: null as Awaited<ReturnType<typeof partnerBalance>> | null, slow: false }
+      return { id, b: await partnerBalance(id).catch(() => null), slow: false }
+    })(), 9000, { id: null as number | null, b: null as Awaited<ReturnType<typeof partnerBalance>> | null, slow: true }),
+    partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0]).catch(() => ({ earned: 0, withdrawn: 0, remaining: 0 })),
+    within(ngnPerUsd(), 3000, null as number | null),
+  ])
+  const id = partner.id
+  const partnerUsdc = partner.b?.usdc ?? null
+  const partnerHeld = partner.b?.held ?? {}
+  const nairaVa = partner.b?.nairaVa ?? 0
   // Fees are kept apart from everything else the partner account holds. The fees are what the tally says arrived there, less what was withdrawn;
   // the rest (its own USDC, other currencies, anything else) is shown as "other money" and is never moved by Withdraw or the nightly run.
-  const fees = await partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0])
-  const rate = (await within(ngnPerUsd(), 4000, null)) || 0
+  const r = rate || 0
   let totalUsd: number | null = null
   if (partnerUsdc !== null) {
-    totalUsd = partnerUsdc + (partnerHeld.USD ?? 0) + (rate > 0 ? ((partnerHeld.NGN ?? 0) + nairaVa) / rate : 0)
+    totalUsd = partnerUsdc + (partnerHeld.USD ?? 0) + (r > 0 ? ((partnerHeld.NGN ?? 0) + nairaVa) / r : 0)
   }
   const feesUsd = totalUsd === null ? fees.remaining : Math.min(fees.remaining, Math.max(0, totalUsd))
   const withdrawable = partnerUsdc === null ? 0 : Math.floor(Math.min(feesUsd, partnerUsdc) * 100) / 100
   return {
     feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null, partnerId: id, autoSweep: /^\d{4,8}$/.test((process.env.FEES_SWEEP_PIN ?? '').trim()),
+    /** True when the partner account did not answer in time, so its balance is unknown right now (not zero). */
+    partnerSlow: partner.slow || (id !== null && partner.b === null),
     partnerFees: { earnedUsd: fees.earned, withdrawnUsd: fees.withdrawn, waitingUsd: Math.round(feesUsd * 100) / 100, withdrawableUsd: withdrawable },
     otherUsd: totalUsd === null ? null : Math.round(Math.max(0, totalUsd - feesUsd) * 100) / 100,
   }
@@ -476,8 +482,14 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // The slower half of the fees page: where the money is (the partner account and the fee wallet) and the partner's monthly billing. Loaded when it is opened.
   if (route === 'admin/fees/wallets' && req.method === 'GET') {
-    const [earnings, billing] = await Promise.all([feeEarnings(kv), acctBilling(kv)])
+    // Each half has its own time limit and its own fallback, so this page always answers within a few seconds, with whatever could be read.
+    const noBilling = { accounts: 0, rows: [], proximUsd: 0, nanUsd: 0, recent: [] as Array<{ at: string; text: string; amount: number }> }
+    const [earnings, billing] = await Promise.all([
+      feeEarnings(kv).catch(() => null),
+      within(acctBilling(kv), 11_000, noBilling),
+    ])
     res.setHeader('Cache-Control', 'no-store')
+    if (!earnings) return res.status(200).json({ success: false, error: 'The balances could not be read just now. Tap Try again.' })
     return res.status(200).json({ success: true, earnings, acctBilling: billing })
   }
 

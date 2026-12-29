@@ -8,7 +8,7 @@ import { adminFetch } from '../../lib/admin-api'
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Earnings { partnerFees?: { earnedUsd: number; withdrawnUsd: number; waitingUsd: number; withdrawableUsd: number }; otherUsd?: number | null; feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
+interface Earnings { partnerSlow?: boolean; partnerFees?: { earnedUsd: number; withdrawnUsd: number; waitingUsd: number; withdrawableUsd: number }; otherUsd?: number | null; feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
 interface Billing { accounts: number; rows: Array<{ currency: string; accounts: number; proximUsd: number; nanUsd: number }>; proximUsd: number; nanUsd: number; recent: Array<{ at: string; text: string; amount: number }> }
 interface Wallets { acctBilling?: Billing; earnings?: Earnings }
 interface Data { ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
@@ -60,6 +60,11 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
   const load = () => fetchJson<Data>('/api/admin/fees', 'The fees did not load. Tap Try again.').then(j => { if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j) })
   const loadWallets = () => fetchJson<Wallets>('/api/admin/fees/wallets', 'The balances did not load. Tap Try again.').then(j => { if (j.success === false) setWErr(j.error ?? 'Could not load the balances.'); else setW(j) })
   useEffect(() => { void load() }, [])
+  // The fee totals refresh by themselves while this tab is open, so a new fee shows within seconds without a manual refresh.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 20_000)
+    return () => clearInterval(t)
+  }, [])
   // The balances are slower to read, so they load only when the withdraw or details view is opened.
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { if (view !== 'summary' && !w && !wErr) void loadWallets() }, [view, w, wErr])
@@ -147,6 +152,9 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
             <>
               {wErr && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{wErr} <button onClick={() => { setWErr(''); void loadWallets() }} style={{ border: 'none', background: 'none', color: 'var(--nan-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Try again</button></div>}
               {!w && !wErr && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 12 }}>Loading balances…</div>}
+          {w?.earnings?.partnerSlow && (
+            <div style={{ fontSize: 12, color: '#B45309', marginBottom: 10, lineHeight: 1.5 }}>The partner account was slow to answer, so its balance is unknown right now (it is not zero). <button onClick={() => { setW(null); setWErr(''); void loadWallets() }} style={{ border: 'none', background: 'none', color: 'var(--nan-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Refresh</button></div>
+          )}
           {w?.earnings && (
             <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Your fees · withdraw</div>

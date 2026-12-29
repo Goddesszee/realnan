@@ -10,7 +10,7 @@
  *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
  *   GET  ?action=orders&address=      this wallet's recent orders
  */
-import { recordFeeOnce } from './_fee-ledger.js'
+import { recordFee, recordFeeOnce } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { getCaller, owns } from './_caller.js'
@@ -139,6 +139,7 @@ async function saveOrder(o: RampOrder): Promise<void> {
   const kv = getRedis(); if (!kv) return
   await kv.set(key(o.id), JSON.stringify(o), { ex: TTL })
   await countOutcome(o)
+  await trackNairaFee(o)
 }
 
 // ── bank success rate ─────────────────────────────────────────────────────────
@@ -161,16 +162,42 @@ async function countOutcome(o: RampOrder): Promise<void> {
   } catch { /* a missed tally never blocks a payout */ }
 }
 
+/** The fee Nαn's markup earns on a payout paid from the wallet: in naira and in millionths of a dollar. Null for orders that carry no markup (test orders, payouts paid from held money). */
+function nairaFeeOf(o: RampOrder): { ngn: number; micro: number } | null {
+  const ngn = nairaFee(Number(o.naira))
+  const rate = Number(o.rate) > 0 ? Number(o.rate) : Number(o.amountUsdc) > 0 ? Number(o.naira) / Number(o.amountUsdc) : 0
+  // A payout paid from money held at Proxim has no funding address: its fee was taken first and is counted as such, so it is not counted again here.
+  if (o.sandbox || o.network === 'ngn' || !o.receiveAddress || !(ngn > 0) || !(rate > 0)) return null
+  return { ngn, micro: Math.round((ngn / rate) * 1e6) }
+}
+
 /**
- * For the admin Fees tab: Nαn's markup on a payout that was paid from the wallet (an estimate: Proxim settles it). It is counted when the payout is paid,
- * never when it is only started, and once per order. Test orders and payouts paid from the naira account (their fee is taken first and counted there) are left out.
+ * For the admin Fees tab: Nαn's markup on a payout that was paid from the wallet (an estimate: Proxim settles it). It is counted once per order.
+ * Test orders and payouts paid from the naira account (their fee is taken first and counted there) are left out.
  */
 async function countNairaFee(o: RampOrder, at?: number): Promise<boolean> {
   const kv = getRedis()
-  const ngn = nairaFee(Number(o.naira))
-  const rate = Number(o.rate) > 0 ? Number(o.rate) : Number(o.amountUsdc) > 0 ? Number(o.naira) / Number(o.amountUsdc) : 0
-  if (!kv || o.sandbox || o.network === 'ngn' || !(ngn > 0) || !(rate > 0)) return false
-  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', o.id, Math.round((ngn / rate) * 1e6), ngn, at)
+  const f = nairaFeeOf(o)
+  if (!kv || !f) return false
+  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', o.id, f.micro, f.ngn, at)
+}
+
+/**
+ * The fee shows on the Fees tab as soon as the person's USDC has arrived and the payout is under way, not only when the bank has paid. If the payout then
+ * fails or is refunded, the fee Proxim returns is taken off again (once). A payout nobody funded (still waiting, or expired) is never counted.
+ */
+export async function trackNairaFee(o: RampOrder): Promise<void> {
+  const kv = getRedis(); if (!kv) return
+  try {
+    if (o.phase === 'processing' || o.phase === 'refunding' || o.phase === 'paid') { await countNairaFee(o); return }
+    if (o.phase !== 'failed' && o.phase !== 'refunded') return
+    const f = nairaFeeOf(o)
+    if (!f) return
+    const counted = Number(await kv.sismember('nan:feeled:seen', `naira_markup:${o.id}`).catch(() => 0)) === 1
+    if (!counted) return
+    if (!(await kv.set(`nan:feeled:reversed:${o.id}`, '1', { nx: true, ex: 60 * 60 * 24 * 400 }))) return
+    await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', -f.micro, `refund ${o.id}`, -f.ngn)
+  } catch { /* the tally is for reporting only */ }
 }
 
 /** Counts the naira payouts still kept (30 days) that were paid before the fee tally existed. Safe to run again: each order is counted once. */
