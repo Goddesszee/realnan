@@ -15,6 +15,10 @@ import { useAppStore } from '../store/appStore'
 export const SESSION_EXPIRED_MSG =
   'Your secure Circle session has expired (this happens after closing or reloading the tab). Please sign out and sign back in, then try again.'
 
+/** Shown when this browser's Circle device no longer matches the one the wallet session was made on (see circleDeviceChanged). */
+export const DEVICE_CHANGED_MSG =
+  'This browser has lost its secure link to your wallet (Safari clears it from time to time). Please sign out and sign back in with your email code or Google, then try again. Nothing was sent.'
+
 export function getCircleCreds(): { userToken?: string; encryptionKey?: string } {
   const a = useAppStore.getState().auth
   return { userToken: a?.userToken, encryptionKey: a?.encryptionKey }

@@ -73,7 +73,8 @@ export const linkWalletToAccount = (p: { address: string; signature: string; non
 export const circleSignIn = (p: { userToken: string; refreshToken?: string; deviceId?: string }) =>
   call<{ user: AuthUser; wallet: { address: string; id: string } }>('circle-login', p)
 
-export interface CircleLive { userToken: string; encryptionKey?: string; walletId: string; address: string }
+/** `deviceId` is the Circle device the session is tied to (the one saved at sign-in). The browser's own device ID must match it for a PIN approval to work. */
+export interface CircleLive { userToken: string; encryptionKey?: string; walletId: string; address: string; deviceId?: string }
 
 let inflight: Promise<CircleLive> | null = null
 /** A fresh Circle session from the server. Concurrent callers share one request. Keep the result in memory only. */

@@ -388,7 +388,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (!(await rateLimit(kv, 'csess', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
       const c = await loadCircleCreds(kv, s.uid)
       if (!c) return fail(res, 404, 'Sign in with your wallet again.', 'no_circle')
-      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true })
+      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true, ...(c.deviceId ? { deviceId: c.deviceId } : {}) })
       const lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
       if (!lock) return fail(res, 429, 'Please try again in a moment.')
       try {
@@ -396,7 +396,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
         const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
         if (!r?.userToken) return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
         await saveCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
-        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address })
+        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address, deviceId: c.deviceId })
       } catch {
         return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
       } finally { await kv.del(`auth:lock:${s.uid}`) }

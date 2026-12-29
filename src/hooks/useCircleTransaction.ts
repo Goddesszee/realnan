@@ -15,8 +15,8 @@
 import { useState, useCallback, useRef } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
-import { executeWithGuard, primeCircleSdk } from '../lib/circle-execute'
-import { ensureCircleCreds, SESSION_EXPIRED_MSG } from '../lib/circle-session'
+import { circleDeviceChanged, executeWithGuard, primeCircleSdk } from '../lib/circle-execute'
+import { DEVICE_CHANGED_MSG, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../lib/circle-session'
 import { getBizCreds } from '../lib/business-wallet'
 
 export type CircleTxStatus =
@@ -144,7 +144,13 @@ export function useCircleTransaction() {
       // Pass encryptionKey only when available; the SDK will handle re-auth if missing.
       setStatus('approving')
       const sdk = new W3SSdk({ appSettings: { appId } })
-      await primeCircleSdk(sdk)
+      const browserDevice = await primeCircleSdk(sdk)
+      // The main wallet's session belongs to the browser that signed in. If this browser's Circle device changed, say so now, before anything is approved.
+      if (!bizSession && circleDeviceChanged(useAppStore.getState().auth?.deviceId, browserDevice)) {
+        setError(DEVICE_CHANGED_MSG)
+        setStatus('error')
+        return undefined
+      }
       // encryptionKey is required by the SDK type but may be absent after a reload.
       // Passing an empty string causes the SDK to prompt re-authentication via its own flow.
       // Only pass encryptionKey when it is genuinely present in memory.
@@ -345,7 +351,12 @@ export function useCircleTransaction() {
       setStatus('approving')
       const { W3SSdk } = await import('@circle-fin/w3s-pw-web-sdk')
       const sdk = new W3SSdk({ appSettings: { appId } })
-      await primeCircleSdk(sdk)
+      const browserDevice = await primeCircleSdk(sdk)
+      if (circleDeviceChanged(useAppStore.getState().auth?.deviceId, browserDevice)) {
+        setError(DEVICE_CHANGED_MSG)
+        setStatus('error')
+        return undefined
+      }
       sdk.setAuthentication({ userToken, encryptionKey: encryptionKey ?? '' })
       return new Promise<string | undefined>(resolve => {
         executeWithGuard(sdk, data.challengeId!, (err, result) => {
@@ -420,7 +431,12 @@ export function useCircleTransaction() {
       }
       setStatus('approving')
       const sdk = new W3SSdk({ appSettings: { appId } })
-      await primeCircleSdk(sdk)
+      const browserDevice = await primeCircleSdk(sdk)
+      if (circleDeviceChanged(useAppStore.getState().auth?.deviceId, browserDevice)) {
+        setError(DEVICE_CHANGED_MSG)
+        setStatus('error')
+        return undefined
+      }
       // Only pass encryptionKey when it is genuinely present in memory.
       // Passing '' tells the SDK the key is missing and triggers a re-auth popup
       // even mid-session. When present, pass it so the SDK can sign immediately.

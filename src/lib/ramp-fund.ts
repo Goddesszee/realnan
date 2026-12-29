@@ -30,7 +30,10 @@ function kindOf(env: WagmiEnv): Kind {
   const auth = useAppStore.getState().auth
   if (env.address) return 'wagmi'
   if (auth?.isPasskeyUser) return 'passkey'
-  if (auth?.userToken) return 'ucw'
+  // An email or Google wallet is known by its address even while its session key is not in memory yet (it is memory only, so it is gone after a reload):
+  // the PIN step fetches a fresh one, and says so plainly if it cannot.
+  if (auth?.userToken || auth?.circleWalletAddress) return 'ucw'
+  if (auth?.walletAddress) throw new Error('Your wallet is not connected. Reconnect it, then try again.')
   throw new Error('No wallet available. Sign in with email or passkey, or connect a browser wallet.')
 }
 
@@ -107,7 +110,8 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
     return ''
   }
 
-  const kind = kindOf(env)
+  // The business wallet is always a Circle wallet, whatever the person signed in with.
+  const kind = viaCircle ? 'ucw' : kindOf(env)
   if (kind === 'ucw' || viaCircle) {
     notify(`Approve ${what} with your PIN.`)
     return sendFromPinWallet(to, amount)

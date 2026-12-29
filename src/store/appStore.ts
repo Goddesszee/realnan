@@ -956,6 +956,7 @@ export const useAppStore = create<AppState>()(
               ? {
                   ...s.auth,
                   userToken: live.userToken,
+                  ...(live.deviceId ? { deviceId: live.deviceId } : {}),
                   ...(live.encryptionKey ? { encryptionKey: live.encryptionKey } : {}),
                   circleWalletId: s.auth.circleWalletId ?? live.walletId,
                   circleWalletAddress: s.auth.circleWalletAddress ?? live.address,

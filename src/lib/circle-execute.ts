@@ -69,9 +69,20 @@ export function executeWithGuard<S extends ExecSdk>(
 /**
  * Circle's web SDK needs `getDeviceId()` called once right after it is created: it opens the iframe session that `execute` uses, and
  * without it an approval can fail silently. A slow or failing answer must never block a payment, so this gives up after a few seconds.
+ * Returns the browser's device ID when it could be read.
  */
-export async function primeCircleSdk(sdk: { getDeviceId: () => Promise<string> }, timeoutMs = 4000): Promise<void> {
+export async function primeCircleSdk(sdk: { getDeviceId: () => Promise<string> }, timeoutMs = 4000): Promise<string | undefined> {
   try {
-    await Promise.race([sdk.getDeviceId(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))])
+    return await Promise.race([sdk.getDeviceId(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))])
   } catch { /* optional: carry on and let execute report any real problem */ }
+  return undefined
+}
+
+/**
+ * True when this browser's Circle device ID is not the one the session was made for. Circle ties a session to the device that signed in and
+ * refuses a PIN approval from any other ("The device ID is incorrect"). Safari clears the place the ID is kept, so it changes from time to time.
+ * Unknown on either side (nothing saved, or the SDK did not answer) is never a mismatch: the real call then decides.
+ */
+export function circleDeviceChanged(saved: string | undefined, current: string | undefined): boolean {
+  return !!saved && !!current && saved.trim() !== current.trim()
 }
