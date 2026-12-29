@@ -173,6 +173,10 @@ export function alertProximEvent(event: string, data: unknown): void {
     void botSend('ALERT payment partner event', [`Event: ${event}`, uid, typeof d.reason === 'string' ? `Reason: ${d.reason.slice(0, 160)}` : ''], { key: `evt:${event}:${String(d.reference ?? d.orderId ?? d.userId ?? '')}`, quietSeconds: 600 })
     return
   }
+  if (/^rfi\.(created|expired)$/.test(event)) {
+    void botSend(`ALERT compliance request ${event.slice(4)}`, [uid, typeof d.description === 'string' ? `Asked: ${d.description.slice(0, 160)}` : '', typeof d.dueAt === 'string' ? `Due: ${d.dueAt.slice(0, 10)}` : ''], { key: `rfi:${event}:${String(d.rfiId ?? d.userId ?? '')}`.slice(0, 120) })
+    return
+  }
   if (event === 'deposit.completed') {
     const m = moveAmount({ [String(d.currency ?? '').toUpperCase() === 'NGN' ? 'amountNgn' : 'amountUsd']: d.amount })
     if (isLargeMove(m) && m) void botSend('ALARM large deposit', [`Amount: ${m.unit === 'NGN' ? `NGN ${Math.round(m.amount).toLocaleString('en')}` : `$${m.amount.toLocaleString('en')}`}`, uid], { key: `bigdep:${String(d.reference ?? d.userId)}:${m.amount}`, quietSeconds: 300 })

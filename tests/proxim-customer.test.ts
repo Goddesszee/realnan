@@ -1045,7 +1045,99 @@ test('money the person sends from their own wallet to fund a card is never charg
   await call({ action: 'settle-hold', address: ME, token })
   await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'held_1', senderName: 'A Person' } }, 'c2')
   expect(feeCalls()).toHaveLength(before)
+  // Proxim names the rail: only a bank deposit into a global account is "received". A sweep into the account (money from the person's own wallet), the naira account and an on-ramp are not
+  for (const rail of ['global_fiat_sweep', 'naira_virtual_account', 'naira_onramp']) {
+    await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'GBP', amount: 50, reference: `rail_${rail}`, rail, senderName: 'A Person', senderBank: 'Some Bank' } }, `r_${rail}`)
+    expect(feeCalls()).toHaveLength(before)
+  }
   // dollars with no sender (money the person moved themselves: funding a card, money taken off a card, a refund) are never charged, hold or not
   await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'own_1' } }, 'c3')
   expect(feeCalls()).toHaveLength(before)
+})
+
+
+test('compliance requests (RFIs): only the person\'s own open requests are listed and answered, and a made-up id is refused', async () => {
+  const token = await activate()
+  const was = globalThis.fetch
+  const patched: Array<{ url: string; body: unknown }> = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.includes('/global/rfis') && (init?.method ?? 'GET') === 'GET') return new Response(JSON.stringify({ success: true, rfis: [{ id: 'rfi_1', type: 'source_of_funds', status: 'open', description: 'Tell us where the money comes from', dueAt: '2027-01-05T00:00:00Z', round: 1 }, { nope: true }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (u.includes('/global/rfis/') && init?.method === 'PATCH') { patched.push({ url: u, body: JSON.parse(String(init.body)) }); return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'content-type': 'application/json' } }) }
+    return was(url as never, init)
+  }) as unknown as typeof fetch
+  const list = await call({ action: 'rfi-list', address: ME, token })
+  expect(list.code).toBe(200)
+  expect(list.body?.rfis).toEqual([expect.objectContaining({ id: 'rfi_1', description: 'Tell us where the money comes from' })])
+  expect((await call({ action: 'rfi-reply', address: ME, token, rfiId: 'rfi_9', information: 'Salary' })).code).toBe(404)
+  expect((await call({ action: 'rfi-reply', address: ME, token, rfiId: 'rfi_1', information: '' })).code).toBe(400)
+  expect(patched).toHaveLength(0)
+  expect((await call({ action: 'rfi-reply', address: ME, token, rfiId: 'rfi_1', information: 'Salary from my employer' })).code).toBe(200)
+  expect(patched).toHaveLength(1)
+  expect(patched[0].url.endsWith('/global/rfis/rfi_1')).toBe(true)
+  expect(patched[0].body).toEqual({ information: 'Salary from my employer' })
+  globalThis.fetch = was
+})
+
+test('the naira account auto-conversion event moves the money on like a deposit does', async () => {
+  const { SWEEP_EVENTS } = await import('../api/_proxim-customer')
+  for (const e of ['deposit.completed', 'deposit.conversion_updated', 'payout.failed']) expect(SWEEP_EVENTS.test(e)).toBe(true)
+  for (const e of ['withdrawal.updated', 'rfi.created', 'card.transaction']) expect(SWEEP_EVENTS.test(e)).toBe(false)
+})
+
+test('a verified person with no naira account gets it made at once, and a person verified by the global check is not asked for a BVN again', async () => {
+  const token = await activate()
+  const was = globalThis.fetch
+  let issued = 0
+  let globalApproved = false
+  const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.includes('/naira/kyc/status/')) return j({ success: true, verified: globalApproved ? false : true, kycStatus: globalApproved ? 'none' : 'verified', hasVirtualAccount: false })
+    if (u.includes('/global/kyc/')) return j({ success: true, status: globalApproved ? 'approved' : 'none' })
+    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { issued += 1; return j({ success: true, virtualAccount: { bankName: 'Partner Bank', accountNumber: '0123456789', accountName: 'ADA OKAFOR' } }) }
+    if (u.includes('/naira/virtual-account/')) return j({ success: false, error: 'not found' }, 404)
+    return was(url as never, init)
+  }) as unknown as typeof fetch
+  // naira check passed, no account number yet: it is issued now and returned
+  const a = await call({ action: 'naira-status', address: ME, token })
+  expect(a.code).toBe(200); expect(issued).toBe(1)
+  expect(a.body).toMatchObject({ verified: true, hasVirtualAccount: true, virtualAccount: { accountNumber: '0123456789' } })
+  // verified only by the global identity check: counts as verified (no BVN form), and the account is made too
+  globalApproved = true
+  const b = await call({ action: 'naira-status', address: ME, token })
+  expect(b.body).toMatchObject({ verified: true, kycStatus: 'verified', virtualAccount: { accountNumber: '0123456789' } })
+  expect(issued).toBe(2)
+  // not verified by either check: nothing is made
+  globalApproved = false
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.includes('/naira/kyc/status/')) return j({ success: true, verified: false, kycStatus: 'none' })
+    if (u.includes('/global/kyc/')) return j({ success: true, status: 'none' })
+    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { issued += 1; return j({ success: true }) }
+    return was(url as never, init)
+  }) as unknown as typeof fetch
+  const c = await call({ action: 'naira-status', address: ME, token })
+  expect((c.body as { verified?: boolean }).verified).not.toBe(true); expect(issued).toBe(2)
+  globalThis.fetch = was
+})
+
+test('kyc.naira.verified makes the naira account while the app is closed', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const was = globalThis.fetch
+  const posted: string[] = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { posted.push(u); return new Response(JSON.stringify({ success: true, virtualAccount: { accountNumber: '0123456789' } }), { status: 200, headers: { 'content-type': 'application/json' } }) }
+    return was(url as never, init)
+  }) as unknown as typeof fetch
+  const { issueNairaAccountFor } = await import('../api/_proxim-customer')
+  await issueNairaAccountFor('deposit.completed', { data: { userId: -777 } })
+  expect(posted).toHaveLength(0)
+  await issueNairaAccountFor('kyc.naira.verified', { data: { userId: -777 } })
+  expect(posted).toHaveLength(1)
+  await issueNairaAccountFor('kyc.naira.verified', { data: { userId: -123456 } })
+  expect(posted).toHaveLength(1)
+  globalThis.fetch = was
 })

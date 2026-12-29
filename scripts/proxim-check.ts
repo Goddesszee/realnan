@@ -70,6 +70,17 @@ if (proximConfigured()) {
     return `${list.length} currencies, e.g. ${list.slice(0, 6).map(c => c.code).join(', ')}`
   })
   await check('Webhook delivery log reachable', async () => { await proximRequest('/webhooks/deliveries?limit=1'); return '' })
+  // POST /wallets provisions a customer wallet, or returns the same one for an externalId it already knows, so this probe name is created once and then only resolved.
+  // It is opt-in because the first run makes one (empty) wallet at Proxim. Only the shape is reported: no id, address or PIN is printed.
+  if (process.argv.includes('--provision')) await check('Wallet provisioning (POST /wallets: negative userId, Arc address)', async () => {
+    const d = (await proximRequest<Record<string, unknown>>('/wallets', { method: 'POST', body: { externalId: 'nan_check_probe' } })).data
+    const root = d.wallet && typeof d.wallet === 'object' ? d.wallet as Record<string, unknown> : d
+    const id = Number(String(root.userId ?? d.userId).replace(/\.0+$/, ''))
+    if (!Number.isInteger(id) || id >= 0) throw new Error(`expected a negative userId, got ${Number.isFinite(id) ? 'a non-negative one' : 'none'}`)
+    const addrs = (d.addresses ?? root.addresses) as Record<string, unknown> | undefined
+    const arc = typeof addrs?.arc === 'string' && /^0x[0-9a-fA-F]{40}$/.test(addrs.arc)
+    return `userId is negative; Arc address ${arc ? 'present' : 'missing (the app asks /wallets/:id/addresses for it)'}; networks: ${Object.keys(addrs ?? {}).join(', ') || 'none listed'}`
+  })
   if (process.argv.includes('--ping')) await check('Webhook test ping sent', async () => { await proximRequest('/webhooks/test', { method: 'POST', body: {} }); return 'check the admin Proxim tab for a 200' })
 }
 

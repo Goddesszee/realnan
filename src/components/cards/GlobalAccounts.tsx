@@ -7,6 +7,7 @@ import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 import { notifyAccountReady } from '../../lib/notify'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { BusinessKyb } from './BusinessKyb'
+import { ComplianceRequests } from './ComplianceRequests'
 import { PROXIM_LINKED_EVENT } from './LinkProxim'
 import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
@@ -146,6 +147,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   return (
     <Card>
       <div style={label}>{business ? 'Business accounts' : 'Global accounts'}</div>
+      <ComplianceRequests address={address} />
       {error && <Err text={error} />}
       {busyCur && (
         <div role="status" style={{ background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>

@@ -12,7 +12,7 @@ import { alertProximEvent } from './_nan-bot.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
-import { autoSweepForEvent, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
+import { autoSweepForEvent, issueNairaAccountFor, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
@@ -56,7 +56,7 @@ export function candidateIds(payload: unknown, limit = 12): string[] {
 }
 
 /** Events that can change what an account holds or what a screen shows. Each one marks the person's account as changed so their screens refresh. */
-const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|account|card|checkout|invoice|capital)\./
+const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|rfi|account|card|checkout|invoice|capital)\./
 
 /**
  * Money events re-read the matching open order from Proxim with our own key, and a payout from held naira is updated from the event itself.
@@ -104,6 +104,17 @@ export async function pushDeposit(event: string, payload: unknown, deliveryId: s
   await pushToWallet(who.address, { ...msg, workspace: who.kind }, `dep:${String(data.reference ?? deliveryId ?? Date.now())}`)
 }
 
+/** A compliance request from Proxim (RFI) reaches the person's phone, so it is answered before its deadline. Never throws. */
+export async function pushRfi(event: string, payload: unknown, deliveryId: string): Promise<void> {
+  if (event !== 'rfi.created') return
+  const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+  if (!data) return
+  const who = await walletOfProximUser(data.userId).catch(() => null)
+  if (!who) return
+  const due = typeof data.dueAt === 'string' && Number.isFinite(Date.parse(data.dueAt)) ? ` Answer by ${new Date(data.dueAt).toISOString().slice(0, 10)}.` : ''
+  await pushToWallet(who.address, { title: 'Action needed on your account', body: `The bank asked for more information about your account.${due} Open Accounts to answer.`, workspace: who.kind }, `rfi:${String(data.rfiId ?? deliveryId ?? Date.now())}`)
+}
+
 /** A first delivery older than this is not a live event. Retries (attempts 2 to 6, up to ~13 minutes later) and manual replays keep their original time, so they are exempt. */
 export const MAX_AGE_MS = 5 * 60_000
 
@@ -148,7 +159,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // A deposit is also moved on, as USDC, to the person's own wallet (even when their app is closed). That can take a few calls, so it gets a little longer;
   // anything that does not finish stays in a queue and is tried again by the scheduled run, the next deposit, or the app when it opens.
   await Promise.race([
-    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
     new Promise(r => setTimeout(r, 8500)),
   ])
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.

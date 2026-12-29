@@ -324,6 +324,38 @@ async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Cust
   }
 }
 /**
+ * Issues (or fetches) the person's dedicated naira account and returns its details, or null when none could be made. Proxim issues it once per person and returns the
+ * same account after, so asking again is safe; each ask has its own request key because a fixed key would replay an earlier failure forever.
+ */
+async function issueNairaAccount(uid: number | string): Promise<Record<string, unknown> | null> {
+  const raw = await post<Record<string, unknown>>('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))
+  const found = isObj(raw.virtualAccount) ? raw.virtualAccount : isObj(raw.account) ? raw.account : raw
+  return typeof found.accountNumber === 'string' && found.accountNumber ? found : null
+}
+/** One open compliance request (RFI) as the screens need it. */
+export interface Rfi { id: string; type: string; status: string; description: string; category: string; dueAt: string; round: number }
+/**
+ * The person's open compliance requests from Proxim (`GET /global/rfis?userId=&status=open`). Proxim's field spellings are read as they come; anything
+ * without an id is dropped. A refusal (the account has no global check yet) is an empty list, never an error on the screen.
+ */
+export async function openRfis(userId: number | string, accountType?: Kind): Promise<Rfi[]> {
+  let raw: unknown
+  try { raw = (await proximRequest<unknown>(`/global/rfis?userId=${encodeURIComponent(String(userId))}&status=open${accountType ? `&accountType=${accountType}` : ''}`)).data } catch (e) {
+    if (e instanceof ProximError && [400, 403, 404, 422].includes(e.status)) return []
+    throw e
+  }
+  const o = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  const list = Array.isArray(o.rfis) ? o.rfis : Array.isArray(o.requests) ? o.requests : Array.isArray(raw) ? raw : []
+  const text = (v: unknown, max: number) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, max) : '')
+  return list.flatMap((x): Rfi[] => {
+    if (!x || typeof x !== 'object') return []
+    const r = x as Record<string, unknown>
+    const id = text(r.id ?? r.rfiId, 128)
+    if (!/^[A-Za-z0-9_:-]{1,128}$/.test(id)) return []
+    return [{ id, type: text(r.type, 60), status: text(r.status, 30), description: text(r.description ?? r.prompt ?? r.message, 1200), category: text(r.category, 60), dueAt: text(r.dueAt ?? r.deadline, 40), round: Number(r.round) || 1 }]
+  }).slice(0, 20)
+}
+/**
  * Sends USDC from a Proxim wallet with held fiat as the backup. The first try asks Proxim to convert held fiat itself (autoConvert). When Proxim
  * still answers "insufficient balance ... held in local fiat (USD n)", the dollars it names are converted explicitly (the step it asks for) and the
  * send is tried once more. Nothing is sent by the first try when it fails, so the second cannot pay twice. Only dollars are converted this way:
@@ -819,6 +851,9 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     // Naira is charged its own way (0.6%). Anything that is not a plain currency code is left alone.
     if (!/^[A-Z]{3}$/.test(code) || code === 'NGN' || !(amount > 0)) return
     if (isOnchainDeposit(data)) return
+    // Proxim names the rail of every deposit event. Only a bank deposit into a global account ("global_fiat") is money received from someone else:
+    // a sweep into the account ("global_fiat_sweep", for example USDC sent over from the person's own wallet to fund a card), the naira account and a naira on-ramp are not.
+    if (typeof data.rail === 'string' && data.rail.trim() && data.rail.trim().toLowerCase() !== 'global_fiat') return
     // Dollars and euros also come back to the account as the person's own money (money sent over to fund a card, money taken off a card, a refund). Those carry no
     // sender. Only a deposit that names who sent it from a bank is "received", so nothing the person moved themselves is ever charged.
     if ((code === 'USD' || code === 'EUR') && !hasBankSender(data)) return
@@ -838,6 +873,26 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     if (!ref) return
     await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid: c.userId, attempt: `recv_${ref}`, feeMicro, kind: 'receive' })
   } catch (e) { console.warn(`[receive-fee] not taken: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
+}
+
+/**
+ * When Proxim says a person's naira check passed (`kyc.naira.verified`), their dedicated naira account is made at once, so it is waiting in the app even when
+ * the app is closed. Only people this server knows, and never the owner's own accounts. Never throws.
+ */
+export async function issueNairaAccountFor(event: string, payload: unknown): Promise<void> {
+  try {
+    if (event !== 'kyc.naira.verified') return
+    const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+    const kv = getRedis()
+    if (!data || !kv) return
+    const who = await walletOfProximUser(data.userId)
+    if (!who || who.kind !== 'personal') return
+    const c = await load(who.address, who.kind)
+    if (!c || c.owner === true || String(c.userId) !== String(data.userId)) return
+    if (!(await allow(`vaauto:${c.userId}`, 4, 3600))) return
+    await issueNairaAccount(c.userId)
+    await kv.set(`proxim:changed:${c.userId}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
+  } catch (e) { console.warn(`[naira-account] not made on verification: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
 }
 
 /** Which wallet and workspace a Proxim customer id belongs to (null when this server has not seen that person yet). */
@@ -861,7 +916,7 @@ export async function queueSweep(userId: unknown, on: boolean): Promise<void> {
   await (on ? kv.sadd(SWEEP_QUEUE, id) : kv.srem(SWEEP_QUEUE, id)).catch(() => undefined)
 }
 /** The deposit events after which the server moves money to the wallet: a deposit in any currency, and a refund of a failed payout. */
-export const SWEEP_EVENTS = /^(deposit\.completed|payout\.failed)$/
+export const SWEEP_EVENTS = /^(deposit\.completed|deposit\.conversion_updated|payout\.failed)$/
 
 /** Runs the sweep for one webhook event, and keeps the account in the queue until it is done. Never throws. */
 export async function autoSweepForEvent(event: string, payload: unknown): Promise<void> {
@@ -1375,8 +1430,22 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Someone already verified on Proxim and linked by email code: show their account number, read-only.
         const lk = await loadLinkedFor(address, kind)
         if (lk?.naira && !(va && typeof va.accountNumber === 'string')) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira }) }
+        const hasNumber = !!(va && typeof va.accountNumber === 'string')
+        const nairaVerified = st.verified === true || /^(verified|approved|completed)$/i.test(String(st.kycStatus ?? ''))
+        // Fully verified through the global identity check (photo ID) counts too: that check covers the naira account as well, so the person is not asked for a BVN again.
+        let verifiedBy = nairaVerified
+        if (!hasNumber && !nairaVerified && !c.owner) {
+          const g = await get<{ status?: string }>(`/global/kyc/${uid}`).catch(() => null)
+          verifiedBy = !!g && /approved|verified|active/i.test(String(g.status ?? ''))
+        }
+        // A verified person with no account number yet gets the account made right now (Proxim issues it once and returns the same one after), so it is there
+        // without a further tap. Tried a few times an hour at most; a failure leaves the "Get my account number" button as before.
+        if (!hasNumber && verifiedBy && !c.owner && String(uid) === String(gid) && (await allow(`vaauto:${uid}`, 4, 3600))) {
+          const made = await issueNairaAccount(uid).catch(() => null)
+          if (made) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
+        }
         noteStatus(address, kind, st)
-        return res.status(200).json(st)
+        return res.status(200).json(verifiedBy && !nairaVerified ? { ...st, verified: true, kycStatus: 'verified' } : st)
       }
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
@@ -1405,7 +1474,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         // The naira partner does not know this customer. A person with an approved global identity check can get their NGN account through
         // the global route instead (Proxim lists NGN there). It is only tried when no naira account could be made, so nobody gets two.
-        if (last instanceof ProximError && last.status === 404 && /customer not found/i.test(last.message)) {
+        // The naira check (BVN or NIN) is a different track from the global identity check. A person verified by the global check may have no naira record at all,
+        // so a refusal that says the naira customer or check is missing is answered the same way.
+        if (last instanceof ProximError && ((last.status === 404 && /customer not found/i.test(last.message)) || ([400, 403, 422].includes(last.status) && /kyc|verif|customer|not (found|registered|eligible)/i.test(last.message)))) {
           try {
             const kyc = await get<{ status?: string }>(`/global/kyc/${uid}`)
             if (/approved|verified|active/i.test(String(kyc.status ?? ''))) {
@@ -1629,6 +1700,23 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
         await closeSub(kv as unknown as SubKv, have ?? newSub({ gid: uid, address, kind, currency }), 'user')
         return res.status(200).json({ success: true, closed: true })
+      }
+      // Compliance requests (RFIs): Proxim's compliance team can ask the person for more information about a global account. They are listed here and answered with
+      // PATCH /global/rfis/:rfiId (text, or "cannot respond"). Only requests that belong to this person are listed or answered.
+      case 'rfi-list': {
+        if (!(await allow(`rfl:${gid}`, 60, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        return res.status(200).json({ success: true, rfis: await openRfis(gid, ownerPin ? kind : undefined) })
+      }
+      case 'rfi-reply': {
+        const rfiId = str(b.rfiId, 128), info = str(b.information, 2000)
+        if (!/^[A-Za-z0-9_:-]{1,128}$/.test(rfiId)) return fail(res, 400, 'bad_request', 'Choose the request to answer.')
+        const cannot = b.cannotRespond === true
+        if (!cannot && info.length < 3) return fail(res, 400, 'bad_request', 'Write your answer first.')
+        if (!(await allow(`rfr:${gid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // The request must be one of this person's own open requests: a request id alone never lets someone answer another person's.
+        if (!(await openRfis(gid, ownerPin ? kind : undefined)).some(r => r.id === rfiId)) return fail(res, 404, 'not_found', 'We could not find that request. It may already be answered.')
+        await patch(`/global/rfis/${encodeURIComponent(rfiId)}`, cannot ? { cannotRespond: true, ...(info ? { information: info } : {}) } : { information: info })
+        return res.status(200).json({ success: true, rfis: await openRfis(gid, ownerPin ? kind : undefined).catch(() => []) })
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
