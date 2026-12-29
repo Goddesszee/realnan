@@ -29,6 +29,7 @@ import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
 import { cleanLogo } from './_logo.js'
 import { buildAdminUsers, countUsers, listContacts, notifyVerified } from './_contacts.js'
+import { accountTypeFor, loadRoleRecords } from './_admin-roles.js'
 import { syncVerification } from './_verify-sync.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
@@ -1184,9 +1185,14 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     }))
     // Each person once, with email, phone, name and where their identity check stands. Admin only.
     const [contacts, kycRows] = await Promise.all([listContacts(kv).catch(() => []), listKyc().catch(() => [])])
-    const list = buildAdminUsers(registry, contacts, kycRows).sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
+    const built = buildAdminUsers(registry, contacts, kycRows).sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
+    // Account type (personal, business or owner) read from the saved partner records. If it cannot be read, everyone shows as personal.
+    const roles = await loadRoleRecords(kv as never).catch(() => new Map())
+    const list = built.map(u => ({ ...u, ...accountTypeFor([u.mainWallet, u.circleWallet, u.agentWallet], roles) }))
+    const byType = { owner: 0, business: 0, personal: 0 }
+    for (const u of list) byType[u.accountType] += 1
     res.setHeader('Cache-Control', 'no-store')
-    return res.status(200).json({ success: true, total: list.length, counts: countUsers(list), users: list.slice(0, 2000) })
+    return res.status(200).json({ success: true, total: list.length, counts: { ...countUsers(list), byType }, users: list.slice(0, 2000) })
   }
 
   // route=admin/users/sync: asks the payment partner where each not-yet-verified person's identity check stands, a batch at a time, and saves it.

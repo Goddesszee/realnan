@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { adminJson } from '../../lib/admin-api'
 import { AdminTreasury } from './AdminTreasury'
+import { AdminCommandCentre } from './AdminCommandCentre'
+import { Fingerprint, Mail, Wallet as WalletIcon } from 'lucide-react'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
@@ -14,11 +16,22 @@ interface UserRow {
   firstSeen: string; lastSeen: string; sessions: number; txCount: number; volume: number
   /** From the identity form or the email the person added. Empty when they never gave one. */
   phone?: string; fullName?: string; verification?: 'verified' | 'pending' | 'rejected' | 'none'; emailFrom?: string
+  /** Personal, business (has a business workspace) or owner (linked to the business owner's own partner account). */
+  accountType?: 'owner' | 'business' | 'personal'; businessName?: string
 }
-interface UserCounts { total: number; verified: number; waiting: number; rejected: number; notVerified: number; withEmail: number; withoutEmail: number; withPhone: number }
+interface UserCounts { byType?: { owner: number; business: number; personal: number }; total: number; verified: number; waiting: number; rejected: number; notVerified: number; withEmail: number; withoutEmail: number; withPhone: number }
 type UserFilter = 'all' | 'verified' | 'pending' | 'rejected' | 'none' | 'noemail'
 const VERIFY_LABEL: Record<string, string> = { verified: 'Verified', pending: 'Waiting', rejected: 'Rejected', none: 'Not verified' }
 const VERIFY_COLOR: Record<string, string> = { verified: '#10B981', pending: '#F59E0B', rejected: '#EF4444', none: '#8A92A3' }
+const TYPE_LABEL: Record<string, string> = { owner: 'Owner', business: 'Business', personal: 'Personal' }
+const TYPE_COLOR: Record<string, string> = { owner: '#7C3AED', business: '#1259F5', personal: '#8A92A3' }
+const typeOf = (u: { accountType?: string }) => u.accountType ?? 'personal'
+const LoginIcon = ({ t }: { t: string }) => t === 'passkey' ? <Fingerprint size={12} /> : t === 'email' ? <Mail size={12} /> : <WalletIcon size={12} />
+const loginName = (t: string) => t === 'unknown' ? 'Other' : t === 'passkey' ? 'Passkey' : t === 'email' ? 'Email' : t === 'wallet' ? 'Wallet' : t
+/** Small coloured tag: account type, or how the person signs in. */
+function Tag({ color, children }: { color: string; children: React.ReactNode }) {
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, color, background: `${color}1A`, marginRight: 4 }}>{children}</span>
+}
 interface Tx { id: string; walletType: string; walletAddress: string; userEmail: string; type: string; amount: number; description: string; txHash?: string; timestamp: string }
 interface Ticket { id: string; subject: string; status: string; updatedAt: string }
 interface Overview {
@@ -99,13 +112,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
   const s14 = d.series
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <div>
-          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Platform Overview</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Updated {when(d.generatedAt)} · all users, not just this device</div>
-        </div>
-        <button style={btn} onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh'}</button>
-      </div>
+      <AdminCommandCentre d={d} busy={busy} onRefresh={() => void load()} goTo={goTo} />
 
       {d.registryEmpty && (
         <div style={{ ...card, marginBottom: 16, borderColor: '#F59E0B' }}>
@@ -118,6 +125,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
         </div>
       )}
 
+      <H>Details · all users, not just this device</H>
       <H>Users &amp; wallets</H>
       <Grid cols={150}>
         <Stat title="Total users" value={String(d.users.total)} sub={`${d.users.new7d} new this week`} />
@@ -276,6 +284,7 @@ export function AdminUsersPanel() {
   const [counts, setCounts] = useState<UserCounts | null>(null)
   const [filter, setFilter] = useState<UserFilter>('all')
   const [login, setLogin] = useState<'all' | 'wallet' | 'email' | 'passkey'>('all')
+  const [role, setRole] = useState<'all' | 'owner' | 'business' | 'personal'>('all')
   const [syncing, setSyncing] = useState('')
 
   const load = useCallback(async () => {
@@ -319,14 +328,15 @@ export function AdminUsersPanel() {
     const t = q.trim().toLowerCase()
     return users
       .filter(u => login === 'all' || u.loginType === login)
+      .filter(u => role === 'all' || typeOf(u) === role)
       .filter(u => filter === 'all' || (filter === 'noemail' ? !u.email : (u.verification ?? 'none') === filter))
       .filter(u => !t || [u.email, u.phone, u.fullName, u.key, u.mainWallet, u.circleWallet, u.agentWallet].some(v => (v ?? '').toLowerCase().includes(t)))
       .sort((a, b) => sort === 'volume' ? b.volume - a.volume : sort === 'txCount' ? b.txCount - a.txCount
         : new Date(b[sort]).getTime() - new Date(a[sort]).getTime())
-  }, [users, q, sort, filter, login])
+  }, [users, q, sort, filter, login, role])
 
   const exportCsv = () => {
-    const head = ['email', 'phone', 'fullName', 'verification', 'key', 'loginType', 'mainWallet', 'circleWallet', 'agentWallet', 'firstSeen', 'lastSeen', 'sessions', 'txCount', 'volume']
+    const head = ['email', 'phone', 'fullName', 'accountType', 'businessName', 'verification', 'key', 'loginType', 'mainWallet', 'circleWallet', 'agentWallet', 'firstSeen', 'lastSeen', 'sessions', 'txCount', 'volume']
     const csv = [head.join(','), ...rows.map(u => head.map(h => csvEscape((u as unknown as Record<string, unknown>)[h])).join(','))].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
@@ -341,6 +351,7 @@ export function AdminUsersPanel() {
       <div>
         <button style={{ ...btn, marginBottom: 14 }} onClick={() => setSel(null)}>← All users</button>
         <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 2 }}>{u.email || short(u.key)}</div>
+        <div style={{ marginBottom: 6 }}><Tag color={TYPE_COLOR[typeOf(picked ?? {})]}>{TYPE_LABEL[typeOf(picked ?? {})]}</Tag><Tag color="#1259F5"><LoginIcon t={u.loginType} /> {loginName(u.loginType)}</Tag></div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16 }}>{u.loginType} login · joined {when(u.firstSeen)} · last seen {when(u.lastSeen)}</div>
         <Grid cols={140}>
           <Stat title="Volume" value={usd(u.volume)} />
@@ -350,7 +361,7 @@ export function AdminUsersPanel() {
         </Grid>
         <H>Contact and verification</H>
         <div style={{ ...card, marginBottom: 20, fontSize: 13, lineHeight: 2 }}>
-          {([['Name', picked?.fullName || '-'], ['Email', picked?.email || '-'], ['Phone', picked?.phone || '-']] as const).map(([n, v]) => (
+          {([['Role', `${TYPE_LABEL[typeOf(picked ?? {})]}${picked?.businessName ? ` · ${picked.businessName}` : ''}`], ['Sign-in', loginName(u.loginType)], ['Name', picked?.fullName || '-'], ['Email', picked?.email || '-'], ['Phone', picked?.phone || '-']] as const).map(([n, v]) => (
             <div key={n}><span style={{ color: 'var(--nan-text3)', display: 'inline-block', width: 64 }}>{n}</span>{v}</div>
           ))}
           <div><span style={{ color: 'var(--nan-text3)', display: 'inline-block', width: 64 }}>Identity</span><b style={{ color: VERIFY_COLOR[picked?.verification ?? 'none'] }}>{VERIFY_LABEL[picked?.verification ?? 'none']}</b></div>
@@ -403,9 +414,18 @@ export function AdminUsersPanel() {
             <Stat title="Not verified yet" value={String(counts.notVerified)} sub={counts.rejected ? `${counts.rejected} rejected` : undefined} />
             <Stat title="With email" value={String(counts.withEmail)} sub={`${counts.withoutEmail} without`} />
             <Stat title="With phone" value={String(counts.withPhone)} />
+            {counts.byType && <Stat title="Personal" value={String(counts.byType.personal)} />}
+            {counts.byType && <Stat title="Business" value={String(counts.byType.business)} accent="#1259F5" />}
+            {counts.byType && <Stat title="Owner" value={String(counts.byType.owner)} accent="#7C3AED" />}
           </Grid>
         </div>
       )}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginRight: 2 }}>Account type</span>
+        {([['all', 'Everyone'], ['personal', 'Personal'], ['business', 'Business'], ['owner', 'Owner']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setRole(id)} style={{ ...btn, background: role === id ? 'var(--nan-blue)' : S, color: role === id ? '#fff' : 'var(--nan-text2)', borderColor: role === id ? 'var(--nan-blue)' : B }}>{label}</button>
+        ))}
+      </div>
       {/* How each person signs in: with a wallet, an email, or a passkey. */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginRight: 2 }}>Signs in with</span>
@@ -437,6 +457,11 @@ export function AdminUsersPanel() {
               <div key={u.key} onClick={() => void open(u.key)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '12px 16px', borderTop: i ? `1px solid ${B}` : 'none', cursor: 'pointer', opacity: selLoading ? 0.6 : 1 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.key)}{u.fullName ? <span style={{ fontWeight: 500, color: 'var(--nan-text2)' }}> · {u.fullName}</span> : null}</div>
+                  <div style={{ margin: '3px 0 2px' }}>
+                    <Tag color={TYPE_COLOR[typeOf(u)]}>{TYPE_LABEL[typeOf(u)]}</Tag>
+                    <Tag color="#1259F5"><LoginIcon t={u.loginType} /> {loginName(u.loginType)}</Tag>
+                    {u.businessName ? <span style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{u.businessName}</span> : null}
+                  </div>
                   {u.phone ? <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{u.phone}</div> : null}
                   <div style={{ fontSize: 11, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>
                     {short(u.mainWallet || u.circleWallet)}{u.agentWallet ? ` · agent ${short(u.agentWallet)}` : ''}
