@@ -2,6 +2,8 @@ import { Suspense, useState, useMemo, useEffect } from 'react'
 import { lazyWithReload } from './lib/lazy-reload'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useAppStore } from './store/appStore'
+import { lockNow } from './lib/app-lock'
+import { hasSavedAccount, viewAfterLanding } from './lib/landing-gate'
 import { getCircleCreds, fetchPrimaryWallet } from './lib/circle-session'
 import { restoreSession } from './lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from './lib/google-return'
@@ -220,6 +222,18 @@ export default function App() {
       try { localStorage.setItem('nan_last_view', s.activeView) } catch { /* ignore */ }
     })
   }, [])
+  // The landing page is for signed-out people. If an account is still saved on this phone (they did not log out), skip it: lock the app so the Welcome back
+  // screen asks for the PIN, phone lock or passkey (or a sign-in when none is set), and open where they were. After a log out the account is gone and the landing shows.
+  const savedAccount = useAppStore(s => hasSavedAccount(s.auth))
+  useEffect(() => {
+    const st = useAppStore.getState()
+    // Read now, not from the render: the effect above may already have moved the person (for example to the name page on a first login).
+    if (st.activeView !== 'landing' || !hasSavedAccount(st.auth)) return
+    let last = ''
+    try { last = localStorage.getItem('nan_last_view') ?? '' } catch { /* ignore */ }
+    lockNow()
+    st.setActiveView(viewAfterLanding(last))
+  }, [activeView, savedAccount])
   const [splashDone, setSplashDone] = useState(() => {
     // only show splash on first ever visit per session
     if (sessionStorage.getItem('nan_splash_shown')) return true
@@ -336,7 +350,7 @@ export default function App() {
   if (!splashDone) return <SplashScreen onDone={() => setSplashDone(true)} />
 
   // Public pages — no shell
-  if (activeView === 'landing') return <LandingPage />
+  if (activeView === 'landing') return savedAccount ? <div style={{ minHeight: '100dvh', background: 'var(--nan-bg, #fff)' }} /> : <LandingPage />
   if (activeView === 'login') return <LoginPage />
   if (activeView === 'onboarding') return <OnboardingPage />
   if (activeView === 'name') return <><WelcomeBalloon /><NamePage /></>
