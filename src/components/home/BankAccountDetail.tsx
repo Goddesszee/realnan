@@ -5,7 +5,7 @@ import { NairaToUsdc } from '../ramp/NairaToUsdc'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
-import { BANK_TITLES } from '../../hooks/useProximAccounts'
+import { BANK_TITLES, displayCode } from '../../hooks/useProximAccounts'
 import { currencyFlag, useFxRates } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 import { AccountFeatures } from './AccountFeatures'
@@ -32,6 +32,8 @@ interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean;
 
 /** One currency account on its own page: every deposit detail with a copy button, or the steps to open it. */
 export function BankAccountDetail({ C, code, acct, onChanged, address, held }: Props) {
+  /** NGN2 is the global naira account of a fully verified person: shown and priced as naira. */
+  const cur = displayCode(code)
   const [copied, setCopied] = useState('')
   /** True while a one-time naira transfer is open: nothing else on the naira page is shown beside it. */
   const [ordering, setOrdering] = useState(false)
@@ -40,7 +42,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
 
   return (
     <div style={{ fontFamily: F }}>
-      <RateLine C={C} code={code} />
+      <RateLine C={C} code={cur} />
       {code === 'NGN' && address && (
         <>
           <NairaToUsdc address={address} onActive={setOrdering} />
@@ -49,11 +51,11 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
       )}
       {!hideRest && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}><Flag>{currencyFlag(code)}</Flag></span>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}><Flag>{currencyFlag(cur)}</Flag></span>
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {!acct && !(held ?? 0) ? 'Not opened yet' : acct?.pending ? 'Being set up by the bank' : (acct?.balance ?? held) === undefined ? 'Account ready' : `Balance ${code} ${(acct?.balance ?? held ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {!acct && !(held ?? 0) ? 'Not opened yet' : acct?.pending ? 'Being set up by the bank' : (acct?.balance ?? held) === undefined ? 'Account ready' : `Balance ${cur} ${(acct?.balance ?? held ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
           </span>
         </div>
@@ -61,7 +63,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
 
       {acct && !hideRest && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 16px' }}>
-          <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${code} to this account to add money.`}</div>
+          <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>
           {acct.rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
@@ -83,7 +85,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
         </button>
       )}
 
-      {!acct && !hideRest && <AccountFeatures C={C} code={code} />}
+      {!acct && !hideRest && <AccountFeatures C={C} code={cur} />}
       {!acct && !hideRest && <BankSetup code={code} onChanged={onChanged} />}
     </div>
   )

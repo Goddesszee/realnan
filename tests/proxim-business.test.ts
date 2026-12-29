@@ -100,12 +100,12 @@ test('a business is checked as a company, and has no BVN or naira flow', async (
   expect(calls.some(c => c.url.endsWith('/global/kyb/-888'))).toBe(true)
   expect(String((st.body?.kyc as Record<string, unknown>).status)).toBe('under_review')
   for (const action of ['naira-kyc-start', 'naira-account']) expect((await call({ action, address: ME, token, accountKind: 'business', idType: 'BVN', idNumber: '12345678901' })).code).toBe(400)
-  // Nothing is opened before the company check is approved. NGN is then allowed for a business (through the global route), and not for a person.
+  // Nothing is opened before the company check is approved. NGN is then allowed for a business (through the global route). A fully verified person can open it too, and Proxim itself refuses a person who has not passed the full check.
   expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'NGN' })).body?.code).toBe('kyb_required')
   kybStatus = 'approved'
   expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'NGN' })).code).toBe(200)
   expect(calls.at(-1)?.body).toMatchObject({ userId: -888, currency: 'NGN' })
-  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(200)
 })
 
 test('the business check sends the company and director to Proxim for the business wallet, and refuses a half-filled form', async () => {

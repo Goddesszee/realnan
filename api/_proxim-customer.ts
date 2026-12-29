@@ -1432,20 +1432,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (lk?.naira && !(va && typeof va.accountNumber === 'string')) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira }) }
         const hasNumber = !!(va && typeof va.accountNumber === 'string')
         const nairaVerified = st.verified === true || /^(verified|approved|completed)$/i.test(String(st.kycStatus ?? ''))
-        // Fully verified through the global identity check (photo ID) counts too: that check covers the naira account as well, so the person is not asked for a BVN again.
-        let verifiedBy = nairaVerified
-        if (!hasNumber && !nairaVerified && !c.owner) {
-          const g = await get<{ status?: string }>(`/global/kyc/${uid}`).catch(() => null)
-          verifiedBy = !!g && /approved|verified|active/i.test(String(g.status ?? ''))
-        }
-        // A verified person with no account number yet gets the account made right now (Proxim issues it once and returns the same one after), so it is there
-        // without a further tap. Tried a few times an hour at most; a failure leaves the "Get my account number" button as before.
-        if (!hasNumber && verifiedBy && !c.owner && String(uid) === String(gid) && (await allow(`vaauto:${uid}`, 4, 3600))) {
+        // A person whose BVN or NIN check passed and who has no account number yet gets the dedicated naira account made right now (Proxim issues it once and returns
+        // the same one after), so it is there without a further tap. Tried a few times an hour at most; a failure leaves the "Get my account number" button as before.
+        // The other naira account (the global NGN one, opened with the full photo-ID check) is a separate account from a separate provider and is opened on its own.
+        if (!hasNumber && nairaVerified && !c.owner && String(uid) === String(gid) && (await allow(`vaauto:${uid}`, 4, 3600))) {
           const made = await issueNairaAccount(uid).catch(() => null)
           if (made) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
         }
         noteStatus(address, kind, st)
-        return res.status(200).json(verifiedBy && !nairaVerified ? { ...st, verified: true, kycStatus: 'verified' } : st)
+        return res.status(200).json(st)
       }
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
@@ -1474,9 +1469,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         // The naira partner does not know this customer. A person with an approved global identity check can get their NGN account through
         // the global route instead (Proxim lists NGN there). It is only tried when no naira account could be made, so nobody gets two.
-        // The naira check (BVN or NIN) is a different track from the global identity check. A person verified by the global check may have no naira record at all,
-        // so a refusal that says the naira customer or check is missing is answered the same way.
-        if (last instanceof ProximError && ((last.status === 404 && /customer not found/i.test(last.message)) || ([400, 403, 422].includes(last.status) && /kyc|verif|customer|not (found|registered|eligible)/i.test(last.message)))) {
+        if (last instanceof ProximError && last.status === 404 && /customer not found/i.test(last.message)) {
           try {
             const kyc = await get<{ status?: string }>(`/global/kyc/${uid}`)
             if (/approved|verified|active/i.test(String(kyc.status ?? ''))) {
@@ -1578,10 +1571,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const currency = str(b.currency, 3).toUpperCase()
         // A currency that cannot be opened for now is refused before anything is charged.
         if (!accountCurrencyOpen(currency)) return fail(res, 400, 'currency_unavailable', `${currency} accounts are not available right now. Please check back soon.`)
-        // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
-        // A company has no BVN, so its NGN account is opened here after its business check. A person's NGN comes from the naira flow.
-        if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        // There are two naira accounts from two different providers: the dedicated one (BVN or NIN only, its own flow on the Nigerian account screen) and the
+        // global NGN one a fully verified person (photo ID) gets here with the other currencies. They are separate and both are kept. Only a second GLOBAL NGN is never opened.
+        if (!['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        if (currency === 'NGN') {
+          const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`).catch(() => null)
+          if ((have?.accounts ?? []).some(a => String(a.currency).toUpperCase() === 'NGN')) return res.status(200).json({ success: true, existing: 'global', accounts: have?.accounts })
+        }
         // Opening an account can answer 503 (the partner bank is busy). Proxim rolls a failed account back, so each try is a fresh, safe one.
         const openAccount = async (body: Record<string, unknown>) => {
           try { return await post('/global/accounts', body) } catch (e) {

@@ -53,8 +53,8 @@ import '../home/home.css'
 
 const ARC = 5042
 /** The currencies offered as a virtual international account. */
-/** Every currency Proxim opens as a receiving bank account (the naira account has its own entry). */
-const INTL_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'] as const
+/** Every currency Proxim opens as a receiving bank account. NGN2 is the global naira account a fully verified person gets, a separate account from the BVN or NIN one (opened from the Nigerian account screen). */
+const INTL_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN2'] as const
 
 
 /**
@@ -570,7 +570,7 @@ export function HomePage() {
 
       {acctDetail && (
         <CenterCard C={C} title={`${acctDetail} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
-          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
+          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && acctDetail !== 'NGN2' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
         </CenterCard>
       )}
 

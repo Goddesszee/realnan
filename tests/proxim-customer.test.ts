@@ -393,11 +393,10 @@ test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and
   expect((JSON.parse(String(store.get(key))) as { userId: unknown }).userId).toBe(-2430174323)
 })
 
-test('opening a global account asks Proxim for that currency, and refuses NGN or a made-up currency', async () => {
+test('opening a global account asks Proxim for that currency, and refuses a made-up currency', async () => {
   const token = await activate()
   expect((await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'gbp' })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/global/accounts')).at(-1)?.body).toMatchObject({ userId: -777, currency: 'GBP' })
-  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
   expect((await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'XYZ' })).code).toBe(400)
 })
 
@@ -1085,7 +1084,7 @@ test('the naira account auto-conversion event moves the money on like a deposit 
   for (const e of ['withdrawal.updated', 'rfi.created', 'card.transaction']) expect(SWEEP_EVENTS.test(e)).toBe(false)
 })
 
-test('a verified person with no naira account gets it made at once, and a person verified by the global check is not asked for a BVN again', async () => {
+test('a person whose BVN or NIN check passed gets the dedicated naira account made at once; the global check alone does not make it', async () => {
   const token = await activate()
   const was = globalThis.fetch
   let issued = 0
@@ -1103,11 +1102,11 @@ test('a verified person with no naira account gets it made at once, and a person
   const a = await call({ action: 'naira-status', address: ME, token })
   expect(a.code).toBe(200); expect(issued).toBe(1)
   expect(a.body).toMatchObject({ verified: true, hasVirtualAccount: true, virtualAccount: { accountNumber: '0123456789' } })
-  // verified only by the global identity check: counts as verified (no BVN form), and the account is made too
+  // verified only by the full identity check: that is the other naira account (the global NGN one), so the dedicated account is not made for it
   globalApproved = true
   const b = await call({ action: 'naira-status', address: ME, token })
-  expect(b.body).toMatchObject({ verified: true, kycStatus: 'verified', virtualAccount: { accountNumber: '0123456789' } })
-  expect(issued).toBe(2)
+  expect((b.body as { verified?: boolean }).verified).not.toBe(true)
+  expect(issued).toBe(1)
   // not verified by either check: nothing is made
   globalApproved = false
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -1118,7 +1117,7 @@ test('a verified person with no naira account gets it made at once, and a person
     return was(url as never, init)
   }) as unknown as typeof fetch
   const c = await call({ action: 'naira-status', address: ME, token })
-  expect((c.body as { verified?: boolean }).verified).not.toBe(true); expect(issued).toBe(2)
+  expect((c.body as { verified?: boolean }).verified).not.toBe(true); expect(issued).toBe(1)
   globalThis.fetch = was
 })
 
@@ -1139,5 +1138,36 @@ test('kyc.naira.verified makes the naira account while the app is closed', async
   expect(posted).toHaveLength(1)
   await issueNairaAccountFor('kyc.naira.verified', { data: { userId: -123456 } })
   expect(posted).toHaveLength(1)
+  globalThis.fetch = was
+})
+
+
+test('the global NGN account and the dedicated naira account are separate: opening one never blocks the other, and a second of the same kind is never opened', async () => {
+  const token = await activate()
+  const was = globalThis.fetch
+  const j = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+  let globalNgn = false, nairaVa = false, vaIssued = 0
+  const opened: Array<Record<string, unknown>> = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.includes('/naira/kyc/status/')) return j({ success: true, verified: true, kycStatus: 'verified' })
+    if (u.includes('/global/kyc/')) return j({ success: true, status: 'approved' })
+    if (u.endsWith('/global/accounts') && init?.method === 'POST') { opened.push(JSON.parse(String(init.body))); globalNgn = true; return j({ success: true, account: { currency: 'NGN', accountNumber: '9876543210' } }) }
+    if (/\/global\/accounts\/-?\d+$/.test(u)) return j({ success: true, accounts: globalNgn ? [{ currency: 'NGN', accountNumber: '9876543210' }] : [] })
+    if (u.endsWith('/naira/virtual-account') && init?.method === 'POST') { vaIssued += 1; nairaVa = true; return j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) }
+    if (/\/naira\/virtual-account\/-?\d+$/.test(u)) return nairaVa ? j({ success: true, virtualAccount: { accountNumber: '0123456789' } }) : j({ success: false, error: 'not found' }, 404)
+    return was(url as never, init)
+  }) as unknown as typeof fetch
+  // the dedicated account exists; the global NGN account is still opened beside it
+  nairaVa = true
+  const a = await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })
+  expect(a.code).toBe(200); expect(opened).toEqual([{ userId: -777, currency: 'NGN' }])
+  // asking again returns the global account and opens nothing new
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).body).toMatchObject({ existing: 'global' })
+  expect(opened).toHaveLength(1)
+  // a BVN person who has the global account is still given the dedicated one
+  nairaVa = false
+  const b = await call({ action: 'naira-account', address: ME, token })
+  expect(b.code).toBe(200); expect(vaIssued).toBe(1)
   globalThis.fetch = was
 })

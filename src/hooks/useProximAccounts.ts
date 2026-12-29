@@ -11,7 +11,9 @@ import { cleanAccounts, publishPayDetails } from '../lib/pay-details'
 /** Every currency the bank accounts support, in the order the strip shows them. */
 /** Every currency Proxim opens a receiving account in. */
 export const BANK_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'] as const
-export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', EUR: 'Euro', GBP: 'Pound', CAD: 'Canadian dollar', AED: 'Dirham', KES: 'Kenyan shilling', GHS: 'Ghana cedi', TZS: 'Tanzanian shilling', MXN: 'Mexican peso' }
+/** NGN2 is the global naira account of a fully verified person, listed beside the dedicated naira account (a separate account from a separate provider). */
+export const displayCode = (code: string): string => (code === 'NGN2' ? 'NGN' : code)
+export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', NGN2: 'Naira (full verification)', USD: 'US dollar', EUR: 'Euro', GBP: 'Pound', CAD: 'Canadian dollar', AED: 'Dirham', KES: 'Kenyan shilling', GHS: 'Ghana cedi', TZS: 'Tanzanian shilling', MXN: 'Mexican peso' }
 
 /** Proxim's unified portfolio for one account: totals, on-chain coins, held fiat and every pocket. Anything Proxim did not send is missing. */
 export interface Portfolio {
