@@ -1339,6 +1339,22 @@ test('one naira account per person: a person with the global NGN account is not 
   m.restore()
 })
 
+test('naira-status tells the screens when the person already has the global naira account, so they hide the offer of a second one', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  for (const k of [...store.keys()]) if (k.startsWith('proxim:ngn')) store.delete(k)
+  const m = naraFetch({ globalNgn: true, nairaVa: false })
+  const r = await call({ action: 'naira-status', address: ME, token })
+  expect(r.code).toBe(200); expect(r.body?.globalNgn).toBe(true)
+  expect(m.log.vaIssued).toBe(0)
+  m.restore()
+  for (const k of [...store.keys()]) if (k.startsWith('proxim:ngn')) store.delete(k)
+  const n = naraFetch({ globalNgn: false, nairaVa: false })
+  const q = await call({ action: 'naira-status', address: ME, token })
+  expect(q.body?.globalNgn).toBeUndefined()
+  n.restore()
+})
+
 test('one naira account per person: the first route wins, the second is refused, and a lookup that fails opens nothing', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token })

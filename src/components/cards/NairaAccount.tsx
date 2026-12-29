@@ -33,7 +33,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
     // Proxim answers 200 with alreadyVerified for someone who passed this check before: no code is sent, so go straight to the account.
     if (r.alreadyVerified === true) {
       setIdNumber('')
-      await callCustomer(address, 'naira-account')
+      if (!st?.globalNgn) await callCustomer(address, 'naira-account')
       await announce(); await load(); onChanged?.()
       return
     }
@@ -43,7 +43,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
   const verify = () => run(async () => {
     await callCustomer(address, 'naira-kyc-otp', { otp, sessionId })
     setSessionId(''); setOtp(''); clearCodeSession(address)
-    await callCustomer(address, 'naira-account')
+    if (!st?.globalNgn) await callCustomer(address, 'naira-account')
     await announce()
     await load(); onChanged?.()
   })
@@ -66,10 +66,14 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
         </>
       )}
 
-      {st !== null && !va?.accountNumber && verified && st.provisioning && (
+      {/* One naira account per person: someone who already has the naira account from their full identity check is not offered a second. */}
+      {st !== null && !va?.accountNumber && st.globalNgn === true && (
+        <div role="status" style={{ fontSize: 13.5, lineHeight: 1.5, color: T2 }}>Your naira account number is under Accounts, from your full identity check.</div>
+      )}
+      {st !== null && !va?.accountNumber && verified && st.globalNgn !== true && st.provisioning && (
         <ProvisioningNotice address={address} provisioning={st.provisioning} action="naira-account" onChecked={() => { void load(); onChanged?.() }} />
       )}
-      {st !== null && !va?.accountNumber && verified && !st.provisioning && (
+      {st !== null && !va?.accountNumber && verified && st.globalNgn !== true && !st.provisioning && (
         <Btn onClick={() => void makeAccount()} disabled={busy}>{busy ? 'Getting your account…' : 'Get my account number'}</Btn>
       )}
 

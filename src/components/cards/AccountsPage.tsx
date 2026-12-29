@@ -51,7 +51,8 @@ export function AccountsPage() {
   const accts = buildAccounts(naira, global)
   const cur = accts[Math.min(sel, Math.max(0, accts.length - 1))]
   // A company has no BVN: its naira account is opened after its business check, from the Business account page.
-  const needNaira = loaded && kind === 'personal' && !naira?.virtualAccount?.accountNumber
+  // One naira account per person: someone who already has the global NGN account is not offered the dedicated one.
+  const needNaira = loaded && kind === 'personal' && !naira?.virtualAccount?.accountNumber && !global.some(g => String(g.currency).toUpperCase() === 'NGN')
   const needGlobal = loaded && global.length === 0
 
   return (

@@ -1,3 +1,4 @@
+import { offerCodes } from '../cards/accounts-model'
 import { mergeProxFiat } from '../../lib/proxim-fiat'
 import { useState, useEffect, useMemo } from 'react'
 import { onlyActivity } from '../../lib/scope'
@@ -186,6 +187,8 @@ export function HomePage() {
   const bankUsd = Object.entries(proxFiat).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
+  // One naira account per person: once someone has a naira account (either kind), the second kind is no longer offered. An account they already hold stays listed.
+  const intlCodes = useMemo(() => offerCodes(INTL_CURRENCIES, banks), [banks])
 
   // Personal: the wallet's on-chain balance. Business: the business account's own USDC. Never both.
   // Business: the wallet's USDC and EURC plus whatever the bank side holds. EURC is valued in dollars at today's rate.
@@ -522,7 +525,7 @@ export function HomePage() {
       {addMoneyOpen && addBank === 'intl' && (
         <CenterCard full C={C} title="International account" subtitle="Choose the currency" Icon={Globe} onClose={() => setAddBank('choose')}>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 22, overflow: 'hidden' }}>
-            <BankAccountsList C={C} byCode={banks} codes={INTL_CURRENCIES} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
+            <BankAccountsList C={C} byCode={banks} codes={intlCodes} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
           </div>
         </CenterCard>
       )}

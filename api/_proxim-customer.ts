@@ -349,9 +349,14 @@ export async function hasDedicatedNaira(uid: number | string): Promise<boolean |
 }
 /** True when the person already has a global NGN account. */
 export async function hasGlobalNgn(uid: number | string): Promise<boolean | null> {
+  const kv = getRedis()
+  const key = `proxim:ngngl:${uid}`
+  if (kv && await kv.get(key).catch(() => null)) return true
   try {
     const r = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`)
-    return (r.accounts ?? []).some(a => String(a?.currency ?? '').toUpperCase() === 'NGN')
+    const found = (r.accounts ?? []).some(a => String(a?.currency ?? '').toUpperCase() === 'NGN')
+    if (found && kv) await kv.set(key, '1', { ex: 60 * 60 * 24 }).catch(() => undefined)
+    return found
   } catch (e) { return e instanceof ProximError && e.status === 404 ? false : null }
 }
 /**
@@ -1566,7 +1571,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The other naira account (the global NGN one, opened with the full photo-ID check) is a separate account from a separate provider and is opened on its own.
         // Asked once: if the bank cannot issue it, that is remembered and nothing asks again by itself. The person sees a note and a "Check again" button (after 30 minutes).
         // A person who already has the global NGN account keeps it: one naira account per person.
-        const canIssue = !hasNumber && nairaVerified && !c.owner && String(uid) === String(gid) && (await hasGlobalNgn(uid)) === false
+        const ownNaira = !hasNumber && kind === 'personal' && !c.owner && String(uid) === String(gid)
+        const globalNgn = ownNaira ? await hasGlobalNgn(uid) : null
+        const canIssue = ownNaira && nairaVerified && globalNgn === false
         if (canIssue && !(await provState('va', uid)) && (await allow(`vaauto:${uid}`, 4, 3600))) {
           const made = await issueNairaAccount(uid).catch(() => null)
           if (made) { await clearProv('va', uid); noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: { ...(va ?? {}), ...made } }) }
@@ -1574,7 +1581,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         noteStatus(address, kind, st)
         const vaPending = canIssue ? await provState('va', uid) : null
-        return res.status(200).json(vaPending ? { ...st, provisioning: { currencies: ['NGN'], nextAt: vaPending.nextAt } } : st)
+        // `globalNgn` tells the screens the person already has a naira account number from the full identity check, so they hide the offer of a second one.
+        return res.status(200).json({ ...st, ...(globalNgn === true ? { globalNgn: true } : {}), ...(vaPending ? { provisioning: { currencies: ['NGN'], nextAt: vaPending.nextAt } } : {}) })
       }
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)

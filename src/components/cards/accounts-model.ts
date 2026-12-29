@@ -35,5 +35,12 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
   return out
 }
 
+/**
+ * The currencies to offer for opening. One naira account per person: once someone has a naira account of either kind (listed as NGN), the second kind (NGN2) is not offered.
+ * A person who already holds both keeps seeing both, because an account that exists is never hidden.
+ */
+export const offerCodes = (codes: readonly string[], have: Record<string, unknown>): string[] =>
+  codes.filter(c => c !== 'NGN2' || !have.NGN || !!have.NGN2)
+
 export const formatBalance = (code: string, n: number | undefined) =>
   n === undefined ? code : `${code} ${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
