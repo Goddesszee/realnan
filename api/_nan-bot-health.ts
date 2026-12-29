@@ -8,7 +8,7 @@
 import { getRedis } from './_redis.js'
 import { botSend } from './_nan-bot.js'
 import { watchProxim } from './_proxim-watch.js'
-import { PROXIM_BASE_URL, proximConfigured, proximEnvironment, proximRequest, ProximError } from './_proxim.js'
+import { PROXIM_BASE_URL, proximConfigured, proximEnvironment, proximRequest, ProximError, missingFeatures } from './_proxim.js'
 import { ARC_RPC_URLS } from '../src/lib/arc-rpc.js'
 
 export interface Check { name: string; group: 'network' | 'partner' | 'storage' | 'app' | 'config'; ok: boolean; ms: number; detail: string; /** A failure here means people are affected. A non-critical failure is a heads-up. */ critical: boolean }
@@ -61,6 +61,9 @@ export async function scanApp(): Promise<Check[]> {
     timed('Payment partner key', 'partner', true, async () => {
       if (!proximConfigured()) throw new Error('PROXIM_API_KEY is not set')
       const me = await proximRequest<{ environment?: string; compliance?: { tier?: string } }>('/auth/me', { timeoutMs: 6000 })
+      // A key missing a feature makes every call that needs it fail for customers, so it is reported as down, with what to switch on.
+      const lacking = missingFeatures(me.data)
+      if (lacking?.length) throw new Error(`the key is missing: ${lacking.join(', ')}. Switch them on for this key in the Proxim Developer Portal`)
       return `${me.data.environment ?? proximEnvironment()} key accepted${me.data.compliance?.tier ? `, tier ${me.data.compliance.tier}` : ''}`
     }),
     timed('Storage (Redis)', 'storage', true, async () => {

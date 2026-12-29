@@ -136,3 +136,9 @@ Re-read full.md, llms.txt, webhooks.md, quickstart.md, wallets.md, naira.md, glo
 - **ID issue date.** Sent when given and a real past date (Proxim's example sends it); can be patched in, and the "one more detail" screen asks for it if Proxim names it.
 - **Bot.** NAN BOT now tells the owner when Proxim changes (see `docs/nan-bot.md`). Every webhook event, including new ones, was already forwarded to the bot.
 - **Not built, on purpose:** the Fraud Shield (`/risk/check-recipient`, `/risk/report`; the bank-name lookup already uses its `fraudCheck`), the sole-trader `business.categoryCode`, hosted naira KYC links, liveness, Savings, Capital and intents (not part of the NAN product).
+
+## Twentieth pass (Proxim error reports on Dec 29)
+- Key features: the live key had only `onramp`, `offramp`, `global_payouts` and `virtual_cards`. Customer wallets, transfers, bridge and deposit addresses need `wallets`, `transfers`, `bridge` and `crypto_deposits` (or `all`). This is a switch in the Proxim Developer Portal, not code. `proxim:check` and the NAN BOT "Payment partner key" row now name the missing ones, so the bot tells you when a key is short.
+- Own-account balance (admin fees): read from `GET /accounts/me` first, the wallet read second. It is remembered for 30 seconds, and a refused key (403) is not asked again for 5 minutes, so refreshing the admin pages no longer fills Proxim's error log.
+- "Card not found" (cards 102 and 127): a card Proxim cannot find is dropped from the person's list for an hour, taken out of the saved fallback ids, and not asked about again. The screen says the card is no longer available.
+- `POST /global/accounts` 404 for GHS ("We couldn't find that account") and 403 `user_global_kyc_required` for the owner's own personal KES: both are answers from Proxim's side (the bank could not find the customer; the owner's personal side has no global identity check). NAN already asks once, remembers, and shows a plain message.

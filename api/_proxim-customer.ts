@@ -151,6 +151,9 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   return fail(res, 502, err.code, `The payment partner had a problem${short}. Please try again.`)
 }
 
+/** Remembered for an hour: Proxim answered "Card not found" for this card id on this account. */
+const goneCardKey = (gid: number | string, cardId: string) => `proxim:cardgone:${proximEnvironment()}:${gid}:${cardId}`
+
 const balCacheKey = (address: string, kind: Kind) => `proxim:balcache:${proximEnvironment()}:${address.toLowerCase()}:${kind}`
 /** Forgets the saved balance of both of a person's accounts, so the next read is fresh. Called when money moves. */
 async function dropBalanceCache(address: string): Promise<void> {
@@ -1206,7 +1209,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // NAN's own key on the server, so card calls for it carry no PIN at all.
   const ownerPin = c.owner === true || String(gid) !== String(uid)
     /** The person's cards: Proxim's list, then the same list asked another way, then the card ids in the history and the ones made here. `note` says what was tried. */
-    const findCards = async (): Promise<{ cards: CardRow[]; note: string }> => {
+    const findCardsRaw = async (): Promise<{ cards: CardRow[]; note: string }> => {
       const notes: string[] = []
       for (const path of [`/global/cards/${gid}`, `/global/cards/${gid}?accountType=business`, `/global/cards/${gid}?accountType=personal`, ...(String(uid) !== String(gid) ? [`/global/cards/${uid}`] : []), `/global/cards?userId=${gid}`]) {
         try {
@@ -1242,6 +1245,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       const mine = [...(c.cardIds ?? []).map(cardId => ({ cardId, status: 'active' }) as CardRow), ...(ownerPin ? (c.meCardIds ?? []).map(cardId => ({ cardId, status: 'active', owner: 'me' }) as CardRow) : [])]
       if (mine.length) return { cards: mine, note: '' }
       return { cards: [], note: [...notes, ...(c.lastIssue ? [`issued: ${c.lastIssue}`] : [])].join('; ').slice(0, 260) }
+    }
+    /** The same list, without any card Proxim has already said it cannot find (closed, or an old id), so those are not asked about again and again. */
+    const findCards = async (): Promise<{ cards: CardRow[]; note: string }> => {
+      const r = await findCardsRaw()
+      if (!r.cards.length) return r
+      const gone = await Promise.all(r.cards.map(x => kv.get(goneCardKey(gid, x.cardId)).catch(() => null)))
+      return { ...r, cards: r.cards.filter((_, i) => !gone[i]) }
     }
 
   /**
@@ -2566,6 +2576,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     if (e instanceof ProximError && /wallet.*not found|not found.*wallet/i.test(e.message)) {
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
+    }
+    // Proxim cannot find this card (it was closed, or the id is an old one). Remember it, drop it from the lists, and say so plainly instead of asking again.
+    if (e instanceof ProximError && e.status === 404 && /^card-/.test(action) && /card not found/i.test(e.message)) {
+      const gone = str(b.cardId, 128)
+      if (ID.test(gone)) {
+        await kv.set(goneCardKey(gid, gone), '1', { ex: 3600 }).catch(() => undefined)
+        const had = (c.cardIds ?? []).includes(gone) || (c.meCardIds ?? []).includes(gone)
+        if (had) { c.cardIds = (c.cardIds ?? []).filter(x => x !== gone); c.meCardIds = (c.meCardIds ?? []).filter(x => x !== gone); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
+      }
+      return fail(res, 404, 'card_gone', 'This card is no longer available. It may have been closed. Pull to refresh your cards.')
     }
     // A card call for a customer wallet carries no PIN, so a 401 there is never "wrong PIN".
     const cardNoPin = /^card-/.test(action) && !ownerPin && action !== 'card-details'

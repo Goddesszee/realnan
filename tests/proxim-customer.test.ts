@@ -1403,3 +1403,24 @@ test('one naira account per person: the first route wins, the second is refused,
   expect(bad.log.vaIssued).toBe(0)
   bad.restore()
 })
+
+test('a card Proxim cannot find is dropped, remembered, and not asked about again', async () => {
+  const token = await activate()
+  const base = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('/global/cards/card_old/transactions')) { calls.push({ method: 'GET', url: String(url) }); return new Response(JSON.stringify({ success: false, code: 'http_404', error: 'Card not found.' }), { status: 404, headers: { 'content-type': 'application/json' } }) }
+    if (String(url).endsWith('/global/cards/-777')) return new Response(JSON.stringify({ success: true, cards: [{ cardId: 'card_mine', status: 'active' }, { cardId: 'card_old', status: 'active' }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return base(url as never, init)
+  }) as unknown as typeof fetch
+  expect((await call({ action: 'cards', address: ME, token })).body?.cards).toHaveLength(2)
+  const first = await call({ action: 'card-transactions', address: ME, token, cardId: 'card_old' })
+  expect(first.code).toBe(404)
+  expect(first.body?.code).toBe('card_gone')
+  // it is no longer listed, and asking about it again never reaches Proxim
+  expect((await call({ action: 'cards', address: ME, token })).body?.cards).toEqual([{ cardId: 'card_mine', status: 'active' }])
+  const before = calls.filter(c => c.url.includes('card_old')).length
+  expect((await call({ action: 'card-transactions', address: ME, token, cardId: 'card_old' })).code).toBe(404)
+  expect(calls.filter(c => c.url.includes('card_old')).length).toBe(before)
+  // the card that is there keeps working
+  expect((await call({ action: 'card-transactions', address: ME, token, cardId: 'card_mine' })).code).toBe(200)
+})

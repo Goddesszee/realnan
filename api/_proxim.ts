@@ -49,6 +49,21 @@ const MONEY_MOVING: RegExp[] = [
 export const isMoneyMoving = (method: string, path: string) =>
   method.toUpperCase() === 'POST' && MONEY_MOVING.some(re => re.test(path.split('?')[0]))
 
+/** The API-key features NAN needs, as Proxim's own `GET /features` names them. A key with `all` has every one of them. */
+export const REQUIRED_PROXIM_FEATURES = ['wallets', 'transfers', 'onramp', 'offramp', 'global_payouts', 'virtual_cards', 'bridge', 'crypto_deposits'] as const
+/** The features Proxim's `/auth/me` lists for the key, under whichever name it uses (`scopes` or `features`, at the top or under `key`), or null when it lists none. */
+export function keyFeatures(me: unknown): string[] | null {
+  const o = (me && typeof me === 'object' ? me : {}) as Record<string, unknown>
+  const k = (o.key && typeof o.key === 'object' ? o.key : {}) as Record<string, unknown>
+  const list = [o.scopes, o.features, k.scopes, k.features].find(Array.isArray) as unknown[] | undefined
+  return list ? list.map(x => (typeof x === 'string' ? x : x && typeof x === 'object' ? String((x as { id?: unknown }).id ?? '') : '')).filter(Boolean) : null
+}
+/** The needed features the key lacks: [] when it has them all (or `all`), null when Proxim did not say which it has. */
+export function missingFeatures(me: unknown): string[] | null {
+  const have = keyFeatures(me)
+  if (!have) return null
+  return have.includes('all') ? [] : REQUIRED_PROXIM_FEATURES.filter(f => !have.includes(f))
+}
 export const IDEMPOTENCY_RE = /^[A-Za-z0-9._:-]{8,128}$/
 export const newIdempotencyKey = () => `idem_${crypto.randomUUID()}`
 

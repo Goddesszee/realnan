@@ -40,11 +40,41 @@ export async function savePartnerId(raw: unknown): Promise<{ ok: true; id: numbe
 }
 
 export interface PartnerBalance { usdc: number | null; held: Record<string, number>; nairaVa: number }
-export async function partnerBalance(id: number): Promise<PartnerBalance> {
-  const b = (await proximRequest<Record<string, unknown>>(`/wallets/${id}/balance`)).data
+
+const readBalance = (b: Record<string, unknown>): PartnerBalance => {
   const usdc = Number(b.arcUsdc ?? b.onchainUsdc ?? b.usdc)
   const va = Number(b.nairaVaBalanceNgn)
   return { usdc: Number.isFinite(usdc) ? usdc : null, held: readFiatBalances(b.fiatBalances), nairaVa: Number.isFinite(va) && va > 0 ? va : 0 }
+}
+// The admin pages ask for this on every refresh. A short memory keeps Proxim from being asked many times a minute, and a key that is
+// missing a feature is not asked again for a few minutes (it would only be refused again, and each refusal shows in Proxim's error log).
+const MEMORY_MS = 30_000, REFUSED_MS = 5 * 60_000
+const seen = new Map<number, { at: number; value?: PartnerBalance; error?: unknown }>()
+export const forgetPartnerBalance = () => seen.clear()
+
+/**
+ * The partner account's own balance. Proxim's own-account read (GET /accounts/me) is tried first, as its guide says, and the wallet read for the same
+ * account is the fallback when that reply has no USDC figure.
+ */
+export async function partnerBalance(id: number): Promise<PartnerBalance> {
+  const hit = seen.get(id)
+  if (hit && Date.now() - hit.at < (hit.error ? REFUSED_MS : MEMORY_MS)) { if (hit.error) throw hit.error; if (hit.value) return hit.value }
+  try {
+    let value: PartnerBalance | null = null
+    try {
+      const me = (await proximRequest<Record<string, unknown>>('/accounts/me')).data
+      const inner = [me.balance, me.balances, me.hybrid, me].find((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) ?? me
+      const r = readBalance(inner)
+      if (r.usdc !== null) value = r
+    } catch { /* fall back to the wallet read */ }
+    if (!value) value = readBalance((await proximRequest<Record<string, unknown>>(`/wallets/${id}/balance`)).data)
+    seen.set(id, { at: Date.now(), value })
+    return value
+  } catch (e) {
+    // Only a refusal (a feature the key does not have) is remembered. A busy partner or a network blip is asked again next time.
+    if (e instanceof ProximError && e.status === 403) seen.set(id, { at: Date.now(), error: e })
+    throw e
+  }
 }
 
 export interface ConvertResult { converted: string[]; problems: string[] }
@@ -69,6 +99,7 @@ export async function convertPartnerHeld(id: number, pin: string): Promise<Conve
     await run(currency, { currency, amountMajor: Math.floor(amount * 100) / 100 }, amount)
   }
   if (bal.nairaVa >= 500) await run('NGN naira account', { currency: 'NGN', accountRail: 'naira_va', amountMajor: Math.floor(bal.nairaVa) }, bal.nairaVa)
+  forgetPartnerBalance()
   return out
 }
 
@@ -79,6 +110,7 @@ export async function withdrawPartnerUsdc(id: number, amount: number, pin: strin
     method: 'POST', idempotencyKey: `feewd_${id}_${Math.round(amount * 100)}_${Math.floor(Date.now() / 600_000)}`,
     body: { fromUserId: id, toAddress: to, amountUsdc: amount, pin, autoConvert: true, narration: 'NAN fees to wallet' },
   })
+  forgetPartnerBalance()
   return { to }
 }
 
@@ -99,6 +131,7 @@ export async function sweepFeesToWallet(): Promise<{ ran: boolean; sentUsdc?: nu
     // Held money is converted only when the fees are more than the USDC already there.
     const heldTotal = Object.values(before.held).reduce((n, v) => n + (v > 0 ? 1 : 0), 0) + (before.nairaVa >= 500 ? 1 : 0)
     if (heldTotal > 0 && fees.remaining > (before.usdc ?? 0) + 0.01) await convertPartnerHeld(id, pin)
+    forgetPartnerBalance()
     const after = await partnerBalance(id)
     const amount = Math.floor(Math.min(after.usdc ?? 0, fees.remaining) * 100) / 100
     if (amount < min) return { ran: true, sentUsdc: 0, note: `below $${min}` }

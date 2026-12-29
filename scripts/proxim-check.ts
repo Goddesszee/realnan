@@ -8,7 +8,7 @@
  * a prx_test_ key is the sandbox, a prx_live_ key is live. Nothing else changes when you go live.
  */
 import { normalizeCorridors } from '../src/lib/proxim-payouts'
-import { ProximError, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
+import { ProximError, missingFeatures, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
 import { describeShape } from '../api/_proxim-global'
 import { takeSnapshot } from '../api/_proxim-watch'
 import { PARTNER_BRIDGE_BPS, PARTNER_BRIDGE_FLAT_USD, PARTNER_CREATE_REUSABLE_USD, PARTNER_LOAD_BPS, PARTNER_LOAD_MIN_USD } from '../src/lib/proxim-schedule'
@@ -50,8 +50,7 @@ if (proximConfigured()) {
   await check('Customers can open global accounts (tier and key features)', async () => {
     const d = (await proximRequest<{ compliance?: { tier?: string; globalEnabled?: boolean }; scopes?: unknown; key?: { scopes?: unknown } }>('/auth/me')).data
     const tier = d.compliance?.tier, enabled = d.compliance?.globalEnabled === true
-    const scopes = [d.scopes, d.key?.scopes].find(Array.isArray) as string[] | undefined
-    const lacking = scopes ? ['wallets', 'onramp', 'global_payouts', 'virtual_cards'].filter(x => !scopes.includes(x)) : []
+    const lacking = missingFeatures(d) ?? []
     const problems: string[] = []
     if (tier !== 'global' || !enabled) problems.push(`the developer account is at tier "${tier ?? 'unknown'}": finish Business KYB at proximfi.xyz/developer (Compliance) so customers can be verified for global accounts`)
     if (lacking.length) problems.push(`the key lacks: ${lacking.join(', ')}`)
