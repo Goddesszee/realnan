@@ -6,7 +6,7 @@
 import { NgFlag } from '../ramp/NgFlag'
 import { FlagStack } from './SendIcons'
 import { useRef, useState } from 'react'
-import { ArrowRight, AtSign, Check, Globe, Landmark, Loader2, Send } from 'lucide-react'
+import { ArrowRight, AtSign, Check, Loader2, Send } from 'lucide-react'
 import { isAddress } from 'viem'
 import { getUsdc } from '@/onchain-facts'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
@@ -122,8 +122,8 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
       </div>
       {/* The same tile size as on the personal Send screen: two to a row, however many show. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <Option C={C} Icon={Globe} label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
+        <Option C={C} emoji="🌍" label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
+        {nairaRampVisible() && <Option C={C} emoji="🏧" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
   )

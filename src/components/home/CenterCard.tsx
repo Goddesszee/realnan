@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Check, ChevronRight, Copy, Globe, Landmark, Loader2, MapPin, QrCode, Send, Share2, X } from 'lucide-react'
+import { ArrowRight, AtSign, Check, ChevronRight, Copy, Loader2, MapPin, QrCode, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
-import { F } from './shared'
+import { F, MONO } from './shared'
 import { shareLink } from '../../lib/share-sheet'
 import { NgFlag } from '../ramp/NgFlag'
-import { FlagStack, PhoneScanIcon } from './SendIcons'
+import { FlagStack } from './SendIcons'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
 import { useNearby } from '../../hooks/useNearby'
@@ -40,11 +40,14 @@ export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 110
   )
 }
 
-export function Option({ C, Icon, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
+export function Option({ C, Icon, emoji, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; /** Line icon, used when there is no emoji. */ Icon?: ElementType; /** An emoji in a soft rounded square, like the Manage business shortcuts. */ emoji?: string; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
+  const soft = !!emoji
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: 104, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 8px 10px', border: 'none', borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
-      <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        <Icon size={22} strokeWidth={1.8} />
+    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: soft ? 124 : 104, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: soft ? 10 : 6, padding: '12px 8px 10px', border: soft ? `1px solid ${C.isDark ? 'rgba(18,89,245,0.28)' : '#DCE6FB'}` : 'none', borderRadius: soft ? 24 : 22, background: soft ? (C.isDark ? 'rgba(18,89,245,0.10)' : '#F5F8FF') : (C.isDark ? C.surf2 : '#F5F6F8'), fontFamily: F, color: C.text }}>
+      <span aria-hidden style={soft
+        ? { width: 58, height: 58, borderRadius: 18, boxSizing: 'border-box', background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', fontSize: 28, lineHeight: 1, fontFamily: MONO }
+        : { width: 46, height: 46, borderRadius: 23, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        {emoji ?? (Icon && <Icon size={22} strokeWidth={1.8} />)}
         {flag && <span style={{ position: 'absolute', right: -6, bottom: -6, width: 24, height: 24, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
       </span>
       <span style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', marginTop: 1, fontSize: 12, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.03em' }}>{sub}</span>}</span>
@@ -104,10 +107,10 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
         <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <Option C={C} Icon={PhoneScanIcon} label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
-        {address && <Option C={C} Icon={MapPin} label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
-        <Option C={C} Icon={Globe} label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
+        <Option C={C} emoji="📷" label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
+        {address && <Option C={C} emoji="📍" label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
+        <Option C={C} emoji="🌍" label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
+        {nairaRampVisible() && <Option C={C} emoji="🏧" label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
       {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}
     </CenterCard>

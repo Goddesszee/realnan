@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowLeftRight, AtSign, Check, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, MONO, ellipsis } from './shared'
 import { Option } from './CenterCard'
@@ -61,15 +61,15 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(agent ? {} : { justifyContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
         {/* Square tiles, two to a row, the same as Send money. */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
+          {!agent && <Option C={C} emoji="🏦" label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
           {!agent && (business
-            ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" onClick={onMove} />
-            : <Option C={C} Icon={CreditCard} label="Buy with card" onClick={() => onGo('onramp')} />)}
-          {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+            ? onMove && <Option C={C} emoji="🔀" label="Move from personal" onClick={onMove} />
+            : <Option C={C} emoji="💳" label="Buy with card" onClick={() => onGo('onramp')} />)}
+          {!agent && <Option C={C} emoji="📥" label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
           {!agent && !business && (nanHandle || onClaim) && (nanHandle
-            ? <Option C={C} Icon={nameCopied ? Check : AtSign} label={`@${nanHandle.replace(/^@/, '')}`} sub={nameCopied ? 'Link copied' : 'Copy your link'} subColor={C.blue} onClick={copyName} />
-            : <Option C={C} Icon={AtSign} label="Nαn name" sub="Claim yours" subColor={C.blue} onClick={() => onClaim?.()} />)}
-          {agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
+            ? <Option C={C} emoji={nameCopied ? '✅' : '🔗'} label={`@${nanHandle.replace(/^@/, '')}`} sub={nameCopied ? 'Link copied' : 'Copy your link'} subColor={C.blue} onClick={copyName} />
+            : <Option C={C} emoji="✨" label="Nαn name" sub="Claim yours" subColor={C.blue} onClick={() => onClaim?.()} />)}
+          {agent && <Option C={C} emoji="📥" label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
         </div>
       </div>
 
