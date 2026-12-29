@@ -22,3 +22,9 @@ test('an unreadable reply gives nothing, never a guess', () => {
   expect(readNairaVaTransactions(null)).toEqual([])
   expect(readNairaVaTransactions({ transactions: 'oops' })).toEqual([])
 })
+
+test('a naira deposit already turned into USDC stays in History as naira, from its source amount', () => {
+  const rows = readNairaVaTransactions({ transactions: [{ id: 'd9', currency: 'USDC', amountUsdc: 0.66, sourceCurrency: 'NGN', sourceAmount: 1000, createdAt: '2026-12-29T10:00:00Z', status: 'completed', type: 'deposit' }] })
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ code: 'NGN', kind: 'credit', amount: 1000 })
+})

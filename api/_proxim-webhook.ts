@@ -12,7 +12,7 @@ import { alertProximEvent } from './_nan-bot.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
-import { autoSweepForEvent, issueNairaAccountFor, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
+import { autoSweepForEvent, issueNairaAccountFor, SWEEP_EVENTS, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
@@ -179,10 +179,27 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // Answer within Proxim's 10 seconds: a slow lookup must never make it retry a delivery we already verified.
   // A deposit is also moved on, as USDC, to the person's own wallet (even when their app is closed). That can take a few calls, so it gets a little longer;
   // anything that does not finish stays in a queue and is tried again by the scheduled run, the next deposit, or the app when it opens.
+  // The follow-up of a deposit (a converted naira deposit lands as USDC about a minute later) is driven by Proxim's own retries: while the move to the wallet is
+  // not finished the delivery is answered 503, and Proxim sends it again (+1.5s, +4s, +30s, +2m, +10m). The first pass's other work (alerts, fees) is marked done
+  // so a retry only runs the move again. A deposit therefore reaches the wallet minutes after it arrives, not at the next daily run.
+  const fxKey = deliveryId ? `proxim:fx:${deliveryId}` : ''
+  const effectsDone = !!(kv && fxKey && await kv.get(fxKey).catch(() => null))
+  let sweep: { done: boolean; reason: string } | null = null
+  let finished = false
   await Promise.race([
-    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    (async () => {
+      if (!effectsDone) {
+        await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await takeReceiveFee(event, payload, deliveryId)
+        if (kv && fxKey) await kv.set(fxKey, '1', { ex: 60 * 60 * 24 }).catch(() => undefined)
+      }
+      sweep = await autoSweepForEvent(event, payload)
+      finished = true
+    })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
     new Promise(r => setTimeout(r, 8500)),
   ])
+  if (SWEEP_EVENTS.test(event) && attempt < 6 && !replay && (!finished || (sweep !== null && !(sweep as { done: boolean }).done))) {
+    return res.status(503).json({ success: false, code: 'sweep_pending', error: 'The deposit is still being moved to the wallet. Please retry.' })
+  }
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.
   if (kv && deliveryId) await kv.set(`proxim:seen:${deliveryId}`, '1', { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
   return res.status(200).json({ success: true, received: true })

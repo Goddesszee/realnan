@@ -902,6 +902,24 @@ test('a sweep that did not finish stays queued, and the scheduled run tries it a
   expect(sent.some(c => c.url.endsWith('/transfers') && (c.body as { toAddress?: string }).toAddress === ME.toLowerCase())).toBe(true)
 })
 
+test('a naira deposit that is still converting leaves the sweep unfinished, so the webhook asks Proxim to send it again; a finished one does not', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  // The naira is converted now, but the USDC is not there yet (about a minute): not done, so Proxim must retry the delivery.
+  const sent = heldProxim({ ngn: 5000 })
+  const first = await autoSweepForEvent('deposit.completed', { data: { userId: -777, currency: 'NGN', amount: 5000 } })
+  expect(sent.some(c => c.url.endsWith('/convert') && c.body?.currency === 'NGN')).toBe(true)
+  expect(first?.done).toBe(false)
+  expect([...((store.get('proxim:sweepq') as Set<string> | undefined) ?? [])]).toEqual(['-777'])
+  // Later the USDC has landed on the Proxim account: it is sent to the wallet and the sweep is done.
+  const later = heldProxim({ usd: 5 })
+  const second = await autoSweepForEvent('deposit.completed', { data: { userId: -777, currency: 'NGN', amount: 5000 } })
+  expect(later.some(c => c.url.endsWith('/transfers') && (c.body as { toAddress?: string }).toAddress === ME.toLowerCase())).toBe(true)
+  expect(second?.done).toBe(true)
+  // An event that is not a deposit, or an id we do not know, is not a sweep at all.
+  expect(await autoSweepForEvent('card.frozen', { data: { userId: -777 } })).toBeNull()
+})
+
 // ── non-naira account fees: $2 to open (paid first), $3 a month (agreed), close, and 3% on money received ──
 
 test('opening a non-naira account needs the person to agree to the fees, and the $1 opening fee paid first', async () => {

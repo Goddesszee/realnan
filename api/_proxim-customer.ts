@@ -732,7 +732,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     const readNow = async () => { const r = await readBalanceWithRetry<Held>(`/wallets/${uid}/balance`); const v = Number(r.arcUsdc ?? r.onchainUsdc); return { usdc: Number.isFinite(v) && v > 0 ? v : 0, fiat: readFiatBalances(r.fiatBalances) } }
     const first = await readNow()
     // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
-    const MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+    const MIN: Record<string, number> = { NGN: 500, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
     const converted: string[] = [], left: string[] = []
     let converting = false
     for (const [code, held] of Object.entries(first.fiat)) {
@@ -753,7 +753,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     }
     const now = converted.length ? await readNow() : first
     const amt = Math.floor(now.usdc * 100) / 100
-    if (amt < 0.5) return ok({ settled: 0, converted, left, ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : 'nothing_to_move' })
+    if (amt < 0.25) return ok({ settled: 0, converted, left, ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : 'nothing_to_move' })
     try {
       await post('/transfers', { fromUserId: uid, toAddress: dest, amountUsdc: amt, narration: 'NAN to wallet' }, `settle_nan_${uid}_${Math.round(amt * 100)}_${bucket}`)
     } catch (e) {
@@ -921,14 +921,15 @@ export async function queueSweep(userId: unknown, on: boolean): Promise<void> {
 export const SWEEP_EVENTS = /^(deposit\.completed|deposit\.conversion_updated|payout\.failed)$/
 
 /** Runs the sweep for one webhook event, and keeps the account in the queue until it is done. Never throws. */
-export async function autoSweepForEvent(event: string, payload: unknown): Promise<void> {
-  if (!SWEEP_EVENTS.test(event)) return
+export async function autoSweepForEvent(event: string, payload: unknown): Promise<{ done: boolean; reason: string } | null> {
+  if (!SWEEP_EVENTS.test(event)) return null
   const data = payload && typeof payload === 'object' ? (payload as { data?: { userId?: unknown } }).data : undefined
   const id = data?.userId
-  if (id === undefined || id === null) return
+  if (id === undefined || id === null) return null
   await queueSweep(id, true)
   const r = await sweepForProximUser(id).catch(() => ({ done: false, reason: 'failed' }))
   if (r.done) await queueSweep(id, false)
+  return { done: r.done, reason: r.reason }
 }
 
 /** The scheduled run: tries every account in the queue once (about 20, within the time the platform allows). */

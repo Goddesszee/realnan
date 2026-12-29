@@ -92,11 +92,13 @@ export function readNairaVaTransactions(raw: unknown): WalletTx[] {
     if (!isObj(e)) continue
     const id = text(e.id) || text(e.transactionId) || text(e.reference) || text(e.sessionId) || text(e.sessionID)
     const at = text(e.createdAt) || text(e.created_at) || text(e.paidAt) || text(e.settledAt) || text(e.date) || text(e.timestamp)
-    const amount = Math.abs(Number(e.amountNgn ?? e.amount ?? e.sourceAmount))
+    // A naira deposit that Proxim already turned into USDC names the naira side as its source (`sourceCurrency` NGN, `sourceAmount`), so it stays in History as naira.
+    const fromNgn = text(e.sourceCurrency).toUpperCase() === 'NGN'
+    const amount = Math.abs(Number(fromNgn ? e.amountNgn ?? e.sourceAmount : e.amountNgn ?? e.amount ?? e.sourceAmount))
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
     const kind: 'credit' | 'debit' = /out|debit|payout|withdraw|sent|send|spend|fee/.test(dir) ? 'debit' : 'credit'
     const cur = text(e.currency || e.sourceCurrency).toUpperCase()
-    if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || amount <= 0 || (cur && cur !== 'NGN')) continue
+    if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || amount <= 0 || (cur && cur !== 'NGN' && !fromNgn)) continue
     out.push({
       id, code: 'NGN', at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed',
       note: text(e.narration) || text(e.description) || (kind === 'credit' ? 'Naira deposit' : 'Naira payout'),
