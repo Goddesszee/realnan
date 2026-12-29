@@ -32,6 +32,7 @@ import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { collectDueFees } from './_acct-fee-collect.js'
+import { isOpenFeeWaived } from './_acct-fee-waiver.js'
 import { normStatus, saveContact } from './_contacts.js'
 
 /** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
@@ -331,8 +332,10 @@ async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Cust
   const exempt = c.owner === true || typeof lk?.ownerUserId === 'number'
   const subs = exempt ? [] : await subsFor(kv as unknown as SubKv, uid, kind, FEE_CURRENCIES)
   const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
+  // Only the opening fee can be waived for a person. The monthly fee is still charged.
+  const openWaived = !exempt && await isOpenFeeWaived(kv as never, address)
   return {
-    openFeeUsd: ACCT_OPEN_FEE_MICRO / 1e6, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
+    openFeeUsd: openWaived ? 0 : ACCT_OPEN_FEE_MICRO / 1e6, openFeeWaived: openWaived, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
     // Each currency's monthly price in dollars. How it is made up stays internal: people only see what they pay.
     monthly: Object.fromEntries(Object.entries(await monthlyPrices(FEE_CURRENCIES)).map(([k, v]) => [k, { usd: v.usd }])),
     subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt, monthlyUsd: (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6 })),
@@ -1821,6 +1824,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const linked = await loadLinkedFor(address, kind)
         // A non-naira account costs $2 to open (paid first, in USDC) and $3 a month (agreed now). The naira account and the owner's own accounts pay none.
         const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number'
+        // A person on the waiver list pays no opening fee, but still agrees to and pays the monthly fee.
+        const openWaived = !exempt && await isOpenFeeWaived(kv as never, address)
+        const feeLabel = (monthlyMicro: number) => `${openWaived ? 'opening fee waived + ' : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + `}$${(monthlyMicro / 1e6).toFixed(2)}/month`
         let undoFee: () => Promise<void> = async () => undefined
         let agreedMonthlyMicro = 0
         // NAN BOT tells the owner when an account is opened, or when it could not be, with who it is and why (api/_account-watch.ts).
@@ -1839,8 +1845,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           const attemptId = /^[A-Za-z0-9]{16,64}$/.test(str(b.attemptId, 64)) ? str(b.attemptId, 64) : crypto.randomUUID().replace(/-/g, '')
           const feeAttempt = `open_${currency}_${attemptId}`
           const scope = acctScope(kind)
-          const spent = await spendFee(kv as unknown as FeeKv, address, feeAttempt, 0, scope, ACCT_OPEN_FEE_MICRO)
-          if (spent.ok) undoFee = () => refundFee(kv as unknown as FeeKv, address, feeAttempt, scope)
+          const spent = openWaived ? { ok: true as const, repeat: false } : await spendFee(kv as unknown as FeeKv, address, feeAttempt, 0, scope, ACCT_OPEN_FEE_MICRO)
+          if (openWaived) { /* no opening fee for this person */ } else if (spent.ok) undoFee = () => refundFee(kv as unknown as FeeKv, address, feeAttempt, scope)
           else if (b.fundFrom === 'held') {
             // Paid from the money held at the bank side: taken first by a transfer to Nαn's account (held money is converted to cover it).
             const pin = str(b.pin, 12)
@@ -1872,7 +1878,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             // A linked account that can only be read cannot open new ones: say that, not the partner's own words.
             const readOnly = readOnlyLinked && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429
             await tell(watchAccountFailed(
-              { ...watchCtx, feeText: exempt ? undefined : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + $${((agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) / 1e6).toFixed(2)}/month` },
+              { ...watchCtx, feeText: exempt ? undefined : feeLabel(agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) },
               readOnly ? new Error(`linked_read_only: ${e instanceof Error ? e.message : ''}`) : e,
             ))
             throw e
@@ -1881,7 +1887,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
             if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: agreedMonthlyMicro || m.micro, proximMicro: m.proximMicro })) }
           }
-          await tell(watchAccountOpened({ ...watchCtx, feeText: exempt ? undefined : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + $${((agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) / 1e6).toFixed(2)}/month` }, out))
+          await tell(watchAccountOpened({ ...watchCtx, feeText: exempt ? undefined : feeLabel(agreedMonthlyMicro || ACCT_MONTHLY_FEE_MICRO) }, out))
           return out
         }
         if (ownerBizOk) return res.status(200).json(await settle(ownerBiz, () => openAccount({ userId: ownerBiz, currency, accountType: 'business' })))
@@ -1914,6 +1920,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           return have?.monthlyMicro ?? (cur ? (await monthlyFeeMicro(cur)).micro : ACCT_MONTHLY_FEE_MICRO)
         }
         const monthly = str(b.purpose, 8) === 'monthly'
+        // Nothing to pay to open for a person whose opening fee is waived: a zero amount tells the app to go ahead.
+        if (!monthly && await isOpenFeeWaived(kv as never, address)) return res.status(200).json({ success: true, quoteId: '', to: '', payMicro: 0, requiredMicro: 0, creditMicro: 0, bps: 0, payUsd: 0, requiredUsd: 0, creditUsd: 0 })
         const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), monthly ? await monthlyFor() : ACCT_OPEN_FEE_MICRO, monthly ? 'monthly' : 'open')
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }

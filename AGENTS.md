@@ -212,3 +212,5 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 ## Rule from the owner: business and personal money never mix
 - Business funds only ever go to the business wallet (or stay in the business account at Proxim). They are never sent, suggested or offered to the personal wallet, and personal funds are never used for business.
 - Anything that moves money (withdrawals, held-money moves, sweeps, top-ups) must pick its destination from the workspace that is open, never fall back to the other one.
+
+- Opening fee: currently off for everyone (`api/_acct-fee-waiver.ts`). Set `ACCT_OPEN_FEE_FREE_FOR_ALL=false` on the server to bring the $1 back; then `ACCT_OPEN_FEE_WAIVER_EMAILS` (comma-separated verified Nαn emails) waives it for just those people. The monthly fee is always charged. Tests: `tests/acct-fee-waiver.test.ts`.

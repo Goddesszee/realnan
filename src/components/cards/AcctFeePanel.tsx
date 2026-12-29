@@ -68,7 +68,7 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
       <Row k="Monthly fee" v={usd(priceOf(fees, currency))} />
       {fees.creditUsd > 0 && <Row k="Credit already paid" v={usd(Math.min(fees.creditUsd, fees.openFeeUsd))} />}
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
-        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month, starting on the next 1st. You can pay it ahead from your wallet. Otherwise it is taken from your account, or from the next money you receive in it. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it.
+        {fees.openFeeUsd > 0 ? 'The opening fee is paid in USDC from your wallet before the account is made. ' : 'There is no opening fee. '}The monthly fee is charged at 12:00am on the 1st of every month, starting on the next 1st. You can pay it ahead from your wallet. Otherwise it is taken from your account, or from the next money you receive in it. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it.
       </div>
       <div onClick={() => setAgree(!agree)} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
         <Tick checked={agree} onChange={setAgree} />
