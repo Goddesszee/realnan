@@ -31,6 +31,19 @@ function loadPicture(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
+/**
+ * An amount as a person reads it: two decimals ("7.02", "1,250.00"), never a long tail like 7.016604137136862. A tiny amount under one cent keeps up to six
+ * decimals so it does not show as zero. Anything that is not a plain number (a figure with a currency sign, say) is left exactly as it was.
+ */
+export function moneyText(value: string | number): string {
+  const text = String(value).trim()
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return text
+  const n = Number(text)
+  if (!Number.isFinite(n)) return text
+  if (n === 0 || Math.abs(n) >= 0.01) return n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+}
+
 export interface ReceiptRowData { label: string; value: string; mono?: boolean }
 
 /** A long name shortened to its first and last word ("Zara Patience Fatolu" becomes "Zara Fatolu"). Two words or fewer are left as they are. */
@@ -78,8 +91,8 @@ export function receiptFields(r: ReceiptData) {
   return {
     rows: r.rows ?? rows, token,
     sign: r.sign === '+' ? '+' : r.sign === '-' ? '-' : '',
-    amount: String(r.amount),
-    narrative: shortenPayoutText(r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`)),
+    amount: moneyText(r.amount),
+    narrative: shortenPayoutText(r.description || (isIn ? `Received ${moneyText(r.amount)} ${token}` : `Sent ${moneyText(r.amount)} ${token}`)),
     status: ok ? { text: 'Completed', bg: '#E8F8EF', fg: '#1A7A42' }
       : pending ? { text: 'Pending', bg: '#FFF8E1', fg: '#B45309' }
       : { text: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Unknown', bg: '#FEE8E8', fg: '#EF4444' },
@@ -166,12 +179,11 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   const headH = t ? 118 : 136
   const heroH = t ? (t.bad ? 290 : 380) : 126 + 62 + narrative.length * 38 + 4
   const tearH = t ? 40 : 52
-  const rowsH = f.rows.length * rowH + 18
-  // bank details the person can also be paid on (naira and international accounts)
-  const pd = (data.payDetails ?? []).slice(0, 6)
-  const payH = pd.length ? 96 + pd.reduce((s, a) => s + 62 + a.rows.length * 42 + 16, 0) : 0
-  const footH = t ? 128 : 160
-  const H = 24 + headH + heroH + tearH + rowsH + payH + footH + 24
+  // the details sit in a soft panel under a small heading
+  const panelPad = 14, labelH = 64
+  const rowsH = labelH + f.rows.length * rowH + panelPad * 2 + 14
+  const footH = 262
+  const H = 24 + headH + heroH + tearH + rowsH + footH + 24
   const cardY = 24, cardH = H - 48
 
   const canvas = document.createElement('canvas')
@@ -234,7 +246,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   if (!t) {
     ctx.fillStyle = MUTED
     ctx.font = `600 18px ${SANS}`
-    spaced(ctx, 'PAYMENT RECEIPT', left, y + 36, 3.2)
+    spaced(ctx, f.sign === '+' ? 'PAYMENT RECEIVED' : f.sign === '-' ? 'PAYMENT SENT' : 'PAYMENT RECEIPT', left, y + 36, 3.2)
     const amountText = `${f.sign}${f.amount}`
     let size = 84
     ctx.font = `600 ${size}px ${SANS}`
@@ -304,40 +316,24 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.beginPath(); ctx.arc(CX, tearY, 22, 0, Math.PI * 2); ctx.fill()
   ctx.beginPath(); ctx.arc(CX + CW, tearY, 22, 0, Math.PI * 2); ctx.fill()
 
-  // detail rows
-  y = tearY + tearH / 2 + 4
+  // details: a small heading, then the rows in a soft panel
+  y = tearY + tearH / 2
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `600 17px ${SANS}`
+  spaced(ctx, t ? 'TRANSFER DETAILS' : 'TRANSACTION DETAILS', left, y + 40, 3.2)
+  const panelY = y + labelH - 6, panelH = f.rows.length * rowH + panelPad * 2
+  ctx.fillStyle = '#F6F8FD'; roundRect(ctx, left - 26, panelY, right - left + 52, panelH, 24); ctx.fill()
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke()
+  const rowsTop = panelY + panelPad
   f.rows.forEach((row, i) => {
-    const cy = y + rowH * i + rowH / 2
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `500 23px ${SANS}`
+    const cy = rowsTop + rowH * i + rowH / 2
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `500 22px ${SANS}`
     ctx.fillText(row.label, left, cy)
     ctx.textAlign = 'right'; ctx.fillStyle = INK
-    ctx.font = row.mono ? `600 21px ${MONO}` : `600 23px ${SANS}`
+    ctx.font = row.mono ? `600 20px ${MONO}` : `600 22px ${SANS}`
     ctx.fillText(row.value, right, cy)
-    if (i < f.rows.length - 1) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, y + rowH * (i + 1)); ctx.lineTo(right, y + rowH * (i + 1)); ctx.stroke() }
+    if (i < f.rows.length - 1) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, rowsTop + rowH * (i + 1)); ctx.lineTo(right, rowsTop + rowH * (i + 1)); ctx.stroke() }
   })
   y += rowsH
-
-  // other ways to pay: the naira account and the international accounts
-  if (pd.length) {
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.font = `600 18px ${SANS}`
-    spaced(ctx, 'OTHER WAYS TO PAY', left, y + 40, 3.2)
-    ctx.fillStyle = MUTED; ctx.font = `500 21px ${SANS}`
-    ctx.fillText('Pay by bank transfer to any of these accounts', left, y + 72)
-    y += 96
-    for (const a of pd) {
-      const h = 62 + a.rows.length * 42 + 8
-      ctx.fillStyle = 'rgba(18,89,245,0.06)'; roundRect(ctx, left - 14, y, right - left + 28, h, 22); ctx.fill()
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = BLUE; ctx.font = `600 23px ${SANS}`
-      ctx.fillText(`${a.title} (${a.code})`, left + 4, y + 32)
-      a.rows.forEach(([k, v], i) => {
-        const cy = y + 62 + i * 42 + 16
-        ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `500 20px ${SANS}`; ctx.fillText(k, left + 4, cy)
-        ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = `600 20px ${MONO}`
-        ctx.fillText(v.length > 34 ? `${v.slice(0, 33)}…` : v, right - 4, cy)
-      })
-      y += h + 8
-    }
-  }
 
   // reference strip: bars made from this receipt's own reference
   const rand = seeded(ref + String(f.amount))
@@ -353,8 +349,14 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'
   ctx.fillStyle = MUTED; ctx.font = `600 18px ${MONO}`
   ctx.fillText(ref, mid, barTop + barH + 30)
-  ctx.font = `500 19px ${SANS}`; ctx.fillStyle = '#9AA3B5'
-  ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, barTop + barH + 62)
+  // a quiet sign-off
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mid - 40, barTop + barH + 56); ctx.lineTo(mid + 40, barTop + barH + 56); ctx.stroke()
+  ctx.fillStyle = INK; ctx.font = `600 22px ${SANS}`
+  ctx.fillText('Thank you for using Nαn', mid, barTop + barH + 92)
+  ctx.fillStyle = MUTED; ctx.font = `500 18px ${SANS}`
+  ctx.fillText('This is an electronic receipt. Keep it for your records.', mid, barTop + barH + 120)
+  ctx.font = `500 17px ${SANS}`; ctx.fillStyle = '#A3ABBB'
+  ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, barTop + barH + 148)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')

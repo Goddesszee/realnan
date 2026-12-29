@@ -1,9 +1,8 @@
 import { toast } from 'sonner'
 import { nanLogoSvg } from './brand-logo'
-import { buildReceiptImage as drawReceiptImage, convertedRows, receiptReference, shortenPayoutText, TAGLINE } from './receipt-image'
+import { buildReceiptImage as drawReceiptImage, convertedRows, moneyText, receiptReference, shortenPayoutText, TAGLINE } from './receipt-image'
 import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
-import { fetchPayDetails, type PayAccount } from './pay-details'
 import { printReceiptImage } from './receipt-print'
 import { receiptPdf } from './receipt-pdf'
 import { fetchRampOrders, type RampOrder } from './naira-ramp'
@@ -38,8 +37,6 @@ export interface ReceiptData {
   counterparty?: string   // the other party's address
   sender?: string         // explicit sender address (own wallet on send)
   receiver?: string       // explicit receiver address (own wallet on a payment received)
-  /** Bank details the receiver can also be paid on (naira and international). Looked up for the receiver when not given. */
-  payDetails?: PayAccount[]
   txHash?: string
   id?: string
   /** The issuer's logo (a small image as a data URL), shown beside the status. */
@@ -66,7 +63,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
   const token   = r.token ?? 'USDC'
   const shortTx = r.txHash ? `${r.txHash.slice(0, 8)}…${r.txHash.slice(-4)}` : null
   const refCode = receiptReference(r)
-  const narrative = shortenPayoutText(r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`))
+  const narrative = shortenPayoutText(r.description || (isIn ? `Received ${moneyText(r.amount)} ${token}` : `Sent ${moneyText(r.amount)} ${token}`))
 
   const txUrl = r.txHash
     ? `${EXPLORER[(network).toLowerCase()] ?? EXPLORER['arc']}/tx/${r.txHash}`
@@ -98,11 +95,6 @@ export function buildReceiptHtml(r: ReceiptData): string {
       ${cellContent}
     </div>`
   }).join('')
-
-  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-  const payHtml = (r.payDetails ?? []).length
-    ? `<div style="margin-top:18px;"><div style="font-size:11px;font-weight:600;letter-spacing:0.18em;color:#1259F5;text-transform:uppercase;margin-bottom:8px;">Other ways to pay</div>${(r.payDetails ?? []).map(a => `<div style="background:rgba(18,89,245,0.06);border-radius:14px;padding:10px 14px;margin-bottom:8px;"><div style="font-size:13px;font-weight:600;color:#1259F5;margin-bottom:4px;">${esc(a.title)} (${esc(a.code)})</div>${a.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:12px;"><span style="color:#888;">${esc(k)}</span><span style="font-weight:600;color:#111;text-align:right;word-break:break-all;font-family:Menlo,Courier New,monospace;">${esc(v)}</span></div>`).join('')}</div>`).join('')}</div>`
-    : ''
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -140,7 +132,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <div style="margin-bottom:6px;">
       <div style="font-size:13px;color:#888;margin-bottom:8px;">Nαn receipt</div>
       <div style="font-size:clamp(34px,12vw,52px);font-weight:600;color:#111;letter-spacing:-0.04em;line-height:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;word-break:break-all;">
-        <span>${r.amount}</span>
+        <span>${moneyText(r.amount)}</span>
         <span style="font-size:22px;font-weight:600;color:#888;">${token}</span>
       </div>
     </div>
@@ -154,7 +146,6 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <!-- ⑤ Detail rows -->
     <div>${rowsHtml}</div>
 
-    ${payHtml}
     <!-- ⑥ Footer -->
     <div style="text-align:center;font-size:11px;color:#ccc;margin-top:20px;padding-top:14px;border-top:1px solid #f0f0f0;">
       ${TAGLINE} &nbsp;·&nbsp; Powered by Nαn &nbsp;·&nbsp; nanarc.xyz
@@ -170,20 +161,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 // Drawn in the browser (see receipt-image.ts): no server, no popup. A PNG saves with one tap and shares to WhatsApp or any app as a real image.
 /** The receipt picture. A payment the person sent carries their own logo when they have one. */
 export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
-  return drawReceiptImage(withMyLogo(await withPayDetails(data)))
-}
-
-/** The receiver's address on a receipt: where the money went. */
-function receiverOf(r: ReceiptData): string | undefined {
-  return r.sign === '+' ? (r.receiver ?? (r.sender && r.sender !== r.counterparty ? r.sender : undefined)) : r.counterparty
-}
-
-/** Adds the receiver's bank details (naira and international) to a receipt, when they have shared any. A slow lookup never holds the receipt back. */
-export async function withPayDetails(data: ReceiptData): Promise<ReceiptData> {
-  if (data.payDetails !== undefined || data.rows || data.transfer) return data
-  // The receipt is not held back for this: a lookup that has not answered within a moment is left out.
-  const list = await Promise.race([fetchPayDetails(receiverOf(data)), new Promise<PayAccount[]>(r => setTimeout(() => r([]), 700))])
-  return list.length ? { ...data, payDetails: list } : data
+  return drawReceiptImage(withMyLogo(data))
 }
 
 /**

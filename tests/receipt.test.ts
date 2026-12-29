@@ -53,3 +53,27 @@ describe('receipt design', () => {
     expect(receiptFields({ ...base, rows: [{ label: 'Bank', value: 'GTBank' }] }).rows).toEqual([{ label: 'Bank', value: 'GTBank' }])
   })
 })
+
+describe('receipt amount and content', () => {
+  test('an amount reads as money: two decimals, never a long tail', async () => {
+    const { moneyText } = await import('../src/lib/receipt-image')
+    expect(moneyText('7.016604137136862')).toBe('7.02')
+    expect(moneyText(12.5)).toBe('12.50')
+    expect(moneyText('1250')).toBe('1,250.00')
+    expect(moneyText('0.004')).toBe('0.004')
+    expect(moneyText('0')).toBe('0.00')
+    // a figure that carries a currency sign is not touched
+    expect(moneyText('₦5,000.00')).toBe('₦5,000.00')
+  })
+  test('the receipt shows the tidy amount, in the picture fields and the page', async () => {
+    const { receiptFields } = await import('../src/lib/receipt-image')
+    const r = { ...base, sign: '+' as const, amount: '7.016604137136862' }
+    expect(receiptFields(r).amount).toBe('7.02')
+    expect(receiptFields(r).narrative).toBe('Received 7.02 USDC')
+    expect(buildReceiptHtml(r)).toContain('7.02')
+    expect(buildReceiptHtml(r)).not.toContain('7.016604')
+  })
+  test('a receipt is proof of a payment: it never carries "other ways to pay" bank details', () => {
+    expect(buildReceiptHtml({ ...base, sign: '+' as const })).not.toMatch(/other ways to pay/i)
+  })
+})
