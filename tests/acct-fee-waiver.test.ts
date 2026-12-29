@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isOpenFeeWaived, openFeeFreeForAll, waivedEmails } from '../api/_acct-fee-waiver'
+import { isOpenFeeWaived, accountFeesOff, waivedEmails } from '../api/_acct-fee-waiver'
 
 const WALLET = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 const OTHER = '0x1111111111111111111111111111111111111111'
@@ -37,11 +37,32 @@ test('a failed lookup never waives', async () => {
   expect(await isOpenFeeWaived(kv as never, WALLET, LIST, false)).toBe(false)
 })
 
-test('while the fee is off everyone is waived, and the setting brings it back', async () => {
-  expect(openFeeFreeForAll(undefined)).toBe(true)
-  expect(openFeeFreeForAll('')).toBe(true)
-  expect(openFeeFreeForAll('false')).toBe(false)
-  expect(openFeeFreeForAll('0')).toBe(false)
+test('fees are off until the set time and come back on their own, and the setting can override both ways', async () => {
+  const before = Date.parse('2026-12-30T10:00:00Z'), after = Date.parse('2026-12-30T11:00:00Z')
+  expect(accountFeesOff(before, {})).toBe(true)
+  expect(accountFeesOff(after, {})).toBe(false)
+  expect(accountFeesOff(before, { off: 'false' })).toBe(false)
+  expect(accountFeesOff(after, { until: '2027-01-05T09:00:00Z' })).toBe(true)
+  expect(accountFeesOff(after, { until: 'garbage' })).toBe(false)
   const kv = store({}, {})
   expect(await isOpenFeeWaived(kv, OTHER, '', true)).toBe(true)
+})
+
+test('while fees are off the monthly run charges and warns nobody, and skips the month that came due', async () => {
+  const { newSub, runAcctFees, saveSub, getSub } = await import('../api/_acct-fees')
+  const m = new Map<string, unknown>()
+  const kv = {
+    get: async <T,>(k: string) => (m.get(k) as T) ?? null,
+    set: async (k: string, v: unknown) => { m.set(k, v); return 'OK' },
+    sadd: async (k: string, ...v: string[]) => { const s = (m.get(k) as Set<string>) ?? new Set<string>(); v.forEach(x => s.add(x)); m.set(k, s); return v.length },
+    smembers: async <T,>(k: string) => [...((m.get(k) as Set<string>) ?? [])] as T[],
+  }
+  await saveSub(kv, newSub({ gid: 1, address: WALLET, kind: 'personal', currency: 'MXN', now: Date.parse('2027-01-10T10:00:00Z') }))
+  let calls = 0
+  const r = await runAcctFees({ kv, now: Date.parse('2027-02-01T10:00:00Z'), feesOff: true, charge: async () => { calls++; return 'paid' }, notify: async () => { calls++ } })
+  expect(calls).toBe(0)
+  expect(r.charged).toBe(0)
+  const s = await getSub(kv, 1, 'MXN', 'personal')
+  expect(s?.status).toBe('active')
+  expect(s!.nextChargeAt).toBeGreaterThan(Date.parse('2027-02-01T10:00:00Z'))
 })

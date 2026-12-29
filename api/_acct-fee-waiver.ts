@@ -14,14 +14,25 @@ export function waivedEmails(env: string | undefined = process.env.ACCT_OPEN_FEE
   return (env ?? '').split(/[,\s;]+/).map(e => e.trim().toLowerCase()).filter(e => /^\S+@\S+\.\S+$/.test(e))
 }
 
+/** Account fees are off until this moment (30 December 2026, 10:52 UTC, 12 hours after they were switched off), then they come back on by themselves. */
+export const DEFAULT_FEES_OFF_UNTIL = '2026-12-30T10:52:20Z'
+
 /**
- * For now nobody pays the $1 opening fee. Set ACCT_OPEN_FEE_FREE_FOR_ALL=false (or 0) on the server to bring it back for everyone
- * except the people on the waiver list.
+ * Whether account fees (the $1 opening fee and the monthly fee) are off right now.
+ *  - ACCT_FEES_OFF=false (or 0, no, off) brings them back at once.
+ *  - ACCT_FEES_OFF_UNTIL (a date and time such as 2027-01-05T09:00:00Z) moves the moment they come back. A value that is not a date is ignored.
+ *  - Otherwise they are off until DEFAULT_FEES_OFF_UNTIL.
+ * The time is checked on every request, so nothing needs a redeploy or a restart when it passes.
  */
-export const openFeeFreeForAll = (env: string | undefined = process.env.ACCT_OPEN_FEE_FREE_FOR_ALL): boolean => !/^(false|0|no|off)$/i.test((env ?? '').trim())
+export function accountFeesOff(now: number = Date.now(), env: { off?: string; until?: string } = { off: process.env.ACCT_FEES_OFF, until: process.env.ACCT_FEES_OFF_UNTIL }): boolean {
+  if (/^(false|0|no|off)$/i.test((env.off ?? '').trim())) return false
+  const custom = Date.parse((env.until ?? '').trim())
+  const until = Number.isFinite(custom) ? custom : Date.parse(DEFAULT_FEES_OFF_UNTIL)
+  return now < until
+}
 
 /** True when this wallet pays no opening fee: everyone while the fee is off, otherwise a verified Nαn user whose email is on the waiver list. A lookup that fails never waives. */
-export async function isOpenFeeWaived(kv: WaiverKv, address: string, env?: string, freeForAll: boolean = openFeeFreeForAll()): Promise<boolean> {
+export async function isOpenFeeWaived(kv: WaiverKv, address: string, env?: string, freeForAll: boolean = accountFeesOff()): Promise<boolean> {
   if (freeForAll) return true
   const list = waivedEmails(env)
   if (!list.length || !address) return false

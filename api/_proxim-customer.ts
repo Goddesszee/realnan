@@ -32,7 +32,7 @@ import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { collectDueFees } from './_acct-fee-collect.js'
-import { isOpenFeeWaived } from './_acct-fee-waiver.js'
+import { accountFeesOff, isOpenFeeWaived } from './_acct-fee-waiver.js'
 import { normStatus, saveContact } from './_contacts.js'
 
 /** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
@@ -329,7 +329,7 @@ async function heldIn(gid: number | string, kind: Kind, currency: string): Promi
 /** The fees shown beside a person's non-naira accounts: the prices, their opening-fee credit, and each account's monthly charge. */
 async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Customer, uid: number | string, address: string, kind: Kind) {
   const lk = await loadLinkedFor(address, kind)
-  const exempt = c.owner === true || typeof lk?.ownerUserId === 'number'
+  const exempt = c.owner === true || typeof lk?.ownerUserId === 'number' || accountFeesOff()
   const subs = exempt ? [] : await subsFor(kv as unknown as SubKv, uid, kind, FEE_CURRENCIES)
   const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
   // Only the opening fee can be waived for a person. The monthly fee is still charged.
@@ -1011,7 +1011,8 @@ export async function openAfricanAccounts(uid: number | string, have: Set<string
   const waiting = await provState('afr', uid)
   if (waiting && !manual) return { opened: [], pending: waiting }
   const closed = new Set((await subsFor(kv as unknown as SubKv, uid, kind, [...FREE_ACCOUNT_CURRENCIES]).catch(() => [])).filter(x => x.status === 'closed').map(x => x.currency))
-  let missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur))
+  // A currency that is paused (src/lib/account-currencies.ts) is not asked for, so nobody is shown a failure for it.
+  let missing = FREE_ACCOUNT_CURRENCIES.filter(cur => !have.has(cur) && !closed.has(cur) && accountCurrencyOpen(cur))
   // One naira account per person: someone who already has the dedicated naira account (or whose answer could not be read) is not given a global NGN one too.
   if (missing.includes('NGN') && (await hasDedicatedNaira(uid)) !== false) missing = missing.filter(cur => cur !== 'NGN')
   if (!missing.length) { if (waiting) await clearProv('afr', uid); return { opened: [], pending: null } }
@@ -1728,7 +1729,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const again = await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null)
             if (again?.accounts) list = again.accounts.map((a, i) => { if (!isObj(a)) return a; const n = readGlobalAccount(a, i); const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_')))); return { ...a, ...found } })
           }
-          const stillMissing = out.pending?.currencies.filter(cur => !list.some(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase() === cur)) ?? []
+          const stillMissing = out.pending?.currencies.filter(cur => accountCurrencyOpen(cur) && !list.some(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase() === cur)) ?? []
           if (out.pending && stillMissing.length) provisioning = { currencies: stillMissing, nextAt: out.pending.nextAt }
         }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
@@ -1823,14 +1824,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const ownerBizOk = ownerBiz !== null && (await ownerCompliance()).business
         const linked = await loadLinkedFor(address, kind)
         // A non-naira account costs $2 to open (paid first, in USDC) and $3 a month (agreed now). The naira account and the owner's own accounts pay none.
-        const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number'
+        // While account fees are off (api/_acct-fee-waiver.ts) nobody pays or agrees to anything to open an account.
+        const feesOff = accountFeesOff()
+        const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number' || feesOff
         // A person on the waiver list pays no opening fee, but still agrees to and pays the monthly fee.
         const openWaived = !exempt && await isOpenFeeWaived(kv as never, address)
         const feeLabel = (monthlyMicro: number) => `${openWaived ? 'opening fee waived + ' : `$${ACCT_OPEN_FEE_MICRO / 1e6} opening + `}$${(monthlyMicro / 1e6).toFixed(2)}/month`
         let undoFee: () => Promise<void> = async () => undefined
         let agreedMonthlyMicro = 0
         // NAN BOT tells the owner when an account is opened, or when it could not be, with who it is and why (api/_account-watch.ts).
-        const watchCtx: AcctWatchCtx = { address, kind, currency, userId: uid, businessName: c.businessName, route: 'global', ownerAccount: exempt && feeBearing(currency) }
+        const watchCtx: AcctWatchCtx = { address, kind, currency, userId: uid, businessName: c.businessName, route: 'global', ownerAccount: exempt && feeBearing(currency) && !feesOff }
         const readOnlyLinked = !!(linked && !linked.ownerUserId && !c.owner)
         if (!exempt) {
           const current = (await monthlyFeeMicro(currency)).micro
@@ -1921,7 +1924,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         const monthly = str(b.purpose, 8) === 'monthly'
         // Nothing to pay to open for a person whose opening fee is waived: a zero amount tells the app to go ahead.
-        if (!monthly && await isOpenFeeWaived(kv as never, address)) return res.status(200).json({ success: true, quoteId: '', to: '', payMicro: 0, requiredMicro: 0, creditMicro: 0, bps: 0, payUsd: 0, requiredUsd: 0, creditUsd: 0 })
+        if (accountFeesOff() || (!monthly && await isOpenFeeWaived(kv as never, address))) return res.status(200).json({ success: true, quoteId: '', to: '', payMicro: 0, requiredMicro: 0, creditMicro: 0, bps: 0, payUsd: 0, requiredUsd: 0, creditUsd: 0 })
         const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), monthly ? await monthlyFor() : ACCT_OPEN_FEE_MICRO, monthly ? 'monthly' : 'open')
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
@@ -1936,7 +1939,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'acct-fee-agree': {
         const currency = str(b.currency, 3).toUpperCase()
         if (!feeBearing(currency) || b.agree !== true) return fail(res, 400, 'bad_request', 'Agree to the monthly fee to continue.')
-        if (c.owner === true || typeof (await loadLinkedFor(address, kind))?.ownerUserId === 'number') return res.status(200).json({ success: true, exempt: true })
+        if (c.owner === true || accountFeesOff() || typeof (await loadLinkedFor(address, kind))?.ownerUserId === 'number') return res.status(200).json({ success: true, exempt: true })
         const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
         if (!have || have.status === 'closed') { const m = await monthlyFeeMicro(currency); await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency, monthlyMicro: m.micro, proximMicro: m.proximMicro })) }
         return res.status(200).json({ success: true, ...(await acctFeeInfo(kv, c, uid, address, kind)) })

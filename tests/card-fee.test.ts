@@ -1,6 +1,9 @@
 import { signedInCookie } from './_signed-in'
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 
+// These tests cover the account fees, which are switched off for everyone by default (api/_acct-fee-waiver.ts).
+process.env.ACCT_FEES_OFF = 'false'
+
 const store = new Map<string, unknown>()
 const fakeKv = {
   get: async (k: string) => store.get(k) ?? null,

@@ -2,6 +2,10 @@ import { signedInCookie } from './_signed-in'
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import crypto from 'crypto'
 import { Readable } from 'stream'
+import { UNAVAILABLE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies'
+
+// The global naira account is paused in the app (src/lib/account-currencies.ts). These tests cover how it behaves when it is open.
+UNAVAILABLE_ACCOUNT_CURRENCIES.length = 0
 
 const store = new Map<string, unknown>()
 const fakeKv = {

@@ -5,6 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
 import { BANK_CURRENCIES, BANK_TITLES, displayCode } from '../../hooks/useProximAccounts'
+import { accountCurrencyOpen } from '../../lib/account-currencies'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 import { Flag } from '../ui/Flag'
@@ -24,6 +25,8 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen,
       {(codes ?? BANK_CURRENCIES).map((code, i) => {
         const a = byCode[code]
         const isOpen = !onOpen && expanded === code
+        // The global naira account is paused for now (src/lib/account-currencies.ts): say so instead of offering it.
+        const paused = !a && code === 'NGN2' && !accountCurrencyOpen('NGN')
         return (
           <div key={code} style={{ borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
             <button onClick={() => (onOpen ? onOpen(code) : setExpanded(isOpen ? '' : code))} className="nan-home-hit"
@@ -31,9 +34,9 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen,
               <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}><Flag>{currencyFlag(displayCode(code))}</Flag></span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3 }}>{displayCode(code)} · {BANK_TITLES[code]}</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.pending ? 'Being set up by the bank' : a.balance === undefined ? 'Account ready' : `${displayCode(code)} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : code === 'NGN' ? 'Not set up' : verified ? 'Open this account' : 'Verify to get this account'}</span>
+                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.pending ? 'Being set up by the bank' : a.balance === undefined ? 'Account ready' : `${displayCode(code)} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : paused ? 'Temporarily unavailable' : code === 'NGN' ? 'Not set up' : verified ? 'Open this account' : 'Verify to get this account'}</span>
               </span>
-              {isOpen ? <ChevronDown size={18} color={C.t3} /> : a || onOpen ? <ChevronRight size={18} color={C.t3} /> : <span style={{ fontSize: 13, fontWeight: 600, color: C.blue }}>{code === 'NGN' ? 'Set up' : verified ? 'Open' : 'Verify'}</span>}
+              {isOpen ? <ChevronDown size={18} color={C.t3} /> : a || onOpen ? <ChevronRight size={18} color={C.t3} /> : <span style={{ fontSize: 13, fontWeight: 600, color: paused ? C.t3 : C.blue }}>{paused ? 'Paused' : code === 'NGN' ? 'Set up' : verified ? 'Open' : 'Verify'}</span>}
             </button>
             {isOpen && !a && (
               <div style={{ padding: '0 16px 6px' }}><BankSetup code={code} onChanged={onChanged} /></div>

@@ -136,6 +136,8 @@ export interface RunDeps {
   charge: (s: AcctSub, cycle: string) => Promise<'paid' | 'failed' | 'pending'>
   /** Tells the person. Never throws. */
   notify: (s: AcctSub, kind: 'notice' | 'charged' | 'failed' | 'closed') => Promise<void>
+  /** True while account fees are switched off: nothing is warned about or charged, and a month that comes due is skipped (never charged later). */
+  feesOff?: boolean
 }
 export interface RunResult { notified: number; charged: number; failed: number; closed: number }
 
@@ -148,6 +150,10 @@ export async function runAcctFees(d: RunDeps): Promise<RunResult> {
   for (const s of await allSubs(d.kv)) {
     // African accounts are free: one that was set up with a monthly fee before is never charged or warned about.
     if (accountIsFree(s.currency)) continue
+    if (d.feesOff) {
+      if (s.status !== 'closed' && isChargeDue(s, d.now)) await saveSub(d.kv, { ...s, status: 'active', fails: 0, nextChargeAt: nextChargeAfter(d.now) }).catch(() => undefined)
+      continue
+    }
     try {
       if (isChargeDue(s, d.now)) {
         const cycle = cycleOf(s.nextChargeAt)

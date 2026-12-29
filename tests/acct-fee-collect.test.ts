@@ -2,6 +2,9 @@ import { test, expect, beforeEach, afterEach } from 'bun:test'
 import { collectDueFees, chargeSub } from '../api/_acct-fee-collect'
 import { getSub, newSub, saveSub } from '../api/_acct-fees'
 
+// These tests cover collecting the monthly fee, which is switched off for everyone by default (api/_acct-fee-waiver.ts).
+process.env.ACCT_FEES_OFF = 'false'
+
 const store = new Map<string, unknown>()
 const kv = {
   get: async <T,>(k: string) => (store.get(k) as T) ?? null,

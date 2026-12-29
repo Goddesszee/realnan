@@ -8,6 +8,7 @@
  */
 import { ProximError, proximRequest } from './_proxim.js'
 import { chargeFeeFirst, type FeeFirstKv } from './_nan-fee-first.js'
+import { accountFeesOff } from './_acct-fee-waiver.js'
 import { spendFee, type FeeKv } from './_card-fee.js'
 import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, cycleOf, isChargeDue, nextChargeAfter, saveSub, subsFor, type AcctKind, type AcctSub, type SubKv } from './_acct-fees.js'
 
@@ -49,6 +50,7 @@ export const paidRecord = (s: AcctSub, cycle: string, now: number): AcctSub => (
  * money covers it (a fee that does not fit is left for next time). Returns how much was taken from that money, so the caller moves the rest.
  */
 export async function collectDueFees(kv: Kv, o: { gid: number | string; kind: AcctKind; availableMicro: number; now?: number }): Promise<{ takenMicro: number; paid: string[] }> {
+  if (accountFeesOff()) return { takenMicro: 0, paid: [] }
   const now = o.now ?? Date.now()
   let left = Math.max(0, Math.floor(o.availableMicro))
   let takenMicro = 0

@@ -7,6 +7,7 @@
 import crypto from 'crypto'
 import { getRedis } from './_redis.js'
 import { chargeSub } from './_acct-fee-collect.js'
+import { accountFeesOff } from './_acct-fee-waiver.js'
 import { pushToWallet } from './_pushscan.js'
 import { sendNanMail } from './_mailer.js'
 import { sweepFeesToWallet } from './_fees-wallet.js'
@@ -35,6 +36,7 @@ export function buildDeps(kv: NonNullable<ReturnType<typeof getRedis>>, now: num
   return {
     kv: kv as unknown as SubKv,
     now,
+    feesOff: accountFeesOff(),
     // A payment the person made ahead from their wallet is used first, then their account at the partner (one attempt id per month, so a month is never charged twice).
     charge: async (s, cycle) => (await chargeSub(kv as never, s, cycle)).outcome,
     notify: async (s, kind) => {
