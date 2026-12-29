@@ -26,14 +26,7 @@ import { LogoSetting } from '../LogoSetting'
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
-/** The emoji shown in each row's soft tile, by row key. */
-const ROW_EMOJI: Record<string, string> = {
-  dark: '🌙', currency: '💵', language: '🌐', name: '🏷️', businessacct: '🏢', verify: '🪪', statements: '📄', email: '✉️', x: '📣',
-  reset: '🔄', pin: '🔑', converter: '💱', rewards: '🎁', tools: '🧰', help: '🎧', faq: '❓', feedback: '⭐', suggestions: '💡',
-  about: 'ℹ️', legal: '⚖️', admin: '🛠️',
-}
-
-type RowOpts = { key: string; emoji?: string; icon: React.ReactElement<{ size?: number; color?: string }>; label: string; sub?: string; onClick: () => void; right?: React.ReactNode; chevron?: boolean; danger?: boolean; accent?: boolean }
+type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: string }>; label: string; sub?: string; onClick: () => void; right?: React.ReactNode; chevron?: boolean; danger?: boolean; accent?: boolean }
 
 export function ProfilePage() {
   const C = useNanTheme()
@@ -138,8 +131,8 @@ export function ProfilePage() {
     <div key={o.key} role="button" tabIndex={0} onClick={o.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
       style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 7px 8px', flex: '1 1 58px', minHeight: 58, maxHeight: 92, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
-      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, lineHeight: 1 }}>
-        {o.emoji ?? ROW_EMOJI[o.key] ?? React.cloneElement(o.icon, { size: 20, color: C.blue })}
+      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {React.cloneElement(o.icon, { size: 20, color: C.blue })}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: '19px', color: C.text }}>{o.label}</span>
@@ -151,10 +144,10 @@ export function ProfilePage() {
 
   // One tap to the other workspace, so the profile you see is always the one you mean.
   const workspaceRow: RowOpts = biz
-    ? { key: 'workspace', emoji: '👛', icon: <Wallet />, label: 'Switch to Personal', sub: personalName || 'Your own money and cards', onClick: () => ws.switchTo('personal') }
+    ? { key: 'workspace', icon: <Wallet />, label: 'Switch to Personal', sub: personalName || 'Your own money and cards', onClick: () => ws.switchTo('personal') }
     : ws.info.hasBusiness
-      ? { key: 'workspace', emoji: '💼', icon: <Briefcase />, label: `Switch to ${ws.info.businessName || 'Business'}`, sub: 'Company balance, cards and tools', onClick: () => ws.switchTo('business') }
-      : { key: 'workspace', emoji: '🏢', icon: <Briefcase />, label: 'Open a business account', sub: 'Get a separate account for your company', onClick: () => setActiveView('business-account') }
+      ? { key: 'workspace', icon: <Briefcase />, label: `Switch to ${ws.info.businessName || 'Business'}`, sub: 'Company balance, cards and tools', onClick: () => ws.switchTo('business') }
+      : { key: 'workspace', icon: <Briefcase />, label: 'Open a business account', sub: 'Get a separate account for your company', onClick: () => setActiveView('business-account') }
   const identityLine = identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : identity === 'unknown' ? 'Could not check. Tap to retry' : identity === 'loading' ? 'Checking…' : 'Not verified'
   const rows: RowOpts[] = [
     workspaceRow,
