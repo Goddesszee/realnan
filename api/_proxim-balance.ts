@@ -115,9 +115,11 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
     const code = useSource ? text(e.sourceCurrency).toUpperCase() : Number.isFinite(usd) ? 'USD' : text(e.currency).toUpperCase()
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
     // A naira account funding or settlement is money in, and a negative amount is money out. Anything still unclear is dropped, never guessed.
-    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|offramp|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
+    // A deposit the receiving bank's fee swallowed (`deposit_fee_absorbed`) is money that never arrived: it is listed as a deposit that was not credited, never as a payment out (its name contains "fee").
+    const absorbed = /absorb/.test(`${dir} ${text(e.status)}`.toLowerCase())
+    const kind: 'credit' | 'debit' | null = absorbed ? 'credit' : /out|debit|payout|withdraw|offramp|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
-    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: (text(e.status) || 'completed').toLowerCase(), note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterpartyName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
+    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: absorbed ? 'not credited' : (text(e.status) || 'completed').toLowerCase(), note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterpartyName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
   }
   return out
 }

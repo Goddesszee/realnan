@@ -52,3 +52,13 @@ test('a bank payment that is already a wallet payment is not listed twice, but a
   expect(dropShownTwice(bank, wallet).map(b => b.id)).toEqual(['later', 'other', 'in'])
   expect(dropShownTwice(bank, [])).toEqual(bank)
 })
+
+test("a deposit the receiving bank's fee swallowed is listed as not credited, never as a payment out", () => {
+  const rows = readWalletTransactions({ transactions: [
+    { id: 9, type: 'deposit_fee_absorbed', status: 'completed', amountUsdc: 2.3, sourceCurrency: 'EUR', sourceAmount: 2, createdAt: '2026-12-30 12:00:00' },
+    { id: 10, type: 'deposit_global', status: 'confirmed', amountUsdc: 11.5, sourceCurrency: 'EUR', sourceAmount: 10, createdAt: '2026-12-30 13:00:00' },
+  ] })
+  expect(rows[0]).toMatchObject({ code: 'EUR', kind: 'credit', amount: 2, status: 'not credited' })
+  expect(bankStatus(rows[0].status)).toEqual({ status: 'failed', label: 'Not credited' })
+  expect(rows[1]).toMatchObject({ code: 'EUR', kind: 'credit', amount: 10, status: 'confirmed' })
+})
