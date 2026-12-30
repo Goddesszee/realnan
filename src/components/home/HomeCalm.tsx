@@ -192,7 +192,7 @@ export function HomeCalm(p: Props) {
         ) : (
           <>
             <div style={{ marginTop: 18 }}>
-              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} onDetails={p.onSeeAll} />
+              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} />
             </div>
 
             <div aria-hidden style={{ height: 1, background: C.bdr, margin: '16px -16px 10px' }} />

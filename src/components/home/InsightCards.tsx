@@ -78,7 +78,7 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
 }
 
 const W = 300
-const H = 44
+const H = 32
 const PAD = 6
 
 /** A smooth line through the points (Catmull-Rom turned into curves), kept inside the box. */
@@ -114,22 +114,21 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
   const pill = pct == null || hidden ? null : { text: `${up ? '+' : ''}${pct}%`, color: pct === 0 ? C.t3 : good ? GOOD(C.isDark) : BAD(C.isDark) }
   const soft = C.isDark ? C.surf2 : '#F5F6F8'
   const tint = soft
-  const first = bars[0]?.label, last = bars[n - 1]?.label
   return (
-    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '12px 14px 10px', borderRadius: 22, background: tint, fontFamily: F, minWidth: 0, boxSizing: 'border-box' }}>
+    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '10px 12px 8px', borderRadius: 20, background: tint, fontFamily: F, minWidth: 0, boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={2.2} /></span>
+        <span style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={15} strokeWidth={2.2} /></span>
         <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
-      <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
-      <div style={{ marginTop: 4, height: 22, display: 'flex', alignItems: 'center' }}>
+      <div style={{ marginTop: 6, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div style={{ marginTop: 3, height: 20, display: 'flex', alignItems: 'center' }}>
         {pill && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 8px', borderRadius: 11, fontSize: 11.5, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 20, padding: '0 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
             {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
           </span>
         )}
       </div>
-      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 6, height: H }}>
+      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 4, height: H }}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
           <defs>
             <linearGradient id={`fo${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -144,11 +143,6 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
           <span aria-hidden style={{ position: 'absolute', left: `${(active[0] / W) * 100}%`, top: active[1], width: 8, height: 8, margin: '-4px 0 0 -4px', borderRadius: 4, background: tone }} />
         )}
       </div>
-      {n > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 10.5, color: C.t3 }}>
-          <span>{first}</span><span style={{ fontWeight: 600, color: C.text }}>{last}</span>
-        </div>
-      )}
     </article>
   )
 }
