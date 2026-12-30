@@ -1,21 +1,22 @@
-import { Info, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { inboundFeeFor } from '../../lib/inbound-fees-live'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
 
-/** Money received in any currency except naira carries Nαn's 3% (naira deposits have their own 0.6%). */
-export const receiveFeeApplies = (code: string): boolean => code !== 'NGN' && code !== 'NGN2'
+/** True when the receiving bank takes a fee, which the sender needs to know. Nαn's own fee is not announced here: it is said when it is taken (the "On the way" note and the receipt). */
+export const receiveFeeApplies = (code: string): boolean => !!inboundFeeFor(code)
 
-/** What is said when someone copies account details to be paid: the fee that applies to what arrives. */
+/** What is said when someone copies account details to be paid: only what the receiving bank takes, which the sender needs to know. */
 export const receiveFeeToast = (code: string): string => {
   const bank = inboundFeeFor(code)
-  return `Copied. ${bank ? `The bank takes ${bank.formatted} on each transfer, so send more than ${bank.minFeeAmount.toLocaleString('en')}. ` : ''}${receiveFeeApplies(code) ? `Money received in ${code} also has a 3% Nαn fee, taken when it is converted to USDC.` : ''}`.trim()
+  return bank ? `Copied. The bank takes ${bank.formatted} on each transfer, so send more than ${bank.minFeeAmount.toLocaleString('en')}.` : 'Copied.'
 }
 
-/** A short, plain note under the account details: what the person pays when money arrives in this account. */
+/** A short, plain note under the account details: what the receiving bank takes from a transfer, so a small test transfer is not lost to it. */
 export function ReceiveFeeNote({ C, code }: { C: NanTheme; code: string }) {
   const bank = inboundFeeFor(code)
-  const bankNote = bank && (
+  if (!bank) return null
+  return (
     <div role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: '12px 14px', borderRadius: 14, background: C.isDark ? 'rgba(245,158,11,0.12)' : '#FFF6E5', fontFamily: F }}>
       <TriangleAlert size={16} color="#D98200" aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
       <span style={{ fontSize: 12.5, lineHeight: 1.5, color: C.t2 }}>
@@ -23,14 +24,4 @@ export function ReceiveFeeNote({ C, code }: { C: NanTheme; code: string }) {
       </span>
     </div>
   )
-  if (!receiveFeeApplies(code)) return bankNote || null
-  return (<>
-    {bankNote}
-    <div role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: '12px 14px', borderRadius: 14, background: C.isDark ? C.surf2 : 'var(--nan-blue-dim)', fontFamily: F }}>
-      <Info size={16} color={C.blue} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
-      <span style={{ fontSize: 12.5, lineHeight: 1.5, color: C.t2 }}>
-        Money sent to this account has a <strong style={{ color: C.text }}>3% Nαn fee</strong>. It is taken when your {code} is converted to USDC, before it goes to your wallet. Amounts under $5 stay as {code} until they reach $5.
-      </span>
-    </div>
-  </>)
 }

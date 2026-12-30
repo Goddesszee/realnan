@@ -46,6 +46,7 @@ import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
 import { heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
+import { dropShownTwice } from '../../lib/history-dedupe'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
@@ -59,6 +60,7 @@ import { BusinessVerifyGate } from '../cards/BusinessVerifyGate'
 import { useBusinessVerified } from '../../hooks/useBusinessVerified'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
+import { bankActivity } from '../../lib/bank-activity'
 
 type MotionRefund = NonNullable<MotionInput['refunds']>[number]
 const ARC = 5042
@@ -301,20 +303,18 @@ export function HomePage() {
   const onBank = bank !== 'wallet'
   // Deposits and payments on the bank accounts, shaped like wallet activity so History and the Financial overview can show them.
   // `amount` is the dollar value (for the unified view); `fiat` keeps the amount in the account's own currency.
-  const bankItems = useMemo<ActivityItem[]>(() => prox.transactions.map(t => {
-    const rate = perUsd[t.code]
-    return {
-      id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
-      amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
-      status: /fail|declin|reject|cancel|revers|expire/.test(t.status) ? 'failed' : /pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress/.test(t.status) ? 'pending' : 'confirmed',
-      counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
-    }
-  }), [prox.transactions, perUsd])
+  const bankItems = useMemo<ActivityItem[]>(() => bankActivity(prox.transactions, perUsd), [prox.transactions, perUsd])
   // A bank tab lists only that account's activity; Unified lists the wallet and every bank account together.
   // The business account shows only its own activity, never the personal wallet's.
   // The business wallet's own USDC and EURC payments (on Arc) join the bank side in the business workspace.
   const bizChainItems = useBusinessWalletActivity(isBiz ? (bizWallet?.address ?? '') : '')
-  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? [...bizChainItems, ...bankItems] : [...onlyActivity(activity, 'personal'), ...bankItems], [onBank, bank, bankItems, activity, isBiz, bizChainItems])
+  const source = useMemo(() => {
+    if (onBank) return bankItems.filter(i => i.fiat?.code === bank)
+    if (isBiz) return [...bizChainItems, ...bankItems]
+    // A naira payout sent from the wallet is already saved as a wallet payment: its bank row is not listed a second time.
+    const mine = onlyActivity(activity, 'personal')
+    return [...mine, ...dropShownTwice(bankItems.filter(i => i.fiat?.code === 'NGN'), mine), ...bankItems.filter(i => i.fiat?.code !== 'NGN')]
+  }, [onBank, bank, bankItems, activity, isBiz, bizChainItems])
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.

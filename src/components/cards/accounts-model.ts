@@ -7,6 +7,9 @@ export interface Acct { code: string; title: string; balance?: number; rows: Arr
   /** The bank has not issued the account details yet. */
   pending?: boolean }
 
+/** Details Proxim sends that mean nothing to a person paying in (its own labels for the kind and rail of the account). Older saved accounts carry them too. */
+const INTERNAL_ROW = /^(account (type|rail|id)|id|status|state|entity id|is (pending|inactive)|monthly fee)$/i
+
 const rows = (pairs: Array<[string, string | undefined]>): Array<[string, string]> => pairs.filter((p): p is [string, string] => !!p[1])
 const TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', GBP: 'Pound', EUR: 'Euro', CAD: 'Canadian dollar', AED: 'Dirham', NGN2: 'Naira (full verification)', KES: 'Kenyan shilling', GHS: 'Ghana cedi', TZS: 'Tanzanian shilling', MXN: 'Mexican peso' }
 
@@ -25,7 +28,7 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
     const pending = !hasDetails && /pend|process|review|creat/i.test(a.status ?? '')
     const entry: Acct = {
       code, global: true, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined, pending: pending || undefined,
-      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
+      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).filter(([k]) => !INTERNAL_ROW.test(k.trim())).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
     }
     // Two accounts for one currency (for example the naira account and a second NGN one): an account with details replaces one without, and an empty one never replaces one with details.
     const at = out.findIndex(o => o.code === code)

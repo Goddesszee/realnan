@@ -99,6 +99,8 @@ export interface ActivityItem {
   sign: '+' | '-'
   timestamp: Date
   status: 'confirmed' | 'pending' | 'failed'
+  /** Why a payment that did not complete did not: Cancelled, Expired, Refunded or Declined. Only on bank rows. */
+  statusLabel?: string
   counterparty?: string
   txHash?: string
   agentInitiated?: boolean

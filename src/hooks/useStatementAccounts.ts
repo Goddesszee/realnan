@@ -9,6 +9,7 @@ import { useFxRate } from '../lib/display-currency'
 import { useBusinessMode } from './useBusinessMode'
 import { useBusinessWalletActivity } from './useBusinessWalletActivity'
 import { useProximAccounts } from './useProximAccounts'
+import { bankStatus } from '../lib/tx-status'
 
 export function useStatementAccounts() {
   const { proxAddr, business, wallet: bizWallet, bw } = useBusinessMode()
@@ -26,7 +27,7 @@ export function useStatementAccounts() {
     return {
       id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
       amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
-      status: /fail|declin|reject|cancel|revers|expire/.test(t.status) ? 'failed' : /pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress/.test(t.status) ? 'pending' : 'confirmed',
+      ...(() => { const b = bankStatus(t.status); return { status: b.status, ...(b.label ? { statusLabel: b.label } : {}) } })(),
       counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
     }
   }), [transactions, perUsd])

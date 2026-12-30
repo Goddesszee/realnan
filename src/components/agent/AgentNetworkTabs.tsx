@@ -13,6 +13,8 @@ import { parseUnits } from 'viem'
 
 import { useAppStore } from '../../store/appStore'
 import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
+import { useAgentHistory } from '../../hooks/useAgentHistory'
+import { txStatus } from '../home/TransactionRow'
 import type { } from '../../store/appStore'
 
 import { formatUSDC, formatRelativeTime } from '../../utils/format'
@@ -859,8 +861,9 @@ function ProviderDashboard() {
 // ── Execution Log Tab ─────────────────────────────────────────────────────────
 
 export function ExecutionLogTab() {
-  const { agentExecutionLog, clearExecutionLog, activity, markAllNotificationsRead, markNotificationRead } = useAppStore()
-  const agentActivity = activity.filter(a => a.agentInitiated)
+  const { agentExecutionLog, clearExecutionLog, markAllNotificationsRead, markNotificationRead } = useAppStore()
+  // Everything the agent wallet paid or received, newest first: saved payments plus its own wallet's activity on Arc.
+  const agentActivity = useAgentHistory()
   // The agent's own notifications live here, never in the person's Notifications page.
   const { agentItems, agentUnread } = useVisibleNotifications()
 
@@ -936,21 +939,26 @@ export function ExecutionLogTab() {
               </div>
             </div>
           ))}
-          {agentActivity.map(item => (
-            <div key={item.id} style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:36, height:36, borderRadius:10, background:SURFACE, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                <Bot size={16} color={BLACK} />
+          {agentActivity.map(item => {
+            const st = txStatus(item)
+            const incoming = item.sign === '+'
+            const word = st === 'done' ? 'Done' : st === 'pending' ? 'Pending' : item.statusLabel ?? 'Failed'
+            return (
+              <div key={`${item.id}:${item.type}`} style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, display:'flex', alignItems:'center', gap:12 }}>
+                <div style={{ width:36, height:36, borderRadius:10, background:SURFACE, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <Bot size={16} color={BLACK} />
+                </div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:13, fontWeight:600, color:BLACK, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.description}</div>
+                  <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{[item.counterparty, formatRelativeTime(item.timestamp)].filter(Boolean).join(' · ')}</div>
+                </div>
+                <div style={{ flexShrink:0, textAlign:'right', opacity: st === 'failed' ? 0.7 : 1 }}>
+                  <div style={{ fontSize:13, fontWeight: 600, color: incoming ? SUCCESS : BLACK, textDecoration: st === 'failed' ? 'line-through' : 'none' }}>{incoming ? '+' : '−'}{formatUSDC(item.amount)} {item.token ?? 'USDC'}</div>
+                  <div style={{ fontSize:10, fontWeight:600, color: st === 'pending' ? '#F59E0B' : st === 'failed' ? DANGER : TEXT3, marginTop:2 }}>{word}</div>
+                </div>
               </div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:13, fontWeight:600, color:BLACK, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.description}</div>
-                <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{item.counterparty} · {formatRelativeTime(item.timestamp)}</div>
-              </div>
-              <div style={{ flexShrink:0, textAlign:'right' }}>
-                <div style={{ fontSize:13, fontWeight: 600, color:BLACK }}>−{formatUSDC(item.amount)} USDC</div>
-                <div style={{ fontSize:10, fontWeight:600, color:TEXT3, marginTop:2 }}>{item.status}</div>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </>
       )}
     </div>
