@@ -24,6 +24,7 @@ import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
 import { SendAmountPage } from '../ui/SendAmountPage'
+import { SendReviewPage } from '../ui/SendReviewPage'
 import { HideInFrame } from '../ui/HideInFrame'
 import { NanLogo } from '../ui/Logo'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
@@ -675,7 +676,7 @@ function SendFlow({
     if (!nested) return
     setBackOverride(() => {
       if (displayStep === 'recipient') setPicked(false)
-      else setStep(displayStep === 'review' ? 'note' : displayStep === 'note' ? 'amount' : 'recipient')
+      else setStep(displayStep === 'review' || displayStep === 'note' ? 'amount' : 'recipient')
       return true
     })
     return () => setBackOverride(null)
@@ -1262,19 +1263,10 @@ function SendFlow({
           avatar={/^0x/i.test(recipient) ? <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={36} showText={false} />}
           recipientNote={recipientError ? { text: recipientError, tone: 'bad' } : nameResolving ? { text: 'Finding that Nαn name…', tone: 'info' } : resolvedName ? { text: 'Nαn name found', tone: 'good' } : null}
           symbol={selectedToken.symbol} balanceText={formatBalance(rawNum)} balance={rawNum} onAdd={() => setActiveView('onramp')}
-          onToken={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }}
+          tokens={SEND_TOKENS.map(t => ({ symbol: t.symbol, label: t.label }))}
+          onPickToken={sym => { const t = SEND_TOKENS.find(x => x.symbol === sym); if (t) { setSelectedToken(t); setAmountError('') } }}
           amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
           message={amountError ? { text: amountError, bad: true } : null}
-          feeDetails={<RateNote bare amount={parseFloat(amount)} symbol={selectedToken.symbol} />}
-          between={(
-            <>
-              <label className="nan-sap-note" style={{ height: 42, padding: '0 14px', borderRadius: 21, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
-                  style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 14.5, color: 'var(--nan-text)', fontFamily: SANS }} />
-                <span style={{ fontSize: 11.5, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{note.length}/100</span>
-              </label>
-            </>
-          )}
           swipeLabel="Swipe to continue" blocked={!(parseFloat(amount) > 0) || !recipient.trim()}
           onSwipe={() => { void (async () => { if (!validateAmount() || !await validateRecipient()) return; setStep('review') })() }}
         />
@@ -1293,37 +1285,18 @@ function SendFlow({
         </div>
       )}
 
-      {/* ── Step: review ── */}
+      {/* ── Step: review ── the quote page: who, the big amount, fee and arrival, an optional note, one slide to send. */}
       {displayStep === 'review' && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 16 }}>Review transaction</div>
-          {[
-            { label: 'Token', value: selectedToken.symbol },
-            { label: 'Recipient', value: formatAddress(recipient) },
-            { label: 'Amount', value: `${formatUSDC(parseFloat(amount || '0'))} ${selectedToken.symbol}` },
-            { label: 'Network', value: 'Arc' },
-            ...(note ? [{ label: 'Note', value: note }] : []),
-            { label: 'Fee', value: '~0.00 (gas-free)' },
-          ].map(({ label, value }) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--nan-bdr)' }}>
-              <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontFamily: label === 'Recipient' || label === 'Amount' ? "'JetBrains Mono', 'SF Mono', Menlo, monospace" : SANS }}>{value}</span>
-            </div>
-          ))}
-          <button
-            onClick={handleSend}
-            disabled={isPending || isConfirming || isWrongChain}
-            style={{
-              width: '100%', height: 50, borderRadius: 12, marginTop: 16,
-              background: isPending || isConfirming ? 'var(--nan-surface2)' : 'var(--nan-blue)',
-              border: 'none', color: isPending || isConfirming ? 'var(--nan-text3)' : '#fff',
-              fontSize: 15, fontWeight: 600, cursor: isPending || isConfirming ? 'not-allowed' : 'pointer', fontFamily: SANS,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            }}
-          >
-            {isPending ? 'Confirm in wallet…' : isConfirming ? 'Confirming…' : isWrongChain ? 'Switch Network First' : 'Confirm & Send'}
-          </button>
-        </div>
+        <SendReviewPage onBack={() => setStep('amount')}
+          to={resolvedName ?? formatAddress(recipient)}
+          avatar={/^0x/i.test(recipient) && !resolvedName ? <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={28} showText={false} />}
+          symbol={selectedToken.symbol} amount={amount}
+          quote={<div style={{ padding: '6px 0' }}><RateNote bare amount={parseFloat(amount)} symbol={selectedToken.symbol} /></div>}
+          note={note} onNote={setNote}
+          busy={isPending || isConfirming}
+          blockedAction={isWrongChain ? { label: 'Switch to Arc', onClick: () => switchChain({ chainId: ARC_ID }) } : undefined}
+          onSend={handleSend}
+        />
       )}
 
       {/* ── Step: error ── */}
