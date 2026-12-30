@@ -193,11 +193,11 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
         </div>
 
         {/* A plain number pad, and the one button */}
-        <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(34px, 5.2dvh, 48px))', margin: '2px 0 6px' }}>
+        <div style={{ flex: '1.3 1 0', minHeight: 150, maxHeight: 300, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '2px 0 6px' }}>
           {keys.map(k => (
             <button key={k} type="button" className="nan-split-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: C.TEXT, fontFamily: F, fontSize: 'clamp(21px, 3.1dvh, 26px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <Delete size={24} strokeWidth={1.7} aria-hidden /> : k}
+              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: C.TEXT, fontFamily: F, fontSize: 'clamp(24px, 4dvh, 31px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <Delete size={28} strokeWidth={1.7} aria-hidden /> : k}
             </button>
           ))}
         </div>

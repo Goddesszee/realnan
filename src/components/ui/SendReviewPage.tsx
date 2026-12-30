@@ -5,6 +5,7 @@ import { TokenLogo } from './TokenLogo'
 import { SwipeToConfirm } from './SwipeToConfirm'
 import { CoinSheet, type CoinOption } from './CoinSheet'
 import { RoundBack } from './RoundBack'
+import { SendingScreen } from './SendingScreen'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const group = (v: string) => { const [i, d] = v.split('.'); return `${(i || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${d !== undefined ? `.${d}` : ''}` }
@@ -120,6 +121,7 @@ export function SendReviewPage(p: SendReviewPageProps) {
         </div>
       )}
       {coinOpen && <CoinSheet title="Choose a coin" tokens={p.tokens} current={p.symbol} balanceText={p.balanceText} onPick={p.onPickToken} onClose={() => setCoinOpen(false)} />}
+      {p.busy && <SendingScreen detail={`${p.amount} ${p.symbol} to ${p.to}`} />}
     </div>,
     document.body,
   )

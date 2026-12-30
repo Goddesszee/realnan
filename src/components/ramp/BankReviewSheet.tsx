@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2, ArrowDownUp } from 'lucide-react'
 import { BankLogo } from './BankLogo'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 
@@ -124,6 +125,7 @@ export function BankReviewSheet(p: BankReviewProps) {
           {p.paying ? 'Sending…' : p.payLabel}
         </button>
       </div>
+      {p.paying && <SendingScreen detail={`${p.toAmount} to ${p.toWho}`} note={p.progress} />}
     </div>,
     document.body,
   )

@@ -26,6 +26,7 @@ import { useCustomer } from '../cards/useCustomer'
 import { useWalletFunding } from '../cards/useWalletFunding'
 import { UnlockDevice } from '../cards/UnlockDevice'
 import { Flag } from '../ui/Flag'
+import { SendingScreen } from '../ui/SendingScreen'
 import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
@@ -294,6 +295,7 @@ export function SendAbroadPage() {
           <PinInput value={pin} onChange={setPin} label="Payments PIN" />
           {error && <Err text={error} />}
           <Btn onClick={() => void send()} disabled={busy || !/^\d{4,6}$/.test(pin)}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
+          {busy && <SendingScreen detail={`${cur.code} ${fmt(Number(amount))}`} note={progress} />}
           <div style={{ textAlign: 'center' }}>{link('Edit details', () => { setStage('form'); setError('') })}</div>
         </>
       )}

@@ -122,11 +122,11 @@ export function SendAmountPage(p: SendAmountPageProps) {
         </div>
 
         {/* A plain number pad */}
-        <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(36px, 5.6dvh, 50px))', margin: '4px 0' }}>
+        <div style={{ flex: '1.6 1 0', minHeight: 150, maxHeight: 320, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '4px 0' }}>
           {KEYS.map(k => (
             <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(21px, 3.2dvh, 26px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <Delete size={24} strokeWidth={1.7} aria-hidden /> : k}
+              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(24px, 4dvh, 31px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <Delete size={28} strokeWidth={1.7} aria-hidden /> : k}
             </button>
           ))}
         </div>

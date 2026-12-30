@@ -87,7 +87,7 @@ export function BankAmountPage(p: BankAmountProps) {
         </div>
 
         {/* The amount card: where it is paid from, the big number, a red note, and a bar for how much of the balance it is */}
-        <div style={{ position: 'relative', flex: '1 1 0', minHeight: 150, margin: '12px 0 10px', borderRadius: 28, background: 'var(--nan-blue-dim)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 14px 16px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', flex: '1 1 0', minHeight: 130, margin: '12px 0 10px', borderRadius: 28, background: 'var(--nan-blue-dim)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 14px 16px', boxSizing: 'border-box' }}>
           <div style={{ position: 'absolute', inset: 0, borderRadius: 28, overflow: 'hidden', pointerEvents: 'none' }}>
             <div aria-hidden style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${fill}%`, background: 'var(--nan-blue)', transition: 'width 0.15s' }} />
           </div>
@@ -142,11 +142,11 @@ export function BankAmountPage(p: BankAmountProps) {
         </div>
 
         {/* A plain number pad, and the review button */}
-        <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(34px, 5.2dvh, 48px))', margin: '4px 0' }}>
+        <div style={{ flex: '1.5 1 0', minHeight: 140, maxHeight: 300, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '4px 0' }}>
           {keys.map(k => (
             <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(21px, 3.1dvh, 26px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <Delete size={24} strokeWidth={1.7} aria-hidden /> : k}
+              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(24px, 4dvh, 31px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <Delete size={28} strokeWidth={1.7} aria-hidden /> : k}
             </button>
           ))}
         </div>
