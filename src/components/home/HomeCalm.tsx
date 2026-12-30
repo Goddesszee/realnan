@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, Banknote, ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { ArrowLeftRight, Banknote, ChevronDown, ChevronRight, Plus, Send } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -77,12 +77,20 @@ interface Props {
 }
 
 
-/** A black pill on the white sheet: icon and label side by side. */
-function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
-  // Black on the white sheet; on the dark sheet black would vanish, so it flips to a light pill.
+/** A round action with its name underneath. The main one (Add money) is filled Nαn blue; the others are a soft outline. */
+function Pill({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
-      <Icon size={17} strokeWidth={1.8} /> {label}
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
+      <span style={{
+        width: 58, height: 58, borderRadius: primary ? 20 : 29, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: primary ? C.blue : (C.isDark ? 'rgba(18,89,245,0.14)' : '#EEF3FE'),
+        border: primary ? 'none' : `1px solid ${C.isDark ? 'rgba(18,89,245,0.4)' : '#CFDDFB'}`,
+        color: primary ? '#fff' : C.blue,
+        boxShadow: primary ? '0 6px 16px rgba(18,89,245,0.28)' : 'none',
+      }}>
+        <Icon size={24} strokeWidth={1.9} />
+      </span>
+      <span style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.2, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -163,9 +171,9 @@ export function HomeCalm(p: Props) {
       {/* White sheet */}
       <div style={{ position: 'relative', flex: 1, marginTop: desktop ? 0 : -26, background: sheet, borderRadius: desktop ? 0 : '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
-          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill C={C} Icon={ArrowRight} label="Send" onClick={p.onSend} />
-            <Pill C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
+          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8, padding: '4px 0 2px' }}>
+            <Pill C={C} primary Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
+            <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} />
             {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />}
           </div>
         )}
