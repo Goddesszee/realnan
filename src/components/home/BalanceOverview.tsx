@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Banknote, ChevronRight, Coins, Gift, Globe, Layers, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
@@ -67,7 +66,7 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
   const icon = (r: Pick<OverviewRow, 'token' | 'flagCode' | 'id'>, size: number) => r.token ? <TokenLogo symbol={r.token} size={size} /> : <FlagBadge code={r.flagCode ?? r.id} size={size} />
 
   const hero = (label: string, big: string, sub?: string) => (
-    <div style={{ textAlign: 'center', padding: '2px 0 16px' }}>
+    <div style={{ textAlign: 'center', padding: '0 0 12px', marginTop: -14 }}>
       <div style={{ fontSize: 13.5, color: C.t3 }}>{label}</div>
       <div key={label + big} className="nan-fade-in" aria-live="polite" style={{ fontSize: 'min(46px, 6.6dvh)', fontWeight: 500, letterSpacing: '-0.035em', lineHeight: 1.12, color: C.text, margin: '4px 0 2px', ...NUM }}>{mask(big)}</div>
       {sub && <div style={{ fontSize: 14, color: C.t2, ...NUM }}>{mask(sub)}</div>}
@@ -185,17 +184,16 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
     )
   }
 
-  return createPortal(
+  return (
     <div role="dialog" aria-modal="true" aria-label={title}
       style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}>
-      <div style={{ padding: '12px 16px 8px' }}>
-        <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12, height: 44 }}>
+      <div style={{ padding: '8px 16px 0' }}>
+        <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12, height: 42 }}>
           <RoundBack onClick={back} />
           {level.t !== 'home' && <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</h1>}
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: level.t === 'home' ? '4px 16px 0' : '4px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>{content}</div>
-    </div>,
-    document.body,
+    </div>
   )
 }
