@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { readFiatPockets } from '../api/_proxim-balance'
 import { heldLines, ngnHeld, proximRates, valueHeld, type Pocket } from '../src/lib/held-pockets'
 
 const p = (currency: string, available: number, accountRail?: string, accountType = 'personal', pending = 0): Pocket => ({ currency, available, pending, accountRail, accountType })
@@ -44,4 +45,16 @@ test("held money is valued at Proxim's own rate, worked out from its pockets", (
   // the total is then exactly Proxim's: $12.50 + $0.75
   expect(valueHeld({ NGN: 18456.5, USD: 0.75 }, { NGN: 1500, ...r }).usd).toBeCloseTo(13.25, 6)
   expect(proximRates([p('NGN', 0, 'naira_only'), { ...p('USD', 5, 'global'), usdEquivalent: 0 }])).toEqual({})
+})
+
+test("Proxim's real balance reply keeps each pocket's dollar value all the way to the rates", () => {
+  // the shape of a live reply: a business USD account and the personal naira account
+  const reply = [
+    { currency: 'USD', available: 0.75, pending: 0, accountType: 'business', accountRail: 'global', usdEquivalent: 0.75, ngnEquivalent: 1108 },
+    { currency: 'NGN', available: 18456.5, pending: 0, accountType: 'personal', accountRail: 'naira_only', usdEquivalent: 12.5, ngnEquivalent: 18457 },
+  ]
+  const pockets = readFiatPockets(reply)
+  expect(pockets.map(x => x.usdEquivalent)).toEqual([0.75, 12.5])
+  expect(valueHeld({ NGN: 18456.5, USD: 0.75 }, { NGN: 1470, ...proximRates(pockets) }).usd).toBeCloseTo(13.25, 6)
+  expect(readFiatPockets([{ currency: 'EUR', available: 1, pending: 0 }])[0]).not.toHaveProperty('usdEquivalent')
 })

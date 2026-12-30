@@ -62,8 +62,8 @@ export function readFiatPockets(raw: unknown): FiatPocket[] {
     const rail = o?.accountRail ?? extra.accountRail, type = o?.accountType ?? extra.accountType
     if (typeof rail === 'string' && rail) pocket.accountRail = rail.slice(0, 40)
     if (typeof type === 'string' && type) pocket.accountType = type.slice(0, 20)
-    const usdEq = Number(o?.usdEquivalent)
-    if (o && o.usdEquivalent !== undefined && o.usdEquivalent !== null && o.usdEquivalent !== '' && Number.isFinite(usdEq) && usdEq >= 0) pocket.usdEquivalent = usdEq
+    const rawUsd = o?.usdEquivalent ?? extra.usdEquivalent, usdEq = Number(rawUsd)
+    if (rawUsd !== undefined && rawUsd !== null && rawUsd !== '' && Number.isFinite(usdEq) && usdEq >= 0) pocket.usdEquivalent = usdEq
     out.push(pocket)
   }
   if (Array.isArray(raw)) for (const e of raw) { if (isObj(e)) put(e.currency, e.available, e) }
