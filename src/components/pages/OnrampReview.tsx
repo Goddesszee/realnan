@@ -53,19 +53,21 @@ export function OnrampReview({ amount, onAmount, destination, merchant, note, er
   if (editing) {
     const ok = !pending && draftNum >= 1
     return (
-      <div style={{ fontFamily: F, paddingBottom: 112 }}>
+      <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 150px)' }}>
         {head}
-        <AmountKeypad compact value={draft} onChange={setDraft} symbol="USD" onPendingChange={setPending} />
-        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
-          {PRESETS.map(p => (
-            <button key={p} onClick={() => setDraft(String(p))} aria-pressed={draftNum === p} className="nan-home-hit"
-              style={{ flex: 1, height: 40, borderRadius: 20, border: `1.5px solid ${draftNum === p ? 'var(--nan-blue)' : 'transparent'}`, background: draftNum === p ? 'var(--nan-blue-dim)' : 'var(--nan-surface2)', color: draftNum === p ? 'var(--nan-blue)' : 'var(--nan-text)', fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-              ${p}
-            </button>
-          ))}
-        </div>
+        <AmountKeypad plain calc compact value={draft} onChange={setDraft} symbol="USD" onPendingChange={setPending}
+          between={(
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '0 0 6px' }}>
+              {PRESETS.map(p => (
+                <button key={p} onClick={() => setDraft(String(p))} aria-pressed={draftNum === p} className="nan-home-hit"
+                  style={{ height: 42, borderRadius: 21, border: 'none', background: draftNum === p ? 'var(--nan-blue-dim)' : 'var(--nan-surface2)', color: draftNum === p ? 'var(--nan-blue)' : 'var(--nan-text)', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+                  ${p}
+                </button>
+              ))}
+            </div>
+          )} />
         <button disabled={!ok} onClick={() => { onAmount(draftNum); setEditing(false) }} className="nan-home-hit"
-          style={{ width: '100%', height: 54, borderRadius: 27, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.5, boxShadow: ok ? '0 10px 22px rgba(18,89,245,0.28)' : 'none' }}>
+          style={{ flexShrink: 0, width: '100%', height: 56, marginTop: 8, borderRadius: 28, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 16.5, fontWeight: 600, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.5, boxShadow: ok ? '0 10px 22px rgba(18,89,245,0.28)' : 'none' }}>
           {draftNum >= 1 ? `Use $${usd(draftNum)}` : 'Enter an amount'}
         </button>
       </div>

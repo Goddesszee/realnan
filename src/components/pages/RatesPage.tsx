@@ -3,15 +3,15 @@
  * 1 of it is worth in every other currency. Checked again every 5 seconds while the page is open. Estimates only: mid-market rates.
  */
 import { useMemo, useState } from 'react'
+import { FlagBadge } from '../ui/FlagBadge'
 import { ChevronDown, Search } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
-import { currencyFlag, currencyList, useLiveFxRates } from '../../lib/display-currency'
+import { currencyList, useLiveFxRates } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { crossRate, rateBase, rateText, takeRatesBase } from '../../lib/rates-view'
-import { Flag } from '../ui/Flag'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -44,7 +44,7 @@ export function RatesPage() {
           <span style={{ fontSize: 15, color: C.t2 }}>1</span>
           <button onClick={() => rates && openCurrencyPicker(list, base, setPicked, 'Compare from')} aria-label="Choose the currency to compare from"
             style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 12px', borderRadius: 22, border: 'none', background: tile, color: C.text, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-            <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}><Flag>{currencyFlag(base)}</Flag></span>
+            <FlagBadge code={base} size={44} />
             <span style={{ fontSize: 16, fontWeight: 600 }}>{base}</span>
             <ChevronDown size={15} color={C.t3} />
           </button>
@@ -67,7 +67,7 @@ export function RatesPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.map(r => (
             <div key={r.code} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px 8px 10px', minHeight: 62, borderRadius: 18, background: C.isDark ? C.surf : '#F4F7FE', border: `1px solid ${C.bdr}` }}>
-              <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, lineHeight: 1 }}><Flag>{currencyFlag(r.code)}</Flag></span>
+              <FlagBadge code={r.code} size={44} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: C.text }}>{r.code}</span>
                 <span style={{ display: 'block', fontSize: 12.5, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>

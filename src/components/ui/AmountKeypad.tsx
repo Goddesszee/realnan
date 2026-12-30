@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Delete } from 'lucide-react'
+import { ChevronLeft, Delete } from 'lucide-react'
 
 /**
  * A big-number amount entry with an on-screen keypad and a small calculator (+ − × ÷), in Nαn colours. It never opens the phone's keyboard.
@@ -84,28 +84,28 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
 
   const shown = value === '' ? '0' : group(value)
   const key = plain
-    ? { height: 62, borderRadius: 18, border: 'none', background: 'transparent', color: 'var(--nan-text)', fontSize: 28, fontWeight: 600, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
+    ? ({ height: '100%', borderRadius: 16, border: 'none', background: 'transparent', color: 'var(--nan-text)', fontSize: 'clamp(32px, 5.4dvh, 44px)', fontWeight: 400, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' } as const)
     : { height: compact ? 50 : 60, borderRadius: compact ? 16 : 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
   const avail = available !== undefined || availableText ? <>Available Balance: <strong style={{ color: 'var(--nan-text)', fontWeight: 600 }}>{availableText ?? `${available} ${symbol}`}</strong>{onMax && <> · <button type="button" onClick={onMax} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 600, fontFamily: SANS, fontSize: 13, cursor: 'pointer' }}>Max</button></>}</> : null
 
   return (
-    <div ref={box} tabIndex={0} onKeyDown={onKey} aria-label={`Amount in ${symbol}`} style={{ outline: 'none', fontFamily: SANS, display: 'flex', flexDirection: 'column', flex: plain ? 1 : undefined }}>
+    <div ref={box} tabIndex={0} onKeyDown={onKey} aria-label={`Amount in ${symbol}`} style={{ outline: 'none', fontFamily: SANS, display: 'flex', flexDirection: 'column', flex: plain ? 1 : undefined, minHeight: plain ? 0 : undefined }}>
       <div style={{ textAlign: 'center', padding: plain ? '6px 0 0' : '8px 0 4px', minHeight: plain ? undefined : compact ? 84 : 120 }}>
-        {plain && (
+        {plain && (error || available !== undefined || availableText) && (
           <div style={{ display: 'inline-block', padding: '6px 12px', borderRadius: 10, background: error ? 'rgba(239,68,68,0.10)' : 'var(--nan-surface2)', fontSize: 13, color: error ? '#EF4444' : 'var(--nan-text2)' }}>{error ? error : avail}</div>
         )}
         <div aria-live="polite" style={{ height: 18, fontSize: 13, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums', marginTop: plain ? 14 : 0 }}>
           {pending ? `${group(String(pending.left))} ${pending.op}` : ''}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, color: error && !plain ? '#EF4444' : 'var(--nan-text)', margin: plain ? '2px 0 6px' : 0 }}>
-          <span style={{ fontSize: shown.length > 10 ? 36 : plain ? 58 : compact ? 50 : 64, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
+          <span style={{ fontSize: shown.length > 10 ? 36 : plain ? 'min(64px, 9dvh)' : compact ? 50 : 64, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
           <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text3)' }}>{symbol}</span>
         </div>
         {plain ? (caption && <div style={{ fontSize: 13.5, color: 'var(--nan-text2)' }}>{caption}</div>)
           : <div style={{ marginTop: 6, fontSize: 13, color: error ? '#EF4444' : 'var(--nan-text3)' }}>{error ? error : avail}</div>}
       </div>
 
-      {plain && <div style={{ flex: 1, minHeight: 12 }} />}
+      {plain && <div style={{ flex: '0.4 1 0', minHeight: 4 }} />}
       {between}
 
       {calc && (
@@ -117,10 +117,10 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: plain ? 2 : 8, marginTop: plain ? 6 : 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: plain ? 0 : 8, marginTop: plain ? 4 : 0, ...(plain ? { flex: '1 1 0', minHeight: 132, gridTemplateRows: 'repeat(4, minmax(0, 1fr))' } : {}) }}>
         {DIGITS.map(k => (
           <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k} style={key}>
-            {k === 'back' ? <Delete size={plain ? 26 : 22} strokeWidth={1.8} /> : k}
+            {k === 'back' ? (plain ? <ChevronLeft size={36} strokeWidth={1.6} /> : <Delete size={22} strokeWidth={1.8} />) : k}
           </button>
         ))}
       </div>

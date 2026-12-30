@@ -1,8 +1,7 @@
 import { ChevronRight, Clock } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
+import { FlagBadge } from '../ui/FlagBadge'
 import { BANK_TITLES, displayCode } from '../../hooks/useProximAccounts'
-import { currencyFlag } from '../../lib/display-currency'
-import { Flag } from '../ui/Flag'
 import { F, NUM, currencySymbol } from './shared'
 
 export interface GlobalBalanceRow { code: string; amount: number; usd: number }
@@ -37,7 +36,7 @@ export function GlobalBalances({ C, rows, arrivingUsd, actionNeeded, hidden, onO
       {rows.map(r => (
         <button key={r.code} onClick={onOpen} className="nan-home-hit" aria-label={`${r.code} ${fmt(r.code, r.amount)}`}
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text, cursor: onOpen ? 'pointer' : 'default' }}>
-          <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, background: C.isDark ? C.bg : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><Flag>{currencyFlag(displayCode(r.code))}</Flag></span>
+          <FlagBadge code={displayCode(r.code)} size={38} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600 }}>{displayCode(r.code)}</span>
             <span style={{ display: 'block', fontSize: 12.5, color: C.t2 }}>{BANK_TITLES[r.code] ?? r.code}</span>

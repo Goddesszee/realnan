@@ -3,11 +3,11 @@
  * euro to dollar, euro to pound and so on, with dollars they are dollar to naira, dollar to pound and so on. Checked again every 5 seconds.
  */
 import { ArrowRight } from 'lucide-react'
+import { FlagBadge } from '../ui/FlagBadge'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { currencyFlag, useLiveFxRates } from '../../lib/display-currency'
+import { useLiveFxRates } from '../../lib/display-currency'
 import { crossRate, openRatesWith, rateBase } from '../../lib/rates-view'
 import { F, NUM, currencySymbol } from './shared'
-import { Flag as FlagText } from '../ui/Flag'
 
 /** What each card compares the shown currency with, most useful first. */
 const TARGETS = ['USD', 'NGN', 'EUR', 'GBP', 'CAD', 'GHS', 'KES', 'AED']
@@ -21,9 +21,9 @@ function money(value: number, code: string): string {
   }
 }
 
-function Flag({ code, C }: { code: string; C: NanTheme }) {
+function Flag({ code }: { code: string; C: NanTheme }) {
   return (
-    <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, lineHeight: 1 }}><FlagText>{currencyFlag(code)}</FlagText></span>
+    <FlagBadge code={code} size={38} />
   )
 }
 

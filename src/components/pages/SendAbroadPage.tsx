@@ -5,6 +5,7 @@
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FlagBadge } from '../ui/FlagBadge'
 import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
@@ -208,7 +209,7 @@ export function SendAbroadPage() {
               {shown.length === 0 && <div style={{ padding: 16, fontSize: 14, color: T2 }}>No currency matches that search.</div>}
               {shown.map((c, i) => (
                 <button key={c.code} onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 16px', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
-                  <span style={{ fontSize: 24, width: 32, textAlign: 'center' }}><Flag>{currencyFlag(c.code)}</Flag></span>
+                  <FlagBadge code={c.code} size={38} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{c.code}</span>
                     <span style={{ display: 'block', fontSize: 13, color: T2 }}>{c.name}</span>

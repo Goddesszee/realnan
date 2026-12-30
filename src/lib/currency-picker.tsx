@@ -1,8 +1,8 @@
 /** Searchable bottom sheet to choose the display currency. */
 import { createRoot } from 'react-dom/client'
+import { FlagBadge } from '../components/ui/FlagBadge'
 import { useState } from 'react'
-import { currencyFlag, type DisplayCurrency } from './display-currency'
-import { Flag } from '../components/ui/Flag'
+import { type DisplayCurrency } from './display-currency'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -24,7 +24,7 @@ function Sheet({ list, current, onPick, onClose, title }: { title: string; list:
           {shown.map(c => (
             <button key={c.code} onClick={() => { onPick(c.code); onClose() }}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px', background: 'none', border: 'none', borderBottom: '1px solid var(--nan-bdr, rgba(255,255,255,0.08))', color: 'inherit', cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-              <span aria-hidden style={{ width: 30, fontSize: 22, lineHeight: 1, textAlign: 'center' }}><Flag>{currencyFlag(c.code)}</Flag></span>
+              <FlagBadge code={c.code} size={38} />
               <span style={{ width: 40, fontSize: 14, fontWeight: 600 }}>{c.code}</span>
               <span style={{ flex: 1, fontSize: 14, color: 'var(--nan-text2, rgba(255,255,255,0.7))' }}>{c.name}</span>
               {c.code === current && <span style={{ color: 'var(--nan-blue)', fontWeight: 600 }}>✓</span>}

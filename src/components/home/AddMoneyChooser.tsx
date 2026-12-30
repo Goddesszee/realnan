@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowLeftRight, Check, CreditCard, Landmark, Link2, QrCode, Sparkles } from 'lucide-react'
+import { ArrowLeftRight, Check, CreditCard, Landmark, Link2, QrCode, Sparkles } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { AmountKeypad } from '../ui/AmountKeypad'
+import { RoundBack } from '../ui/RoundBack'
 import { F } from './shared'
 import { CardChooser, type ChooserMethod } from './CardChooser'
 
@@ -66,27 +67,27 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
   if (step === 'amount') {
     const ok = !pending && amountNum >= 1
     return (
-      <div style={{ fontFamily: F, paddingBottom: 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button onClick={() => setStep('choose')} className="nan-home-hit" aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F1F3F6', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-            <ArrowLeft size={17} />
-          </button>
-          <div style={{ flex: 1, textAlign: 'center', paddingRight: 46 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Buy with card</div>
-            <div style={{ fontSize: 12.5, color: C.t2 }}>You get USDC in your wallet</div>
+      <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 420 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
+          <RoundBack onClick={() => setStep('choose')} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
+            <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.3 }}>You get USDC in your wallet</div>
           </div>
         </div>
-        <AmountKeypad compact value={amount} onChange={setAmount} symbol="USD" onPendingChange={setPending} />
-        <div style={{ display: 'flex', gap: 8, margin: '10px 0' }}>
-          {PRESETS.map(p => (
-            <button key={p} onClick={() => setAmount(String(p))} aria-pressed={amountNum === p} className="nan-home-hit"
-              style={{ flex: 1, height: 36, borderRadius: 18, border: `1.5px solid ${amountNum === p ? C.blue : 'transparent'}`, background: amountNum === p ? 'var(--nan-blue-dim)' : C.isDark ? C.surf2 : '#F5F6F8', color: amountNum === p ? C.blue : C.text, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-              ${p}
-            </button>
-          ))}
-        </div>
+        <AmountKeypad plain calc compact value={amount} onChange={setAmount} symbol="USD" onPendingChange={setPending}
+          between={(
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '0 0 6px' }}>
+              {PRESETS.map(p => (
+                <button key={p} onClick={() => setAmount(String(p))} aria-pressed={amountNum === p} className="nan-home-hit"
+                  style={{ height: 42, borderRadius: 21, border: 'none', background: amountNum === p ? 'var(--nan-blue-dim)' : C.isDark ? C.surf2 : '#F1F3F6', color: amountNum === p ? C.blue : C.text, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+                  ${p}
+                </button>
+              ))}
+            </div>
+          )} />
         <button disabled={!ok} onClick={() => { setOnrampPrefill({ amount: amountNum }); onGo('onramp') }} className="nan-home-hit"
-          style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.5, boxShadow: ok ? '0 10px 22px rgba(18,89,245,0.28)' : 'none' }}>
+          style={{ flexShrink: 0, width: '100%', height: 56, marginTop: 8, borderRadius: 28, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16.5, fontWeight: 600, cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.5, boxShadow: ok ? '0 10px 22px rgba(18,89,245,0.28)' : 'none' }}>
           {amountNum >= 1 ? `Continue with $${amount}` : 'Enter an amount'}
         </button>
       </div>
