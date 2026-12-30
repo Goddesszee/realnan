@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import { callCustomer, CustomerError, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { useAccountKind } from '../../hooks/useAccountKind'
-import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { ChangePinSheet } from './ChangePin'
 import { LinkCardSheet } from './LinkCard'
@@ -16,7 +15,7 @@ import { Sheet } from './Sheet'
 import { NewCardSheet } from './WalletSheets'
 import { FundFirst } from './FundFirst'
 import { DevicesList } from './DevicesList'
-import { Err, F, T2, T3, TEXT, errText } from './ui'
+import { Btn, Err, F, T2, T3, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'pin' | 'link' | 'move' | 'settings'
@@ -141,7 +140,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         {error && <Err text={error} />}
         <div style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 4 }}>Verify your identity to activate your card</div>
         <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>Verify once to activate your card.</div>
-        <GlobalAccounts address={address} onChanged={() => { checkIdentity(); void load() }} />
+        <Btn onClick={() => useAppStore.getState().setActiveView('verify')}>Verify identity</Btn>
       </div>
     )
   }
@@ -174,7 +173,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
-          <GlobalAccounts address={address} onChanged={() => void load()} />
+          <Btn onClick={() => useAppStore.getState().setActiveView('verify')}>Verify identity</Btn>
         </div>
       )}
 
