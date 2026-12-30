@@ -1290,7 +1290,10 @@ function SendFlow({
         <SendReviewPage onBack={() => setStep('amount')}
           to={resolvedName ?? formatAddress(recipient)}
           avatar={/^0x/i.test(recipient) && !resolvedName ? <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={28} showText={false} />}
-          symbol={selectedToken.symbol} amount={amount}
+          symbol={selectedToken.symbol} amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
+          tokens={SEND_TOKENS.map(t => ({ symbol: t.symbol, label: t.label }))}
+          onPickToken={sym => { const t = SEND_TOKENS.find(x => x.symbol === sym); if (t) { setSelectedToken(t); setAmountError('') } }}
+          balance={rawNum} balanceText={formatBalance(rawNum)}
           quote={<div style={{ padding: '6px 0' }}><RateNote bare amount={parseFloat(amount)} symbol={selectedToken.symbol} /></div>}
           note={note} onNote={setNote}
           busy={isPending || isConfirming}

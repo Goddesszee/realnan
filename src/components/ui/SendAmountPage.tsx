@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, ChevronLeft, Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, X } from 'lucide-react'
 import { TokenLogo } from './TokenLogo'
 import { SwipeToConfirm } from './SwipeToConfirm'
+import { CoinSheet } from './CoinSheet'
+import { RoundBack } from './RoundBack'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'] as const
@@ -77,12 +79,12 @@ export function SendAmountPage(p: SendAmountPageProps) {
         .nan-sap-key:active { background: var(--nan-surface2); }
       `}</style>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
-        {/* Header: a small friendly back button, then the title with what it sends */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, flexShrink: 0 }}>
-          <button onClick={p.onBack} aria-label="Back" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, paddingRight: 2 }}><ChevronLeft size={20} strokeWidth={2.4} /></button>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Send</div>
-            <div style={{ fontSize: 13.5, color: 'var(--nan-text3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.subtitle}</div>
+        {/* Header: a clean round back button, the title and what it sends */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, flexShrink: 0 }}>
+          <RoundBack onClick={p.onBack} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Send</div>
+            <div style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.subtitle}</div>
           </div>
         </div>
 
@@ -106,17 +108,17 @@ export function SendAmountPage(p: SendAmountPageProps) {
             {p.amount ? shown : '0'} <span style={{ color: 'var(--nan-text3)' }}>{p.symbol}</span>
           </div>
           {p.message && <div role="status" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: p.message.bad ? '#EF4444' : 'var(--nan-text2)' }}>{p.message.text}</div>}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, maxWidth: '100%' }}>
-            <button type="button" onClick={() => setPickOpen(true)} aria-label={`Coin: ${p.symbol}. Tap to change`}
-              style={{ flexShrink: 0, minHeight: 38, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 4px', borderRadius: 19, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, cursor: 'pointer' }}>
-              <TokenLogo symbol={p.symbol} size={24} radius={12} />
-              <span style={{ fontWeight: 600 }}>{p.symbol}</span>
-              <ChevronDown size={16} color="var(--nan-text3)" style={{ flexShrink: 0 }} />
-            </button>
-            <span style={{ minWidth: 0, color: 'var(--nan-text2)', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.balanceText}</span>
-            {p.onAdd && <button onClick={p.onAdd} aria-label="Add money" style={{ width: 30, height: 30, borderRadius: 15, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><Plus size={16} /></button>}
-          </div>
         </div>
+
+        {/* The coin and what is held; tap anywhere on the row to switch */}
+        <button type="button" onClick={() => setPickOpen(true)} aria-haspopup="dialog" aria-label={`Coin: ${p.symbol}, balance ${p.balanceText}. Tap to change`}
+          style={{ flexShrink: 0, width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px', border: 'none', background: 'none', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 16, textAlign: 'left', cursor: 'pointer' }}>
+          <TokenLogo symbol={p.symbol} size={26} />
+          <span style={{ fontWeight: 600 }}>{p.symbol}</span>
+          <span aria-hidden style={{ color: 'var(--nan-text3)' }}>•</span>
+          <span style={{ flex: 1, minWidth: 0, color: 'var(--nan-text2)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.balanceText} {p.symbol}</span>
+          <ChevronDown size={20} color="var(--nan-text3)" style={{ flexShrink: 0 }} />
+        </button>
 
         {/* 25% 50% 100% */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '6px 0 0', flexShrink: 0 }}>
@@ -140,28 +142,7 @@ export function SendAmountPage(p: SendAmountPageProps) {
           <SwipeToConfirm label={p.swipeLabel} disabled={p.blocked} busy={p.busy} onConfirm={p.onSwipe} />
         </div>
       </div>
-      {pickOpen && (
-        <div role="dialog" aria-modal="true" aria-label="Choose a coin" onClick={() => setPickOpen(false)}
-          style={{ position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(9,11,16,0.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', borderRadius: '26px 26px 0 0', padding: '18px 16px max(18px, env(safe-area-inset-bottom, 0px))' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
-              <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Choose a coin</div>
-              <button onClick={() => setPickOpen(false)} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
-            </div>
-            {p.tokens.map(t => (
-              <button key={t.symbol} onClick={() => { p.onPickToken(t.symbol); setPickOpen(false) }}
-                style={{ width: '100%', minHeight: 68, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 10px', border: 'none', borderRadius: 18, background: t.symbol === p.symbol ? 'var(--nan-blue-dim)' : 'transparent', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
-                <TokenLogo symbol={t.symbol} size={44} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 17, fontWeight: 600 }}>{t.symbol}</span>
-                  <span style={{ display: 'block', fontSize: 14, color: 'var(--nan-text2)' }}>{t.label}</span>
-                </span>
-                {t.symbol === p.symbol && <Check size={20} color="var(--nan-blue)" />}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {pickOpen && <CoinSheet title="Choose a coin" tokens={p.tokens} current={p.symbol} balanceText={p.balanceText} onPick={p.onPickToken} onClose={() => setPickOpen(false)} onAdd={p.onAdd} />}
     </div>,
     document.body,
   )
