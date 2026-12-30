@@ -556,7 +556,7 @@ export function HomePage() {
 
       {addMoneyOpen && addBank === 'intl' && (
         <CenterCard full C={C} title="International account" subtitle="Choose the currency" Icon={Globe} onClose={() => setAddBank('choose')}>
-          <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 22, overflow: 'hidden' }}>
+          <div>
             <BankAccountsList C={C} byCode={banks} codes={intlCodes} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
           </div>
         </CenterCard>

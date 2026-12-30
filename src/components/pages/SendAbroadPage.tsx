@@ -205,10 +205,10 @@ export function SendAbroadPage() {
           {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
           {loadError && <Err text={loadError} />}
           {list !== null && list.length > 0 && (
-            <div style={{ background: 'var(--nan-surface)', border: `1px solid ${BDR}`, borderRadius: 18, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {shown.length === 0 && <div style={{ padding: 16, fontSize: 14, color: T2 }}>No currency matches that search.</div>}
-              {shown.map((c, i) => (
-                <button key={c.code} onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 16px', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
+              {shown.map(c => (
+                <button key={c.code} onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 14px', border: `1px solid ${BDR}`, borderRadius: 18, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
                   <FlagBadge code={c.code} size={38} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{c.code}</span>

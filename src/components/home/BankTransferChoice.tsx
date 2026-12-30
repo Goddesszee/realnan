@@ -5,7 +5,7 @@ import { FlagBadge } from '../ui/FlagBadge'
 
 /** One round flag, or a few overlapping ones when the choice covers many currencies. */
 function Flags({ C, codes }: { C: NanTheme; codes: string[] }) {
-  const ring = C.isDark ? '#1B1D22' : '#F5F6F8'
+  const ring = C.isDark ? '#12141A' : '#FFFFFF'
   if (codes.length === 1) return <FlagBadge code={codes[0]} size={46} />
   return (
     <span aria-hidden style={{ display: 'flex', flexShrink: 0 }}>
@@ -19,7 +19,7 @@ function Flags({ C, codes }: { C: NanTheme; codes: string[] }) {
 function Choice({ C, codes, title, sub, tag, onClick }: { C: NanTheme; codes: string[]; title: string; sub: string; tag?: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="nan-home-hit"
-      style={{ width: '100%', minHeight: 80, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', border: 'none', borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
+      style={{ width: '100%', minHeight: 80, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderRadius: 18, background: 'transparent', border: `1px solid ${C.bdr}`, color: C.text, fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
       <span style={{ minWidth: 46, display: 'flex' }}><Flags C={C} codes={codes} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
