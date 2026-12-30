@@ -125,7 +125,7 @@ export function RecipientStep(p: Props) {
 
   return (
     <div style={{ fontFamily: F }}>
-      <Card style={p.inline ? { background: 'transparent', border: 'none', padding: 0, marginBottom: 8 } : undefined}>
+      <Card style={p.inline ? { background: 'transparent', border: 'none', padding: 0, marginBottom: 0 } : undefined}>
         {!p.inline && <div style={label}>Recipient account</div>}
         <div style={p.inline ? { background: 'var(--nan-bg)', border: `1px solid ${BDR}`, borderRadius: 16, overflow: 'hidden', marginBottom: 10 } : undefined}>
         <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px', ...(p.inline ? { background: 'transparent', border: 'none', borderRadius: 0, marginBottom: 0 } : {}) }}>
@@ -190,18 +190,15 @@ export function RecipientStep(p: Props) {
         {p.inline && !p.acct && p.recents.length > 0 && (() => {
           const r = p.recents[0]
           return (
-            <div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: T3, margin: '2px 2px 8px' }}>Last sent</div>
-              <button type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}, account ending ${r.account.slice(-4)}. Use again`}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 16, border: `1px solid ${BDR}`, background: 'var(--nan-bg)', fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
-                <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={40} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-                  <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{r.bankName} · ••{r.account.slice(-4)}</span>
-                </span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: BLUE, flexShrink: 0 }}>Use</span>
-              </button>
-            </div>
+            <button type="button" onClick={() => p.onPickRecent(r)} aria-label={`Last sent: ${r.name}, ${r.bankName}, account ending ${r.account.slice(-4)}. Use again`}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 14, border: `1px solid ${BDR}`, background: 'var(--nan-bg)', fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
+              <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={30} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                <span style={{ display: 'block', fontSize: 11.5, color: T3, marginTop: 1 }}>Last sent · {r.bankName} ••{r.account.slice(-4)}</span>
+              </span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: BLUE, flexShrink: 0 }}>Use</span>
+            </button>
           )
         })()}
       </Card>

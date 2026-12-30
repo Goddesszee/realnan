@@ -56,29 +56,28 @@ export function BankAmountPage(p: BankAmountProps) {
     p.onAmount(v === '0' ? k : `${v}${k}`)
   }
   const shown = p.amount ? group(p.amount) : '0'
-  const chip = { height: 36, minHeight: 0, padding: '0 16px', borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 } as const
+  const chip = { height: 32, minHeight: 0, padding: '0 16px', borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 } as const
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Send to bank" className="nan-sap"
-      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <style>{`.nan-sap-key:active { background: var(--nan-surface2); } .nan-sap input::placeholder { color: var(--nan-text3); }`}</style>
-      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
+      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px 8px', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 48, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
           <div style={{ flex: 1, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Send to bank</div>
           {p.onHistory && <button type="button" className="nan-key" onClick={p.onHistory} aria-label="Transfer history" style={{ width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><History size={17} aria-hidden /></button>}
         </div>
 
         {/* Who gets it: a card holding the account number, the bank and the people paid before. Once settled it is one tidy row. */}
-        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 4, padding: '12px 12px 10px', borderRadius: 22, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
-          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Recipient</div>
+        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 2, padding: 8, borderRadius: 20, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
           {p.recipientEditor}
         </section>
 
         {/* The number, what it is worth, MAX and a note */}
-        <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '18px 0 10px', gap: 4 }}>
+        <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '10px 0 8px', gap: 2 }}>
           <div style={{ position: 'relative', maxWidth: '100%' }}>
-            <div aria-live="polite" style={{ fontSize: 'min(46px, 6.6dvh)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
+            <div aria-live="polite" style={{ fontSize: 'min(40px, 6dvh)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
               {p.symbol}{shown}
             </div>
             {p.amount && (
@@ -86,7 +85,7 @@ export function BankAmountPage(p: BankAmountProps) {
                 style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', marginLeft: 6, width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: 'transparent', color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Delete size={20} strokeWidth={1.8} aria-hidden /></button>
             )}
           </div>
-          <div style={{ minHeight: 18, fontSize: 13.5, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{p.worth ?? ''}</div>
+          <div style={{ minHeight: 16, fontSize: 13, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{p.worth ?? ''}</div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 }}>
             <button type="button" className="nan-key" onClick={p.onMax} style={chip}>MAX</button>
             <button type="button" className="nan-key" onClick={() => setNoteOpen(v => !v)} aria-expanded={noteOpen} style={chip}><PencilLine size={14} aria-hidden />{p.note ? 'Note added' : 'Note'}</button>
@@ -106,7 +105,7 @@ export function BankAmountPage(p: BankAmountProps) {
           return (
             <>
               <button type="button" onClick={() => setPickFrom(true)} aria-haspopup="dialog" aria-label={`Pay from ${cur.name}, ${cur.held}. Tap to change`}
-                style={{ flexShrink: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 18, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
+                style={{ flexShrink: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', borderRadius: 18, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
                 {cur.icon}
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--nan-text3)' }}>Pay from</span>
@@ -136,7 +135,7 @@ export function BankAmountPage(p: BankAmountProps) {
         })()}
 
         {/* A plain number pad. It takes the room that is left, and the page scrolls when a phone is short. */}
-        <div style={{ flex: '1 0 232px', maxHeight: 320, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '6px 0' }}>
+        <div style={{ flex: '1 1 0', minHeight: 140, maxHeight: 300, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '4px 0' }}>
           {KEYS.map(k => (
             <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'swap' ? `Switch currency, now ${p.code}` : k === '.' ? 'Decimal point' : k}
               style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
@@ -146,7 +145,7 @@ export function BankAmountPage(p: BankAmountProps) {
         </div>
 
         <button type="button" onClick={p.onContinue} disabled={p.disabled} className="nan-key"
-          style={{ flexShrink: 0, width: '100%', height: 56, minHeight: 0, borderRadius: 28, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.45 : 1, boxShadow: p.disabled ? 'none' : '0 10px 22px rgba(18,89,245,0.26)' }}>
+          style={{ flexShrink: 0, width: '100%', height: 52, minHeight: 0, borderRadius: 26, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.45 : 1, boxShadow: p.disabled ? 'none' : '0 10px 22px rgba(18,89,245,0.26)' }}>
           Review payment
         </button>
       </div>
