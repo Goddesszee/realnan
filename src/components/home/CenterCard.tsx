@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Check, ChevronRight, Copy, Loader2, MapPin, QrCode, Send, Share2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, Check, ChevronRight, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
@@ -8,10 +8,10 @@ import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F, MONO } from './shared'
 import { shareLink } from '../../lib/share-sheet'
-import { NgFlag } from '../ramp/NgFlag'
 import { CoinPair } from './SendIcons'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
+import { CardChooser, type ChooserMethod } from './CardChooser'
 import { useNearby } from '../../hooks/useNearby'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
@@ -64,6 +64,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [coin, setCoin] = useState<SendCoin>('USDC')
+  const [step, setStep] = useState<'choose' | 'to'>('choose')
 
   const next = async () => {
     const v = value.trim()
@@ -87,28 +88,39 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
     onGo('send')
   }
 
+  const methods: ChooserMethod[] = [
+    { id: 'name', look: 'blue', Icon: AtSign, title: 'Nαn name or wallet', kind: 'USDC · EURC', sub: 'Pay anyone with a Nαn name or a wallet address', foot: 'No fee', cta: 'Continue', run: () => setStep('to') },
+    { id: 'scan', look: 'white', Icon: ScanLine, title: 'Scan to pay', kind: 'Any Nαn code', sub: 'Point your camera at a code to pay it', foot: 'No fee', cta: 'Open the scanner', run: onScan },
+    ...(address ? [{ id: 'nearby', look: 'black' as const, Icon: MapPin, title: 'Nearby', kind: 'People close to you', sub: 'Pay someone standing next to you', foot: 'No fee', cta: 'Find people nearby', run: () => setNearbyOpen(true) }] : []),
+    { id: 'abroad', look: 'blue', Icon: Globe, title: 'Send abroad', kind: '27 currencies', sub: 'To a bank account in another country', foot: 'Fee shown first', cta: 'Continue to send abroad', run: () => onGo('send-abroad') },
+    ...(nairaRampVisible() ? [{ id: 'bank', look: 'black' as const, Icon: Landmark, title: 'Send to bank', kind: 'Naira · NGN', sub: 'To any Nigerian bank account', foot: 'Fee shown first', cta: 'Continue to send to bank', run: () => onGo('cashout') }] : []),
+  ]
+
   return (
     <CenterCard full C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
-      <TokenPills C={C} value={coin} onChange={setCoin} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#EF4444' : 'transparent'}` }}>
-        <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
-        <input id="send-to" className="nan-bare-input" value={value} onChange={e => { setValue(e.target.value); setError('') }}
-          onKeyDown={e => { if (e.key === 'Enter') void next() }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 15, color: C.text }} />
-      </div>
-      {error && <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#EF4444' }}>{error}</div>}
-      <button onClick={() => void next()} disabled={!value.trim() || busy} className="nan-home-hit"
-        style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: !value.trim() || busy ? 0.45 : 1 }}>
-        {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Continue <ArrowRight size={17} /></>}
-      </button>
-
-      <div aria-hidden style={{ height: 1, background: C.bdr, margin: '20px 0 18px' }} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-        <Option C={C} emoji="📷" label="Scan to pay" onClick={onScan} />
-        {address && <Option C={C} emoji="📍" label="Nearby" onClick={() => setNearbyOpen(true)} />}
-        <Option C={C} emoji="🌍" label="Send abroad" onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} emoji="🏛️" label="Send to bank" flag={<NgFlag size={20} />} onClick={() => onGo('cashout')} />}
-      </div>
+      {step === 'choose' ? (
+        <CardChooser C={C} methods={methods} onClose={onClose} label="Ways to send money" />
+      ) : (
+        <div style={{ fontFamily: F }}>
+          <button onClick={() => setStep('choose')} className="nan-home-hit" aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F1F3F6', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginBottom: 14 }}>
+            <ArrowLeft size={17} />
+          </button>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', color: C.text }}>Who are you paying?</div>
+          <div style={{ fontSize: 14, color: C.t2, margin: '2px 0 16px' }}>A Nαn name or a wallet address</div>
+          <TokenPills C={C} value={coin} onChange={setCoin} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 18px', borderRadius: 28, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#EF4444' : 'transparent'}` }}>
+            <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
+            <input id="send-to" className="nan-bare-input" value={value} onChange={e => { setValue(e.target.value); setError('') }} autoFocus
+              onKeyDown={e => { if (e.key === 'Enter') void next() }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              style={{ flex: 1, minWidth: 0, height: 52, padding: 0, fontFamily: F, fontSize: 16, color: C.text }} />
+          </div>
+          {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: '#EF4444' }}>{error}</div>}
+          <button onClick={() => void next()} disabled={!value.trim() || busy} className="nan-home-hit"
+            style={{ width: '100%', height: 56, marginTop: 16, borderRadius: 28, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', opacity: !value.trim() || busy ? 0.5 : 1, boxShadow: '0 12px 24px rgba(18,89,245,0.28)' }}>
+            {busy ? <Loader2 size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Continue <ArrowRight size={18} /></>}
+          </button>
+        </div>
+      )}
       {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}
     </CenterCard>
   )

@@ -30,9 +30,11 @@ export interface AmountKeypadProps {
   error?: string
   /** Told when a calculation is waiting for its second number, so the parent can hold the Continue button until it is worked out. */
   onPendingChange?: (pending: boolean) => void
+  /** Shorter keys and a smaller number, so the keypad and a button fit one phone screen. */
+  compact?: boolean
 }
 
-export function AmountKeypad({ value, onChange, symbol, available, availableText, onMax, error, onPendingChange }: AmountKeypadProps) {
+export function AmountKeypad({ value, onChange, symbol, available, availableText, onMax, error, onPendingChange, compact }: AmountKeypadProps) {
   // A pending calculation: "12 ×" waits for the next number.
   const [pending, setPending] = useState<{ left: number; op: Op } | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -74,16 +76,16 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
   }
 
   const shown = value === '' ? '0' : group(value)
-  const key = { height: 60, borderRadius: 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
+  const key = { height: compact ? 52 : 60, borderRadius: compact ? 18 : 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
 
   return (
     <div ref={box} tabIndex={0} onKeyDown={onKey} aria-label={`Amount in ${symbol}`} style={{ outline: 'none', fontFamily: SANS }}>
-      <div style={{ textAlign: 'center', padding: '8px 0 4px', minHeight: 120 }}>
+      <div style={{ textAlign: 'center', padding: '8px 0 4px', minHeight: compact ? 92 : 120 }}>
         <div aria-live="polite" style={{ height: 18, fontSize: 13, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>
           {pending ? `${group(String(pending.left))} ${pending.op}` : ''}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, color: error ? '#EF4444' : 'var(--nan-text)' }}>
-          <span style={{ fontSize: shown.length > 10 ? 40 : 64, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
+          <span style={{ fontSize: shown.length > 10 ? 36 : compact ? 54 : 64, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
           <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text3)' }}>{symbol}</span>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, color: error ? '#EF4444' : 'var(--nan-text3)' }}>
@@ -91,7 +93,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '12px 0 10px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: compact ? '6px 0 8px' : '12px 0 10px' }}>
         {OPS.map(op => (
           <button key={op} type="button" onClick={() => operator(op)} aria-label={op === '+' ? 'Add' : op === '−' ? 'Subtract' : op === '×' ? 'Multiply' : 'Divide'} aria-pressed={pending?.op === op}
             style={{ height: 38, borderRadius: 14, border: 'none', background: pending?.op === op ? 'var(--nan-blue)' : 'var(--nan-blue-dim)', color: pending?.op === op ? '#fff' : 'var(--nan-blue)', fontSize: 20, fontWeight: 600, fontFamily: SANS, cursor: 'pointer', touchAction: 'manipulation' }}>{op}</button>

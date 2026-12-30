@@ -53,7 +53,7 @@ export function MethodCard({ look, Icon, title, kind, foot, width, compact, styl
         {!compact && <span style={{ fontSize: width * 0.068, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{title}</span>}
       </span>
       {!compact && (
-        <span style={{ position: 'absolute', left: width * 0.055, right: width * 0.055, top: '55%', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, fontSize: width * 0.05, color: L.soft }}>
+        <span style={{ position: 'absolute', left: width * 0.055, right: width * 0.055, top: '50%', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, fontSize: width * 0.05, color: L.soft }}>
           <span>{kind}</span>
           {foot && <span style={{ fontWeight: 600, color: L.ink, whiteSpace: 'nowrap' }}>{foot}</span>}
         </span>

@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useAccount } from 'wagmi'
-import { ShoppingCart, AlertCircle, Check, X, RefreshCw, Loader2, ArrowLeft } from 'lucide-react'
+import { Check, X, RefreshCw, Loader2, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
-import { onrampFee } from '../../lib/fees'
 import { useGoBack } from '../../hooks/useGoBack'
-import { HideInFrame } from '../ui/HideInFrame'
 import { useOnrampFee } from '../../hooks/useOnrampFee'
 import { OnrampFeeCard } from './OnrampFeeCard'
+import { OnrampReview } from './OnrampReview'
 
 // NAN design tokens
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -53,8 +52,6 @@ type WidgetEvent =
 
 type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
 
-const PRESETS = [20, 50, 100, 200]
-
 export function OnrampPage() {
   const goBack = useGoBack('onramp')
   const { address: wagmiAddress } = useAccount()
@@ -74,7 +71,6 @@ export function OnrampPage() {
 
   const prefillAmount = onrampPrefill?.amount && onrampPrefill.amount > 0 ? onrampPrefill.amount : null
   const [amount, setAmount] = useState(prefillAmount ?? 100)
-  const [custom, setCustom] = useState(String(prefillAmount ?? 100))
   const [state, setState] = useState<OnrampState>('idle')
   const [error, setError] = useState<string | null>(null)
   const [session, setSession] = useState<OnrampSession | null>(null)
@@ -103,12 +99,7 @@ export function OnrampPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const setAmt = (v: number) => { setAmount(v); setCustom(String(v)) }
-  const onCustom = (v: string) => {
-    setCustom(v)
-    const n = parseFloat(v)
-    if (!isNaN(n) && n > 0) setAmount(n)
-  }
+  const setAmt = (v: number) => { if (v > 0) setAmount(v) }
 
   // ── Fetch session from server ──────────────────────────────────────────────
   const fetchSession = useCallback(async () => {
@@ -226,139 +217,18 @@ export function OnrampPage() {
     setState('idle')
   }
 
-  // ── Copy address helper ────────────────────────────────────────────────────
-  const [copied, setCopied] = useState(false)
-  const copyAddress = () => {
-    if (!destinationAddress) return
-    void navigator.clipboard.writeText(destinationAddress).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
-
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div style={{ fontFamily: F, maxWidth: 480, margin: '0 auto', paddingBottom: 16 }}>
 
-      {/* ── Header ── */}
-      <div style={{ padding: '20px 0 18px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 2 }}>
-          <HideInFrame>
-          <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, minHeight: 0, borderRadius: 10, flexShrink: 0, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-            <ArrowLeft size={16} color="var(--nan-text)" />
-          </button>
-          </HideInFrame>
-          <div style={{ width: 38, height: 38, borderRadius: 12, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(18,89,245,0.28)' }}>
-            <ShoppingCart size={18} color="#fff" strokeWidth={2} />
-          </div>
-          <div>
-            <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
-            <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Powered by Circle · Arc</div>
-          </div>
-
-        </div>
-      </div>
-
       <OnrampFeeCard status={fee.status} busy={fee.busy} note={fee.note} error={fee.error} onPay={() => { void fee.pay().then(ok => { if (ok) void fee.refresh() }) }} />
 
-      {/* ── Merchant pay banner ── */}
-      {merchantDest && (
-        <div style={{ marginBottom: 16, padding: '14px 16px', background: 'rgba(18,89,245,0.08)', borderRadius: 14, border: '1px solid rgba(18,89,245,0.18)' }}>
-          <div style={{ fontSize: 10, fontWeight: 600, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
-            {prefillNote?.toLowerCase().includes('payment request') ? 'Paying payment request' : 'Paying invoice'}
-          </div>
-          {prefillNote && <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginBottom: 4 }}>{prefillNote}</div>}
-          <div style={{ fontSize: 12, color: T2 }}>USDC will be sent directly to the merchant after purchase.</div>
-        </div>
-      )}
-
-      {/* ── IDLE / AMOUNT PICKER ── */}
+      {/* ── REVIEW: the amount, the cost, where it lands, one button ── */}
       {(state === 'idle' || state === 'error') && (
-        <>
-          {/* Destination wallet card */}
-          {destinationAddress && (
-            <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
-                {merchantDest ? 'Merchant receives' : 'Destination'}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono)', letterSpacing: '0.01em' }}>
-                    {destinationAddress.slice(0, 8)}…{destinationAddress.slice(-6)}
-                  </div>
-                  <div style={{ fontSize: 11, color: T3, marginTop: 3 }}>Arc · USDC · ERC-20</div>
-                </div>
-                <button onClick={copyAddress}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, background: copied ? 'rgba(16,185,129,0.10)' : SURF2, border: `1px solid ${copied ? 'rgba(16,185,129,0.25)' : BDR}`, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: copied ? '#10B981' : T2, fontFamily: F, transition: 'all 0.15s', flexShrink: 0 }}>
-                  {copied ? <><Check size={11} /> Copied</> : 'Copy'}
-                </button>
-              </div>
-              <details style={{ marginTop: 10 }}>
-                <summary style={{ fontSize: 11, color: T3, cursor: 'pointer', userSelect: 'none' as const }}>Verify full address</summary>
-                <div style={{ marginTop: 6, padding: '8px 10px', background: SURF2, borderRadius: 8, fontSize: 11, color: T2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' as const, lineHeight: 1.6 }}>{destinationAddress}</div>
-              </details>
-            </div>
-          )}
-
-          {/* Amount card */}
-          <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-            <div style={{ fontSize: 10, fontWeight: 600, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
-            {/* Input */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `1.5px solid ${BDR}`, background: SURF2, marginBottom: 10 }}>
-              <span style={{ fontSize: 28, fontWeight: 600, color: T2, lineHeight: 1 }}>$</span>
-              <input
-                type="number" value={custom} min={1}
-                onChange={e => onCustom(e.target.value)}
-                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 600, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em', minWidth: 0 }}
-              />
-              <span style={{ fontSize: 14, fontWeight: 600, color: T2, flexShrink: 0 }}>USD</span>
-            </div>
-            {/* Preset chips */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
-              {PRESETS.map(a => (
-                <button key={a} onClick={() => setAmt(a)}
-                  style={{ height: 44, borderRadius: 10, background: amount === a ? BLUE : SURF2, color: amount === a ? '#fff' : T2, border: `1px solid ${amount === a ? BLUE : BDR}`, fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: F, transition: 'all 0.15s', boxShadow: amount === a ? '0 2px 10px rgba(18,89,245,0.22)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
-                  ${a}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Purchase summary */}
-          <div style={{ marginBottom: 12, padding: '4px 16px', background: SURF, borderRadius: 14, border: `1px solid ${BDR}` }}>
-            {[
-              { label: 'You pay',             value: `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` },
-              { label: 'Est. USDC received',  value: `≈ ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`, note: 'Rate provided by Circle at checkout' },
-              ...(merchantDest ? [] : [{ label: 'Nαn fee (1%)', value: `≈ $${onrampFee(amount).toFixed(2)} USDC`, note: 'Paid from your wallet after the purchase' }]),
-              { label: 'Destination network', value: 'Arc' },
-              { label: 'Provider fees',       value: 'Shown at checkout', note: 'Circle discloses fees before confirmation' },
-            ].map(({ label, value, note }, i, arr) => (
-              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none', gap: 8 }}>
-                <div>
-                  <div style={{ fontSize: 12, color: T2 }}>{label}</div>
-                  {note && <div style={{ fontSize: 10, color: T3, marginTop: 1 }}>{note}</div>}
-                </div>
-                <span style={{ fontSize: 13, fontWeight: 600, color: TEXT, textAlign: 'right' as const, flexShrink: 0 }}>{value}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Error */}
-          {state === 'error' && error && (
-            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', background: 'rgba(255,68,68,0.07)', borderRadius: 12, border: '1px solid rgba(255,68,68,0.20)', marginBottom: 12 }}>
-              <AlertCircle size={15} color="#FF4444" style={{ flexShrink: 0, marginTop: 1 }} />
-              <p style={{ color: '#FF4444', fontSize: 13, margin: 0, lineHeight: 1.45 }}>{error}</p>
-            </div>
-          )}
-
-          {/* CTA */}
-          <button
-            onClick={() => { void fetchSession() }}
-            disabled={amount <= 0}
-            style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 15, fontWeight: 600, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(18,89,245,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
-            {merchantDest ? `Pay $${amount} with card` : `Buy $${amount} of USDC`}
-          </button>
-        </>
+        <OnrampReview
+          amount={amount} onAmount={setAmt} destination={destinationAddress} merchant={!!merchantDest} note={merchantDest ? prefillNote : null}
+          error={state === 'error' ? error : null} onPay={() => { void fetchSession() }} onBack={goBack}
+        />
       )}
 
       {/* ── LOADING ── */}
@@ -367,8 +237,8 @@ export function OnrampPage() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Loader2 size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em' }}>Opening Circle Onramp…</div>
-          <div style={{ fontSize: 13, color: T2 }}>Minting a secure session</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em' }}>Securing your checkout…</div>
+          <div style={{ fontSize: 13, color: T2 }}>One moment</div>
           <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
         </div>
       )}
