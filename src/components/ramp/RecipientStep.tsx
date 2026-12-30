@@ -1,13 +1,12 @@
 /** Step 1 of a bank transfer: who gets the money. Account number, bank, then Next. Recent recipients sit underneath. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
+import { Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecentView } from '../../lib/bank-recents'
-import { successRate, type Bank, type BankTally } from '../../lib/naira-ramp'
+import type { Bank, BankTally } from '../../lib/naira-ramp'
 import { accountFromText } from '../../lib/bank-detect'
 import { Btn, Card, field, label } from '../cards/ui'
 import { useBankLogos } from '../../lib/bank-logos'
 import { BankLogo } from './BankLogo'
-import { BankRateMonitor } from './BankRateMonitor'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
@@ -70,7 +69,6 @@ function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick:
 
 export function RecipientStep(p: Props) {
   const [picker, setPicker] = useState(false)
-  const [monitor, setMonitor] = useState(false)
   const [find, setFind] = useState('')
   const [searching, setSearching] = useState(false)
   const bank = p.banks.find(b => b.code === p.bankCode)
@@ -176,12 +174,6 @@ export function RecipientStep(p: Props) {
             {p.holderState === 'bad' && p.holderError}
           </div>
         )}
-        {bank && p.rate && !p.inline && (() => {
-          const r = successRate(p.rate)
-          if (!r) return null
-          const color = r.pct >= 95 ? GREEN : r.pct >= 85 ? '#F59E0B' : RED
-          return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{r.pct}%</b> {r.basis === 'transfers' ? `of recent transfers to ${bank.name} went through` : `${bank.name} is answering`}</span></div>
-        })()}
         {p.holderState === 'manual' && (
           <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={field} />
         )}
@@ -205,11 +197,6 @@ export function RecipientStep(p: Props) {
 
       {!p.inline && (<>
 
-      <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px', marginBottom: 12, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
-        <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
-        <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: TEXT }}>Bank transfer success rate</span>
-        <ChevronRight size={18} color={T3} />
-      </button>
 
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
@@ -234,7 +221,6 @@ export function RecipientStep(p: Props) {
 
       </>)}
 
-      {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}
       {picker && <BankPicker logoOf={logoOf} banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}
     </div>
   )

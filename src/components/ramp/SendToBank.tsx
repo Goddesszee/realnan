@@ -439,6 +439,9 @@ function SendFlow({ address }: { address: string }) {
           onBack={() => setStage('recipient')}
           recipient={{ name: named, line: `${spaced(acct)} | ${bank?.name ?? ''}`, bank: bank?.name, logo: bank ? logoOf(bank) : undefined }}
           onChangeRecipient={() => setStage('recipient')}
+          onHistory={() => { loadHistory(); setStage('history') }}
+          rangeText={maxNgn > 0 ? `${fmt(limits.minNgn, 2)} - ${fmt(maxNgn, 2)}` : `From ${fmt(limits.minNgn, 2)}`}
+          presets={[1000, 5000, 10000, 20000, 50000]}
           amount={amount} onAmount={setAmount} symbol={symbol}
           onMax={onMax} worth={worth} balanceText={balanceText} sources={sources}
           note={memo} onNote={setMemo}
