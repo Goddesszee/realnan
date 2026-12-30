@@ -20,6 +20,9 @@ export function forceActivityRefresh() {
   _forceRefresh?.()
 }
 
+/** A time as an ISO string, or nothing when it is not a real time (so a bad date can never break the watcher). */
+const iso = (t: Date | string): string | undefined => { const ms = new Date(t).getTime(); return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined }
+
 const short = (a?: string) => (a ?? '').replace(/^(0x[0-9a-fA-F]{4})[0-9a-fA-F]{32}([0-9a-fA-F]{4})$/, '$1…$2')
 
 /** Notifies each payment that arrived while the person was away (newest four, then one line for the rest) and opens Notifications first when they land on Home. */
@@ -30,11 +33,12 @@ function announceArrived(list: ActivityItem[]) {
     addLocalNotification({
       type: 'payment',
       workspace: 'personal',
+      createdAt: iso(item.timestamp),
       title: `${item.token ?? 'USDC'} received`,
       body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${short(item.counterparty)}` : ''}`,
     })
   }
-  if (newest.length > 4) addLocalNotification({ type: 'payment', workspace: 'personal', title: `${newest.length - 4} more payments received`, body: 'Open your history to see them.' })
+  if (newest.length > 4) addLocalNotification({ type: 'payment', workspace: 'personal', createdAt: newest[4] ? iso(newest[4].timestamp) : undefined, title: `${newest.length - 4} more payments received`, body: 'Open your history to see them.' })
   // The money went to the personal wallet, so a business workspace is left as it is.
   if (activeView === 'home' && workspaceNow() === 'personal') setActiveView('notifications')
 }
@@ -159,6 +163,7 @@ export function usePaymentWatcher() {
           addLocalNotification({
             type: 'payment',
             workspace: 'personal', // the personal wallet received it
+            createdAt: iso(item.timestamp),
             title: `${item.token ?? 'USDC'} received`,
             body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${item.counterparty.replace(/^(0x[0-9a-fA-F]{4})[0-9a-fA-F]{32}([0-9a-fA-F]{4})$/, '$1…$2')}` : ''}`,
           })

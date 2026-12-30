@@ -75,7 +75,7 @@ export function notifyNewDeposits(address: string, kind: 'personal' | 'business'
       const credit = r.kind === 'credit'
       try {
         useAppStore.getState().addLocalNotification({
-          type: 'payment', workspace: kind,
+          type: 'payment', workspace: kind, createdAt: r.at,
           title: credit ? `You received ${money(r.code, r.amount)}` : `You sent ${money(r.code, r.amount)}`,
           body: credit
             ? `Deposit into your ${where}${r.from ? `\nFrom: ${r.from}` : ''}${r.note ? `\nDetails: ${r.note}` : ''}`
@@ -84,7 +84,7 @@ export function notifyNewDeposits(address: string, kind: 'personal' | 'business'
       } catch { /* a notification must never break the flow */ }
     }
     if (fresh.length > 4) {
-      try { useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `${fresh.length - 4} more bank payments`, body: 'Open your history to see them.' }) } catch { /* ignore */ }
+      try { useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, createdAt: fresh[4]?.at, title: `${fresh.length - 4} more bank payments`, body: 'Open your history to see them.' }) } catch { /* ignore */ }
     }
     // Money in that arrived while the person was away is shown first, the same as on-chain money received while away. A deposit that lands while they are using the app only adds a notice.
     if (sessionFirst && fresh.some(r => r.kind === 'credit') && raw !== null) {

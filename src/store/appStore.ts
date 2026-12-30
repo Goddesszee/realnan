@@ -263,6 +263,12 @@ export interface UserProfile {
 }
 
 // ── Notification type ─────────────────────────────────────────────────────────
+/** The time as an ISO string when it is a real, past-or-now time; otherwise nothing. */
+const validTime = (t?: string): string | undefined => {
+  const ms = t ? Date.parse(t) : NaN
+  return Number.isFinite(ms) && ms <= Date.now() + 60_000 ? new Date(ms).toISOString() : undefined
+}
+
 export interface AppNotification {
   id: string
   userEmail: string
@@ -456,7 +462,8 @@ export interface AppState {
   notifications: AppNotification[]
   unreadCount: number
   setNotifications: (n: AppNotification[]) => void
-  addLocalNotification: (n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'>) => void
+  /** `createdAt` is when the thing really happened (a bank payment from last week), not when the app found out. It defaults to now. */
+  addLocalNotification: (n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'> & { createdAt?: string }) => void
   markNotificationRead: (id: string) => void
   markAllNotificationsRead: (kind?: 'personal' | 'business' | 'agent') => void
   /** Removes one notification from this phone and keeps it removed when the list is fetched again. */
@@ -750,9 +757,10 @@ export const useAppStore = create<AppState>()(
             id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             userEmail: auth?.email ?? '',
             read: false,
-            createdAt: new Date().toISOString(),
+            createdAt: validTime(n.createdAt) ?? new Date().toISOString(),
           }
-          const notifications = [notification, ...s.notifications]
+          // Newest first by the time it really happened, so an old payment found late does not jump above newer ones.
+          const notifications = [notification, ...s.notifications].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
           return { notifications, unreadCount: notifications.filter(x => !x.read).length }
         }),
       markNotificationRead: (id) =>
