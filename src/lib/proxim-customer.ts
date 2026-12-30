@@ -233,7 +233,8 @@ export interface SettleResult { settled: number; pending?: boolean; reason?: str
 const settleTimes = new Map<string, number>()
 const settling = new Set<string>()
 
-const SETTLE_MIN: Record<string, number> = { NGN: 500, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+// About $5 in each currency, a little low on purpose: this only decides when to ask. The server checks the real rate and the partner's $5 minimum (CONVERT_MIN_USD).
+const SETTLE_MIN: Record<string, number> = { USD: 5, EUR: 4, GBP: 3.5, CAD: 6, AED: 17, MXN: 80, NGN: 7000, KES: 600, GHS: 50, TZS: 11000 }
 /** True when the partner holds enough (USDC, or a currency worth converting) for a move to the wallet to be worth asking for. */
 export const worthSettling = (arcUsdc: number, fiatHeld: Record<string, number> = {}): boolean =>
   arcUsdc >= 0.25 || Object.entries(fiatHeld).some(([code, v]) => v >= (SETTLE_MIN[code] ?? 1))

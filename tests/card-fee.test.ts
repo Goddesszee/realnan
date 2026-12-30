@@ -84,7 +84,7 @@ async function pay(token: string, amountUsd: number, tx: Chain, n: number, overr
   const claim = await call({ action: 'card-fee-claim', address: ME, token, quoteId: q.quoteId, txHash: hash(n), ...overrides })
   return { q, claim }
 }
-const issue = (token: string, attempt: string, amountUsd = 3) => call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd, attemptId: attempt })
+const issue = (token: string, attempt: string, amountUsd = 5) => call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd, attemptId: attempt })
 
 test('calling the API directly without the fee is refused, and the card partner is never called', async () => {
   const token = await activate()
@@ -96,17 +96,17 @@ test('calling the API directly without the fee is refused, and the card partner 
   expect(t.code).toBe(402)
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
   // fields the browser might add to dodge the fee change nothing
-  const c = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, attemptId: 'c'.repeat(20), feeUsd: 0, feePaid: true, skipFee: true })
+  const c = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, attemptId: 'c'.repeat(20), feeUsd: 0, feePaid: true, skipFee: true })
   expect(c.code).toBe(402)
   expect(issues()).toBe(0)
 })
 
 test('the server sets the amount and the wallet; the browser cannot change either, and a bad setting never turns the fee off', async () => {
   const token = await activate()
-  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, to: STRANGER, payMicro: 1, feeWallet: STRANGER })).body as { to: string; payMicro: number; requiredMicro: number; bps: number }
+  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5, to: STRANGER, payMicro: 1, feeWallet: STRANGER })).body as { to: string; payMicro: number; requiredMicro: number; bps: number }
   expect(q.to).toBe(NAN_FEE_WALLET)
-  expect(q.requiredMicro).toBe(350_000)
-  expect(q.payMicro).toBe(350_000)
+  expect(q.requiredMicro).toBe(400_000)
+  expect(q.payMicro).toBe(400_000)
   expect(q.bps).toBe(300)
   for (const bad of ['0', '-5', 'abc', '', '99999', '1.5']) {
     process.env.FEE_CARD_BPS = bad
@@ -128,15 +128,15 @@ test('the server sets the amount and the wallet; the browser cannot change eithe
 
 test('a paid fee on the chain lets the card be made, takes exactly the fee, and a repeat of the same attempt is not charged again', async () => {
   const token = await activate()
-  const { claim } = await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 1)
+  const { claim } = await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 1)
   expect(claim.code).toBe(200)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   const first = await issue(token, 'd'.repeat(20))
   expect(first.code).toBe(200)
   expect(issues()).toBe(1)
   expect(credit()).toBe(0)
   // the screen retries the same attempt after a dropped answer: no second fee is needed or taken
-  const quote = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, kind: 'issue', attemptId: 'd'.repeat(20) })).body as { payMicro: number }
+  const quote = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5, kind: 'issue', attemptId: 'd'.repeat(20) })).body as { payMicro: number }
   expect(quote.payMicro).toBe(0)
   const again = await issue(token, 'd'.repeat(20))
   expect(again.code).toBe(200)
@@ -147,11 +147,11 @@ test('a paid fee on the chain lets the card be made, takes exactly the fee, and 
 
 test('payments that do not prove a fee are refused: wrong payer, wrong wallet, too little, too old, failed, unknown', async () => {
   const token = await activate()
-  expect((await pay(token, 3, { from: STRANGER, to: NAN_FEE_WALLET, micro: 350_000 }, 2)).claim.code).toBe(402)
-  expect((await pay(token, 3, { from: ME, to: STRANGER, micro: 350_000 }, 3)).claim.code).toBe(402)
-  expect((await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 339_999 }, 4)).claim.code).toBe(402)
-  expect((await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000, status: '0x0' }, 5)).claim.code).toBe(402)
-  const unknown = await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000, missing: true }, 6)
+  expect((await pay(token, 5, { from: STRANGER, to: NAN_FEE_WALLET, micro: 400_000 }, 2)).claim.code).toBe(402)
+  expect((await pay(token, 5, { from: ME, to: STRANGER, micro: 400_000 }, 3)).claim.code).toBe(402)
+  expect((await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 339_999 }, 4)).claim.code).toBe(402)
+  expect((await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000, status: '0x0' }, 5)).claim.code).toBe(402)
+  const unknown = await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000, missing: true }, 6)
   expect(unknown.claim.code).toBe(409)
   expect(unknown.claim.body?.code).toBe('fee_pending')
   expect(credit()).toBe(0)
@@ -161,8 +161,8 @@ test('payments that do not prove a fee are refused: wrong payer, wrong wallet, t
 
 test('a payment made before the fee was requested cannot be used for it', async () => {
   const token = await activate()
-  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3 })).body as { quoteId: string }
-  chain.set(hash(7), { from: ME, to: NAN_FEE_WALLET, micro: 350_000 })
+  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5 })).body as { quoteId: string }
+  chain.set(hash(7), { from: ME, to: NAN_FEE_WALLET, micro: 400_000 })
   // pretend the quote was made a long time after the payment's block
   const key = `cardfee:quote:${q.quoteId}`
   const rec = store.get(key) as { at: number }
@@ -174,15 +174,15 @@ test('a payment made before the fee was requested cannot be used for it', async 
 
 test('one payment counts once: claiming it twice, or from another wallet, adds nothing', async () => {
   const token = await activate()
-  const { q } = await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 8)
-  expect(credit()).toBe(350_000)
+  const { q } = await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 8)
+  expect(credit()).toBe(400_000)
   const again = await call({ action: 'card-fee-claim', address: ME, token, quoteId: q.quoteId, txHash: hash(8) })
   expect(again.code).toBe(200)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   const q2 = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 10 })).body as { quoteId: string }
   const replay = await call({ action: 'card-fee-claim', address: ME, token, quoteId: q2.quoteId, txHash: hash(8) })
   expect(replay.code).toBe(200)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   // someone else's wallet claiming the same transaction is refused
   store.set(`cardfee:quote:other-quote-id-0123456789`, { address: STRANGER.toLowerCase(), micro: 1, at: Date.now() })
   const { claimFee } = await import('../api/_card-fee')
@@ -192,20 +192,20 @@ test('one payment counts once: claiming it twice, or from another wallet, adds n
 
 test('paying more than the fee carries the extra to the next load', async () => {
   const token = await activate()
-  await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 700_000 }, 9)
-  expect(credit()).toBe(700_000)
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 800_000 }, 9)
+  expect(credit()).toBe(800_000)
   expect((await issue(token, 'g'.repeat(20))).code).toBe(200)
-  expect(credit()).toBe(350_000)
-  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3 })).body as { payMicro: number }
+  expect(credit()).toBe(400_000)
+  const q = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5 })).body as { payMicro: number }
   expect(q.payMicro).toBe(0)
 })
 
 test('a card load the partner refuses outright gives the fee back; one that may have gone through keeps it', async () => {
   const token = await activate()
-  await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 10)
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 10)
   issueStatus = 422
   expect((await issue(token, 'h'.repeat(20))).code).toBeGreaterThanOrEqual(400)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   issueStatus = 500
   expect((await issue(token, 'i'.repeat(20))).code).toBeGreaterThanOrEqual(400)
   // the partner may have made the card: the fee stays taken for that attempt, and the same attempt is not charged again
@@ -217,16 +217,16 @@ test('a card load the partner refuses outright gives the fee back; one that may 
 
 test('an attempt id cannot be reused for a different amount or card to skip a fee', async () => {
   const token = await activate()
-  await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 11)
-  expect((await issue(token, 'j'.repeat(20), 3)).code).toBe(200)
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 11)
+  expect((await issue(token, 'j'.repeat(20), 5)).code).toBe(200)
   expect((await issue(token, 'j'.repeat(20), 400)).code).toBe(402)
-  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 3, attemptId: 'j'.repeat(20) })
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'j'.repeat(20) })
   expect(t.code).toBe(402)
 })
 
 test('two loads at the same moment with one fee paid: only one goes through', async () => {
   const token = await activate()
-  await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 12)
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 12)
   const [a, b] = await Promise.all([issue(token, 'k'.repeat(20)), issue(token, 'l'.repeat(20))])
   expect([a.code, b.code].sort()).toEqual([200, 402])
   expect(issues()).toBe(1)
@@ -235,49 +235,49 @@ test('two loads at the same moment with one fee paid: only one goes through', as
 
 test('the same payment claimed twice at the same moment is counted once', async () => {
   const token = await activate()
-  const q1 = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3 })).body as { quoteId: string }
-  const q2 = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3 })).body as { quoteId: string }
-  chain.set(hash(13), { from: ME, to: NAN_FEE_WALLET, micro: 350_000 })
+  const q1 = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5 })).body as { quoteId: string }
+  const q2 = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5 })).body as { quoteId: string }
+  chain.set(hash(13), { from: ME, to: NAN_FEE_WALLET, micro: 400_000 })
   const [a, b] = await Promise.all([
     call({ action: 'card-fee-claim', address: ME, token, quoteId: q1.quoteId, txHash: hash(13) }),
     call({ action: 'card-fee-claim', address: ME, token, quoteId: q2.quoteId, txHash: hash(13) }),
   ])
   expect([a.code, b.code]).toEqual([200, 200])
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
 })
 
 test('the card provider\'s $2 minimum is enforced by the server for creating a card and for a top-up', async () => {
   const token = await activate()
   store.set(`cardfee:credit:${ME.toLowerCase()}`, 1_000_000)
-  const low = await issue(token, 'm'.repeat(20), 1.99)
+  const low = await issue(token, 'm'.repeat(20), 4.99)
   expect(low.code).toBe(400)
   expect(issues()).toBe(0)
   const lowTop = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 1, attemptId: 'n'.repeat(20) })
   expect(lowTop.code).toBe(400)
   expect((await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 1.5 })).code).toBe(400)
   expect((await call({ action: 'card-quote', address: ME, token, amountUsd: 1, kind: 'issue' })).code).toBe(400)
-  // nothing was charged for the refused tries, and exactly $2 goes through
+  // nothing was charged for the refused tries, and exactly $5 goes through
   expect(credit()).toBe(1_000_000)
-  expect((await issue(token, 'o'.repeat(20), 2)).code).toBe(200)
-  expect(credit()).toBe(1_000_000 - 350_000)
+  expect((await issue(token, 'o'.repeat(20), 5)).code).toBe(200)
+  expect(credit()).toBe(1_000_000 - 400_000)
 })
 
 test('the business wallet can pay the card fee once it is registered, and a stranger wallet still cannot', async () => {
   const BIZ = '0x0000000000000000000000000000000000000b12'
   const token = await activate()
   // Not registered: a fee paid from some other wallet is refused.
-  const refused = await pay(token, 3, { from: BIZ, to: NAN_FEE_WALLET, micro: 350_000 }, 21)
+  const refused = await pay(token, 5, { from: BIZ, to: NAN_FEE_WALLET, micro: 400_000 }, 21)
   expect(refused.claim.code).toBe(402)
   expect(credit()).toBe(0)
   // Registered (the registry key is written only after Circle confirms the wallet belongs to this person).
   store.set(`bizwallet:${ME.toLowerCase()}`, BIZ)
-  const ok = await pay(token, 3, { from: BIZ, to: NAN_FEE_WALLET, micro: 350_000 }, 22)
+  const ok = await pay(token, 5, { from: BIZ, to: NAN_FEE_WALLET, micro: 400_000 }, 22)
   expect(ok.claim.code).toBe(200)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   // Someone else's wallet is still refused.
-  const other = await pay(token, 3, { from: STRANGER, to: NAN_FEE_WALLET, micro: 350_000 }, 23)
+  const other = await pay(token, 5, { from: STRANGER, to: NAN_FEE_WALLET, micro: 400_000 }, 23)
   expect(other.claim.code).not.toBe(200)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
 })
 
 test('registering a business wallet needs Circle to confirm it, so a made-up address is never stored', async () => {
@@ -313,7 +313,7 @@ test('the card fee is 3% of every load, at least $0.10 and at most $50', () => {
 
 test('a card cannot be created or topped up from held money: it is paid from the wallet only, and nothing is charged or loaded', async () => {
   const token = await activate()
-  const a = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  const a = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
   expect(a.code).toBe(400)
   expect(a.body?.code).toBe('wallet_only')
   const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
@@ -323,7 +323,7 @@ test('a card cannot be created or topped up from held money: it is paid from the
   expect(issues()).toBe(0)
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
   // a plain wallet load with no fee paid is still refused
-  const plain = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'l'.repeat(20) })
+  const plain = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'l'.repeat(20) })
   expect(plain.body?.code).toBe('fee_required')
 })
 
@@ -331,7 +331,7 @@ test('moving money on a card needs the wallet PIN: none or a wrong one is refuse
   const token = await activate()
   const before = calls.length
   for (const body of [
-    { action: 'card-issue', amountUsd: 3, cardType: 'virtual', attemptId: 'p'.repeat(20) },
+    { action: 'card-issue', amountUsd: 5, cardType: 'virtual', attemptId: 'p'.repeat(20) },
     { action: 'card-topup', cardId: 'card_mine', amountUsd: 5, attemptId: 'q'.repeat(20) },
     { action: 'card-unload', cardId: 'card_mine', attemptId: 'r'.repeat(20), amountUsd: 1 },
     { action: 'card-close', cardId: 'card_mine' },
@@ -346,23 +346,23 @@ test('moving money on a card needs the wallet PIN: none or a wrong one is refuse
 
 test('a new card pays the 3% plus its creation charge: $0.25 reusable, $1 single use; a top-up pays only the 3%', async () => {
   const token = await activate()
-  const quote = async (extra: Record<string, unknown>) => (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, ...extra })).body as { requiredMicro: number }
-  expect((await quote({ kind: 'issue', cardType: 'virtual' })).requiredMicro).toBe(350_000)
-  expect((await quote({ kind: 'issue', cardType: 'disposable' })).requiredMicro).toBe(1_100_000)
-  expect((await quote({ kind: 'topup', cardId: 'card_mine' })).requiredMicro).toBe(100_000)
+  const quote = async (extra: Record<string, unknown>) => (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5, ...extra })).body as { requiredMicro: number }
+  expect((await quote({ kind: 'issue', cardType: 'virtual' })).requiredMicro).toBe(400_000)
+  expect((await quote({ kind: 'issue', cardType: 'disposable' })).requiredMicro).toBe(1_150_000)
+  expect((await quote({ kind: 'topup', cardId: 'card_mine' })).requiredMicro).toBe(150_000)
   // the reusable card's fee does not make a single-use card
-  await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 61)
-  expect(credit()).toBe(350_000)
-  const short = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'disposable', attemptId: 'y'.repeat(20) })
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 400_000 }, 61)
+  expect(credit()).toBe(400_000)
+  const short = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'disposable', attemptId: 'y'.repeat(20) })
   expect(short.code).toBe(402)
-  expect(credit()).toBe(350_000)
+  expect(credit()).toBe(400_000)
   // with the $1 charge paid, the single-use card is made and the whole fee is used
-  const more = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, kind: 'issue', cardType: 'disposable' })).body as { quoteId: string; payMicro: number }
+  const more = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 5, kind: 'issue', cardType: 'disposable' })).body as { quoteId: string; payMicro: number }
   expect(more.payMicro).toBe(750_000)
   chain.set(hash(62), { from: ME, to: NAN_FEE_WALLET, micro: 750_000 })
   expect((await call({ action: 'card-fee-claim', address: ME, token, quoteId: more.quoteId, txHash: hash(62) })).code).toBe(200)
-  expect(credit()).toBe(1_100_000)
-  const single = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'disposable', attemptId: 'z'.repeat(20) })
+  expect(credit()).toBe(1_150_000)
+  const single = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'disposable', attemptId: 'z'.repeat(20) })
   expect(single.code).toBe(200)
   expect(credit()).toBe(0)
 })

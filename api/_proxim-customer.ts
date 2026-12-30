@@ -26,7 +26,7 @@ import { recordFeeOnce } from './_fee-ledger.js'
 import { watchAccountFailed, watchAccountOpened, type AcctWatchCtx } from './_account-watch.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
-import { CARD_MIN_USD } from '../src/lib/card-limits.js'
+import { CARD_MIN_USD, CONVERT_MIN_USD } from '../src/lib/card-limits.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
@@ -806,12 +806,15 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     const readNow = async () => { const r = await readBalanceWithRetry<Held>(`/wallets/${uid}/balance`); const v = Number(r.arcUsdc ?? r.onchainUsdc); return { usdc: Number.isFinite(v) && v > 0 ? v : 0, fiat: readFiatBalances(r.fiatBalances) } }
     const first = await readNow()
     // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
-    const MIN: Record<string, number> = { NGN: 500, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
-    const converted: string[] = [], left: string[] = []
+    // The banking partner converts only $5 or more (CONVERT_MIN_USD). A smaller balance stays held, in its own currency, until it grows to that.
+    const converted: string[] = [], left: string[] = [], below: string[] = []
     let converting = false
     for (const [code, held] of Object.entries(first.fiat)) {
       const major = Math.floor(held * 100) / 100
-      if (!FIAT_CODES.has(code) || !(major >= (MIN[code] ?? 1))) continue
+      if (!FIAT_CODES.has(code) || !(major >= 1)) continue
+      const perUsd = code === 'USD' ? 1 : await unitsPerUsd(code).catch(() => null)
+      // With no rate to check against, the partner is asked and decides; with one, anything under $5 is not asked for.
+      if (perUsd && major / perUsd < CONVERT_MIN_USD) { below.push(code); continue }
       try {
         // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
         let rail: { accountRail?: 'naira_va' } = {}
@@ -827,7 +830,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     }
     const now = converted.length ? await readNow() : first
     let amt = Math.floor(now.usdc * 100) / 100
-    if (amt < 0.25) return ok({ settled: 0, converted, left, ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : 'nothing_to_move' })
+    if (amt < 0.25) return ok({ settled: 0, converted, left, ...(below.length ? { belowMinimum: below } : {}), ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : below.length ? 'below_minimum' : 'nothing_to_move' })
     // Money normally sits in the wallet, not here, so this is the moment an account's monthly fee that is due or unpaid can be taken: out of this money, before the rest goes on.
     // A fee that cannot be taken (or any failure) never stops the money from moving.
     if (amt >= 1) {
@@ -843,7 +846,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
       if (e instanceof ProximError && e.status === 202) return ok({ settled: 0, pending: true, converted, retryAfterSeconds: e.retryAfterSeconds ?? 20 }, 202)
       throw e
     }
-    return ok({ settled: amt, converted, left, ...(converting ? { converting: true } : {}) })
+    return ok({ settled: amt, converted, left, ...(below.length ? { belowMinimum: below } : {}), ...(converting ? { converting: true } : {}) })
   } finally { await kv.del(`proxim:settlelock:${uid}`).catch(() => undefined) }
 }
 
@@ -877,7 +880,7 @@ export async function sweepForProximUser(userId: unknown): Promise<{ done: boole
     const out = await sweepHeld(kv, { uid: id, kind, dest, server: true })
     const r = String(out.body.reason ?? ''), settled = Number(out.body.settled) || 0
     // Only these mean "nothing more to do". A busy account, a payment in progress, a conversion still settling or a pending bridge is tried again.
-    const done = settled > 0 || r === 'nothing_to_move' || r === 'no_wallet'
+    const done = settled > 0 || r === 'nothing_to_move' || r === 'below_minimum' || r === 'no_wallet'
     return { done: done && !out.body.converting && out.status !== 202, reason: r || (settled > 0 ? 'settled' : 'pending'), settled }
   } catch (e) {
     console.warn(`[proxim-sweep] ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`)

@@ -1,5 +1,9 @@
 # What NAN earns on deposits and payouts (22 Dec 2026)
 
+## Banking partner minimums (30 Dec 2026)
+
+- The smallest card load is $5 and held money is converted to USDC only from $5 up (partner update, Flutterwave and foreign accounts). Smaller balances stay held in their own currency and count in the Unified balance. A 3% receive fee on a deposit under $5 is therefore best taken when the money is finally converted or sent out.
+
 ## Current prices (28 Dec 2026)
 
 | Money | NAN fee |

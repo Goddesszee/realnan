@@ -105,8 +105,8 @@ test('a customer wallet sends no PIN on card issue or top-up, whatever the brows
   const token = await activate()
   expect((await call({ action: 'cards', address: ME, token })).body?.pinMode).toBe('none')
   giveFeeCredit(1)
-  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '4829' })
-  expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toEqual({ userId: -777, cardType: 'virtual', loadAmountUsd: 3 })
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 5, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '4829' })
+  expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toEqual({ userId: -777, cardType: 'virtual', loadAmountUsd: 5 })
   await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'c'.repeat(20), pin: '4829' })
   expect(calls.filter(c => c.url.endsWith('/topup')).at(-1)?.body).toEqual({ userId: -777, amountUsd: 5 })
 })
@@ -143,7 +143,7 @@ test('the business owner account uses its four-digit Proxim PIN on card details,
   expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '1234' })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -2430174323, pin: '1234' })
   giveFeeCredit(1)
-  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'd'.repeat(20), pin: '1234' })
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 5, cardType: 'virtual', attemptId: 'd'.repeat(20), pin: '1234' })
   expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toMatchObject({ userId: -2430174323, pin: '1234' })
   pinStatus = 401
   const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '0000' })
@@ -901,6 +901,20 @@ test('a deposit webhook turns the held dollars into USDC and sends them to the p
   expect(transfer?.body).toMatchObject({ fromUserId: -777, toAddress: ME.toLowerCase(), amountUsdc: 25 })
   // Nothing is left waiting.
   expect([...((store.get('proxim:sweepq') as Set<string> | undefined) ?? [])]).toEqual([])
+})
+
+test('held money under $5 is not converted (the banking partner refuses it) and is not retried forever; $5 and over is', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const small = heldProxim({ usd: 2.13 })
+  const r = await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  expect(small.some(c => c.url.endsWith('/wallets/-777/convert'))).toBe(false)
+  expect(small.some(c => c.url.endsWith('/transfers'))).toBe(false)
+  // Nothing more to retry until more money arrives.
+  expect(r?.done).toBe(true)
+  const enough = heldProxim({ usd: 5 })
+  await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  expect(enough.find(c => c.url.endsWith('/wallets/-777/convert'))?.body).toMatchObject({ currency: 'USD', amountMajor: 5 })
 })
 
 test('the webhook sweep ignores other events and ids it does not know, and never sends anywhere but the saved wallet', async () => {
