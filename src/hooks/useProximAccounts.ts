@@ -147,21 +147,37 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   useEffect(() => {
     if (!address) return
     let on = true
+    type Bal = { arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }
+    /** Puts one answer on screen. A quick answer (no history) only moves the money, so the history already shown is never blanked. */
+    const apply = (r: Bal, full: boolean) => {
+      setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setBalanceFailed(false); setBalanceError('')
+      if (!full) return
+      setTransactions(rememberBankTx(address, kind, r.transactions ?? [])); notifyNewDeposits(address, kind, r.transactions ?? [])
+      writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] })
+      // Nαn wallets hold the money; the partner only runs bank accounts and cards. Whatever landed on its side (a bank deposit, a card refund)
+      // is moved on to the person's own wallet by itself. Not for an account that is only linked for viewing.
+      if (r.readOnly !== true && worthSettling(Number(r.arcUsdc), r.fiatHeld)) {
+        void settleToWallet(address, kind).then(st => { if (on && (st.settled > 0 || st.pending)) setTimeout(() => { if (on) setTick(t => t + 1) }, 6_000) })
+      }
+    }
     const read = async () => {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
       // A business account that is not opened yet has no balance to read. That is not a failure.
       let notOpened = false
-      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
+      const ask = (quick: boolean) => callCustomer<Bal>(address, 'balance', { accountKind: kind, ...(quick ? { quick: true } : {}) }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
+      // The money comes first and fast; the full answer (with the history) follows and fills in the rest. Both are asked together, so the slow one never holds the quick one back.
+      const fullAsk = ask(false)
+      const quickAsk = ask(true)
+      const q = await quickAsk
+      if (!on) return
+      let shown = false
+      if (q && Number.isFinite(Number(q.arcUsdc))) { apply(q, false); shown = true }
+      const r = await fullAsk
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(rememberBankTx(address, kind, r.transactions ?? [])); notifyNewDeposits(address, kind, r.transactions ?? []); setBalanceFailed(false); setBalanceError('')
-        writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] })
-        // Nαn wallets hold the money; the partner only runs bank accounts and cards. Whatever landed on its side (a bank deposit, a card refund)
-        // is moved on to the person's own wallet by itself. Not for an account that is only linked for viewing.
-        if (r.readOnly !== true && worthSettling(Number(r.arcUsdc), r.fiatHeld)) {
-          void settleToWallet(address, kind).then(s => { if (on && (s.settled > 0 || s.pending)) setTimeout(() => { if (on) setTick(t => t + 1) }, 6_000) })
-        } } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) apply(r, true)
+      else if (!shown) setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     // Proxim tells the server when something changed (a deposit, a payout, an approval). One shared, slow check for that answer replaces

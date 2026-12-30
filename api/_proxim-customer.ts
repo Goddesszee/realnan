@@ -1392,6 +1392,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const ownerId0 = kind === 'business' ? await ownerLedgerId(address) : null
         const mark = Math.max(await changedAt(uid), await changedAt(gid), ownerId0 !== null ? await changedAt(ownerId0) : 0)
         const cacheKey = balCacheKey(address, kind)
+        // `quick`: just the money (the balance, the pockets and the account list), without the slow history and statement reads. The screen asks for this first so the
+        // balance shows at once, then asks for the full answer to fill in History. A quick answer is never saved as the full one.
+        const quick = b.quick === true
         if (b.fresh !== true) {
           const saved = await kv.get<unknown>(cacheKey).catch(() => null)
           try {
@@ -1414,9 +1417,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         })()
         // The owner's own account lists personal and company rows together: each row names its account, and the read asks for this account's rows only.
         const ownerShared = kind === 'personal' && (c.owner === true || linkedWallet)
-        const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100${ownerShared ? '&accountType=personal' : ''}`).catch(() => null)
+        const historyRead = quick ? Promise.resolve(null) : get<unknown>(`/wallets/${gid}/transactions?limit=100${ownerShared ? '&accountType=personal' : ''}`).catch(() => null)
         // The dedicated naira account's own history: its deposits are not always in the unified one.
-        const vaHistoryRead = kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=100&size=100`).catch(() => null)
+        const vaHistoryRead = quick || kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=100&size=100`).catch(() => null)
         // The company's accounts on the owner's own account are asked for together with everything else, not after it.
         const ownerBizRead = ownerId0 !== null
           ? Promise.all([get<Bal>(`/wallets/${ownerId0}/balance?accountType=business`).catch(() => null), get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null)])
@@ -1483,7 +1486,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
         // is 4,900.00). The statement carries any earlier balance forward, so its closing figure is the balance now.
         // Only accounts Proxim lists as active right now are asked for a statement (never a closed, pending or never-opened currency).
-        const codes = statementCurrencies(acc?.global).slice(0, 10)
+        const codes = quick ? [] : statementCurrencies(acc?.global).slice(0, 10)
         const today = new Date()
         type StTx = { transaction_id?: string; date?: string; type?: string; description?: string; counterparty?: Record<string, unknown>; amount?: number; fee?: number; status?: string }
         const transactions: Array<{ id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }> = []
@@ -1524,7 +1527,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const have = new Set(transactions.map(t => t.id))
         // Personal leaves out rows of a currency only the company's accounts use; business adds the company's own rows from the owner's account.
         for (const t of unified) if (!have.has(t.id) && t.scope !== (kind === 'personal' ? 'business' : 'personal') && !(bizTagged.has(t.code) && !codes.includes(t.code))) transactions.push(t)
-        if (ownerBizId !== null && ownerCodes.size) {
+        if (!quick && ownerBizId !== null && ownerCodes.size) {
           // Only rows Proxim tags as the company's. Naira rows are the person's own naira account, so an untagged one never lands in business.
           for (const t of readWalletTransactions(await get<unknown>(`/wallets/${ownerBizId}/transactions?limit=100&accountType=business`).catch(() => null))) if ((t.scope === 'business' || (!t.scope && ownerCodes.has(t.code) && t.code !== 'NGN')) && !have.has(t.id)) { transactions.push(t); have.add(t.id) }
         }
@@ -1585,7 +1588,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const readOnly = r.linkedIdentity === true
         if (readOnly) await kv.set(roKey(uid), '1', { ex: 60 * 60 }).catch(() => undefined); else await kv.del(roKey(uid)).catch(() => undefined)
         const body = { success: true, portfolio, readOnly, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) }
-        await kv.set(cacheKey, JSON.stringify({ at: Date.now(), mark, body }), { ex: 120 }).catch(() => undefined)
+        if (!quick) await kv.set(cacheKey, JSON.stringify({ at: Date.now(), mark, body }), { ex: 120 }).catch(() => undefined)
         return res.status(200).json(body)
       }
 
