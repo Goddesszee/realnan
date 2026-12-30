@@ -611,6 +611,7 @@ export function HomePage() {
                 </div>
               </>
             )}
+            onRefresh={() => { prox.reload(); portfolio.refetch() }}
             onClose={() => setAccountsOpen(false)} />
         )
       })()}
