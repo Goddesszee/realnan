@@ -24,6 +24,8 @@ import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
 import { SendAmountPage } from '../ui/SendAmountPage'
+import { SendToBank } from '../ramp/SendToBank'
+import { nairaRampVisible } from '../../lib/naira-ramp'
 import { SendReviewPage } from '../ui/SendReviewPage'
 import { HideInFrame } from '../ui/HideInFrame'
 import { NanLogo } from '../ui/Logo'
@@ -567,6 +569,8 @@ function SendFlow({
   /** A calculation on the keypad is waiting for its second number: Continue waits until it is worked out. */
   const setActiveView = useAppStore(st => st.setActiveView)
   const [resolvedName, setResolvedName] = useState<string | null>(null)
+  /** An account number typed where the recipient goes: the page turns into a bank payment in place. */
+  const [bankAcct, setBankAcct] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
   const { lookup, resolving: nameResolving } = useNanName()
@@ -1255,12 +1259,17 @@ function SendFlow({
       )}
 
       {/* ── Step: amount ── the Nαn money page: who, balance, amount, fees, keys, one slide. */}
-      {displayStep === 'amount' && (
+      {displayStep === 'amount' && bankAcct !== null && <SendToBank initialAcct={bankAcct} onExit={() => { setBankAcct(null); setRecipient(''); setStep('amount') }} />}
+      {displayStep === 'amount' && bankAcct === null && (
         <SendAmountPage onBack={() => setStep('recipient')}
           recipient={resolvedName ?? recipient}
-          onRecipient={raw => { setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }}
+          onRecipient={raw => {
+            // Only digits is an account (or phone) number, not a Nαn name: ten of them open the bank payment.
+            const plain = raw.replace(/[\s-]/g, '')
+            if (nairaRampVisible() && /^\d+$/.test(plain)) { setResolvedName(null); setRecipientError(''); if (plain.length >= 10) { setBankAcct(plain); return } setRecipient(plain); return }
+            setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }}
           avatar={/^0x/i.test(recipient) ? <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={36} showText={false} />}
-          recipientNote={recipientError ? { text: recipientError, tone: 'bad' } : nameResolving ? { text: 'Finding that Nαn name…', tone: 'info' } : resolvedName ? { text: 'Nαn name found', tone: 'good' } : null}
+          recipientNote={recipientError ? { text: recipientError, tone: 'bad' } : nairaRampVisible() && /^\d+$/.test(recipient) ? { text: 'Keep typing the account number…', tone: 'info' } : nameResolving ? { text: 'Finding that Nαn name…', tone: 'info' } : resolvedName ? { text: 'Nαn name found', tone: 'good' } : null}
           symbol={selectedToken.symbol} balanceText={formatBalance(rawNum)} balance={rawNum} onAdd={() => setActiveView('onramp')}
           tokens={SEND_TOKENS.map(t => ({ symbol: t.symbol, label: t.label }))}
           onPickToken={sym => { const t = SEND_TOKENS.find(x => x.symbol === sym); if (t) { setSelectedToken(t); setAmountError('') } }}

@@ -21,7 +21,7 @@ import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
 import { BankAmountPage } from './BankAmountPage'
 import { BankReviewSheet } from './BankReviewSheet'
-import { RecipientStep } from './RecipientStep'
+import { RecipientStep, phoneToAcct } from './RecipientStep'
 import { AccountGate } from './AccountGate'
 import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
@@ -88,13 +88,25 @@ type Mode = 'usdc' | 'ngn'
 /** Where the money comes from: the NAN dollar balance, or the naira held in the person's own naira account. */
 type Source = 'balance' | 'account'
 
-export function SendToBank() {
-  const goBack = useGoBack('cashout')
-  const frame = (node: ReactNode) => <PageShell title="Send to bank" onBack={goBack} hideInnerTitle>{node}</PageShell>
-  return <AccountGate wrap={frame} setupNote="Choose a PIN, then verify with your BVN or NIN.">{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
+/** An account number or phone number typed on the Send page, as the ten-digit account number it stands for. */
+function typedAccount(raw: string): { acct: string; phone: boolean } {
+  const digits = raw.replace(/\D/g, '')
+  const ph = phoneToAcct(digits)
+  return ph ? { acct: ph, phone: true } : { acct: digits.slice(0, 10), phone: false }
 }
 
-function SendFlow({ address }: { address: string }) {
+/**
+ * Paying a bank account. It is part of the Send page: typing an account number there opens this in place (`initialAcct`, `onExit` to go back).
+ * Opened on its own from the old Naira out entry it starts empty and leaves with the normal back.
+ */
+export function SendToBank({ initialAcct, onExit }: { initialAcct?: string; onExit?: () => void } = {}) {
+  const back = useGoBack('cashout')
+  const goBack = onExit ?? back
+  const frame = (node: ReactNode) => <PageShell title="Send" onBack={goBack} hideInnerTitle>{node}</PageShell>
+  return <AccountGate wrap={frame} setupNote="Choose a PIN, then verify with your BVN or NIN.">{address => <NairaKycGate address={address}><SendFlow address={address} initialAcct={initialAcct} onExit={onExit} /></NairaKycGate>}</AccountGate>
+}
+
+function SendFlow({ address, initialAcct, onExit }: { address: string; initialAcct?: string; onExit?: () => void }) {
   const balance = useNanBalance(address)
   // The USDC the person pays with is the USDC in their own wallet on Arc: the personal wallet, or the business wallet while business is open.
   const { business, wallet: bizWallet } = useBusinessMode()
@@ -111,7 +123,8 @@ function SendFlow({ address }: { address: string }) {
   const circleTx = useCircleTransaction()
   const [progress, setProgress] = useState('')
   const logoOf = useBankLogos()
-  const goBack = useGoBack('cashout')
+  const backView = useGoBack('cashout')
+  const goBack = onExit ?? backView
   const setActiveView = useAppStore(s => s.setActiveView)
   const [saved, setRecents] = useState<BankRecent[]>(loadRecents)
 
@@ -122,7 +135,7 @@ function SendFlow({ address }: { address: string }) {
   const [source, setSource] = useState<Source>('balance')
   const [amount, setAmount] = useState('')
   const [bankCode, setBankCode] = useState('')
-  const [acct, setAcct] = useState('')
+  const [acct, setAcct] = useState(() => typedAccount(initialAcct ?? '').acct)
   const [pickedName, setPickedName] = useState('')
   const [holder, setHolder] = useState<string | null>(null)
   const [typedName, setTypedName] = useState('')
@@ -134,7 +147,7 @@ function SendFlow({ address }: { address: string }) {
   /** True while the chosen bank was found by the app (not picked by the person), so a different number starts the search again. */
   const autoBank = useRef(false)
   /** True while the number typed is a phone number: every bank is scanned for accounts linked to it, not just until the first hit. */
-  const [isPhone, setIsPhone] = useState(false)
+  const [isPhone, setIsPhone] = useState(() => typedAccount(initialAcct ?? '').phone)
   /** How often transfers to the chosen bank have gone through lately. */
   const [rate, setRate] = useState<BankTally | null>(null)
   const [memo, setMemo] = useState('')

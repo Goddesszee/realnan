@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowLeft, Check, ChevronRight, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Copy, Globe, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F, MONO } from './shared'
 import { shareLink } from '../../lib/share-sheet'
 import { CoinPair } from './SendIcons'
@@ -61,8 +60,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
     onGo('send')
   }
   const ways: Array<{ id: string; label: string; badge?: string; hot?: boolean; icon: ReactNode; run: () => void }> = [
-    { id: 'name', label: 'Nαn name or wallet', badge: 'Fast and free', hot: true, icon: <NanMark height={13} bars={false} />, run: toWallet },
-    ...(nairaRampVisible() ? [{ id: 'bank', label: 'Bank account', icon: <Landmark size={19} />, run: () => onGo('cashout') }] : []),
+    { id: 'name', label: 'Nαn name, wallet or bank', badge: 'Fast and free', hot: true, icon: <NanMark height={13} bars={false} />, run: toWallet },
     { id: 'abroad', label: 'Send abroad', icon: <Globe size={19} />, run: () => onGo('send-abroad') },
     { id: 'scan', label: 'Scan to pay', icon: <ScanLine size={19} />, run: onScan },
     ...(address ? [{ id: 'nearby', label: 'Nearby', icon: <MapPin size={19} />, run: () => setNearbyOpen(true) }] : []),
