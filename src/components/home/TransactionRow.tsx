@@ -95,9 +95,9 @@ export function TransactionRow({ C, item, onClick, divider, compact, history, on
         onClick={onClick}
         className="nan-home-hit"
         aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', textAlign: 'left', background: C.isDark ? C.surf2 : '#EAF0FC', border: 'none', borderRadius: 22, fontFamily: F, cursor: 'pointer' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', textAlign: 'left', background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 20, fontFamily: F, cursor: 'pointer' }}
       >
-        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: swapLike ? C.blue : inc ? good : bad, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, color: swapLike ? C.blue : inc ? good : bad, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : inc ? <ArrowDownLeft size={18} strokeWidth={2} /> : <ArrowUpRight size={18} strokeWidth={2} />}
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>

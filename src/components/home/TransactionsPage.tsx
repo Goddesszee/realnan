@@ -5,7 +5,7 @@ import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { Download, Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { OverlayHeader } from '../ui/PageShell'
+import { RoundBack } from '../ui/RoundBack'
 import { F } from './shared'
 import { label } from './RecentActivity'
 import { HistorySummary, type Side } from './HistorySummary'
@@ -81,39 +81,43 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
     return out
   }, [items, filter, query])
 
+  const cardBg = C.isDark ? C.surf : '#FFFFFF'
   return (
-    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
+    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F, paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box', ...(desk.background ? { background: desk.background, border: desk.border, borderRadius: 22, height: 'calc(100% - 48px)', margin: '24px auto', maxWidth: 720, overflow: 'hidden' } : {}) }}>
-        <OverlayHeader title="History" onBack={onClose} backRef={backRef} action={
-          <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
-        } />
-        <div style={{ padding: '4px 16px 8px', background: C.isDark ? C.bg : '#FFFFFF' }}>
-          <label style={{ height: 46, borderRadius: 23, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', color: C.t3, overflow: 'hidden' }}>
-            <Search size={17} aria-hidden />
-            <input className="nan-bare-input"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search transactions"
-              aria-label="Search transactions"
-              style={{ flex: 1, minWidth: 0, width: 'auto', height: 46, padding: 0, background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', outline: 'none', fontFamily: F, fontSize: 14, color: C.text }}
-            />
-          </label>
-          <div role="tablist" aria-label="Filter transactions" style={{ display: 'flex', gap: 8, marginTop: 12, overflowX: 'auto', scrollbarWidth: 'none' }}>
+        {/* No title: back, search and download share one row, then the filters and the summary. Only the list below scrolls. */}
+        <div style={{ flexShrink: 0, padding: '6px 16px 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <RoundBack onClick={onClose} innerRef={backRef} />
+            <label style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, background: cardBg, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', color: C.t3, overflow: 'hidden' }}>
+              <Search size={17} aria-hidden />
+              <input className="nan-bare-input"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search transactions"
+                aria-label="Search transactions"
+                style={{ flex: 1, minWidth: 0, width: 'auto', height: 42, padding: 0, background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', outline: 'none', fontFamily: F, fontSize: 14, color: C.text }}
+              />
+            </label>
+            <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 38, height: 38, borderRadius: 19, background: C.surf2, border: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={17} /></button>
+          </div>
+          <div role="tablist" aria-label="Filter transactions" style={{ display: 'flex', gap: 6, marginTop: 10 }}>
             {FILTERS.map(f => {
               const on = filter === f.id
               return (
                 <button key={f.id} role="tab" aria-selected={on} onClick={() => pick(f.id)} className="nan-home-hit"
-                  style={{ flex: 1, minWidth: 'fit-content', height: 38, minHeight: 38, padding: '0 16px', borderRadius: 19, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.blue : (C.isDark ? C.surf2 : '#EAF0FC'), color: on ? '#fff' : C.blue }}>
+                  style={{ flex: 1, minWidth: 0, height: 34, minHeight: 0, padding: '0 8px', borderRadius: 17, border: `1px solid ${on ? C.blue : C.bdr}`, fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.blue : cardBg, color: on ? '#fff' : C.text }}>
                   {f.label}
                 </button>
               )
             })}
           </div>
+          <div style={{ marginTop: 10 }}>
+            <HistorySummary C={C} pending={onlyPending} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
+          </div>
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px calc(var(--nan-nav-h, 0px) + 24px)' }}>
-          <HistorySummary C={C} pending={onlyPending} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
-
-          <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.blue }}>Transaction history</div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '2px 16px 12px' }}>
+          <div style={{ margin: '4px 2px 6px', fontSize: 15, fontWeight: 600, color: C.text }}>Transaction history</div>
 
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
