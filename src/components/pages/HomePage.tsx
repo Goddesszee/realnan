@@ -226,6 +226,7 @@ export function HomePage() {
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  const [addStep, setAddStep] = useState<'choose' | 'amount'>('choose')
   // Bank accounts (naira, USD, EUR, GBP, CAD, AED): a strip above the balance, 'wallet' being the NAN wallet total.
   const [bank, setBank] = useState('wallet')
   // Each workspace has its own bank accounts, so a switch always starts on its unified balance.
@@ -526,8 +527,8 @@ export function HomePage() {
       )}
 
       {addMoneyOpen && !addBank && (
-        <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyChooser C={C} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }}
+        <CenterCard full bare={addStep === 'amount'} C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
+          <AddMoneyChooser onStep={setAddStep} C={C} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }}
             onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }}
             onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} onClose={() => setAddMoneyOpen(false)} />
         </CenterCard>

@@ -59,16 +59,3 @@ export function MethodCard({ look, Icon, title, kind, foot, width, mastercard, c
     </div>
   )
 }
-
-/** The Nαn wallet pouch that sits in front of the cards: dark leather with a stitched edge, the Nαn mark and a blue snap tab. Decoration only. */
-export function NanPouch({ width, height, style }: { width: number; height: number; style?: CSSProperties }) {
-  return (
-    <div aria-hidden style={{ position: 'relative', width, height, borderRadius: height * 0.2, background: 'linear-gradient(160deg, #2B3347 0%, #161B28 55%, #0C0F17 100%)', boxShadow: '0 22px 38px rgba(8,10,16,0.36), inset 0 1px 0 rgba(255,255,255,0.08)', pointerEvents: 'none', ...style }}>
-      <span style={{ position: 'absolute', inset: height * 0.07, borderRadius: height * 0.14, border: '1.5px dashed rgba(255,255,255,0.18)' }} />
-      <span style={{ position: 'absolute', left: width * 0.09, top: '50%', transform: 'translateY(-50%)' }}><NanMark height={height * 0.34} color="#FFFFFF" /></span>
-      <span style={{ position: 'absolute', right: -1, top: '20%', width: width * 0.24, height: height * 0.4, borderRadius: `${height * 0.2}px ${height * 0.08}px ${height * 0.08}px ${height * 0.2}px`, background: 'linear-gradient(135deg, #3B82FF, #1259F5 60%, #0C3FBD)', boxShadow: '0 4px 10px rgba(18,89,245,0.4)' }}>
-        <span style={{ position: 'absolute', left: '22%', top: '50%', width: height * 0.16, height: height * 0.16, marginTop: -height * 0.08, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #FFFFFF, #CFE0FF 70%)', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
-      </span>
-    </div>
-  )
-}

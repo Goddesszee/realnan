@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Check, ChevronRight, Coins, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, Check, ChevronRight, Coins, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
@@ -64,6 +64,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [coin, setCoin] = useState<SendCoin>('USDC')
+  const [step, setStep] = useState<'list' | 'crypto'>('list')
 
   const next = async () => {
     const v = value.trim()
@@ -87,65 +88,93 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
     onGo('send')
   }
 
-  const contacts = useAppStore(st => st.contacts).slice(0, 5)
+  const contacts = useAppStore(st => st.contacts).slice(0, 6)
   const ways = [
     { id: 'scan', Icon: ScanLine, title: 'Scan to pay', sub: 'Point your camera at a Nαn code', tag: 'No fee', run: onScan },
+    { id: 'crypto', Icon: Coins, title: 'Send crypto', sub: 'USDC or EURC to a Nαn name or wallet', tag: 'No fee', run: () => setStep('crypto') },
     ...(address ? [{ id: 'nearby', Icon: MapPin, title: 'Nearby', sub: 'Pay someone standing next to you', tag: 'No fee', run: () => setNearbyOpen(true) }] : []),
-    { id: 'crypto', Icon: Coins, title: 'Send crypto', sub: 'USDC to a wallet on another network', tag: 'Fee shown first', run: () => onGo('bridge') },
-    { id: 'abroad', Icon: Globe, title: 'Send abroad', sub: 'A bank account in another country', tag: 'Fee shown first', run: () => onGo('send-abroad') },
-    ...(nairaRampVisible() ? [{ id: 'bank', Icon: Landmark, title: 'Send to bank', sub: 'Any Nigerian bank account', tag: 'Fee shown first', run: () => onGo('cashout') }] : []),
+    { id: 'abroad', Icon: Globe, title: 'Send abroad', sub: 'A bank account in another country', tag: 'Fee first', run: () => onGo('send-abroad') },
+    ...(nairaRampVisible() ? [{ id: 'bank', Icon: Landmark, title: 'Send to bank', sub: 'Any Nigerian bank account', tag: 'Fee first', run: () => onGo('cashout') }] : []),
   ]
   const initial = (n: string) => (n.trim()[0] ?? '?').toUpperCase()
+  const round = { width: 36, height: 36, borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F1F3F6', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 } as const
 
   return (
-    <CenterCard full C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
+    <CenterCard full bare C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
       <div style={{ fontFamily: F }}>
-        <TokenPills C={C} value={coin} onChange={setCoin} />
-        <div style={{ fontSize: 13, fontWeight: 500, color: C.t2, margin: '2px 4px 8px' }}>Who are you paying?</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 8px 0 18px', borderRadius: 28, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#EF4444' : 'transparent'}` }}>
-          <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
-          <input id="send-to" className="nan-bare-input" value={value} onChange={e => { setValue(e.target.value); setError('') }}
-            onKeyDown={e => { if (e.key === 'Enter') void next() }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            style={{ flex: 1, minWidth: 0, height: 52, padding: 0, fontFamily: F, fontSize: 16, color: C.text }} />
-          <button onClick={() => void next()} disabled={!value.trim() || busy} aria-label="Continue" className="nan-home-hit"
-            style={{ width: 42, height: 42, borderRadius: 21, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, opacity: !value.trim() || busy ? 0.4 : 1 }}>
-            {busy ? <Loader2 size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <ArrowRight size={18} />}
-          </button>
+        {/* One slim header: back arrow and title, no close button. */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <button onClick={() => (step === 'crypto' ? setStep('list') : onClose())} aria-label="Back" className="nan-home-hit" style={round}><ArrowLeft size={17} /></button>
+          <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>{step === 'crypto' ? 'Send crypto' : 'Send money'}</div>
         </div>
-        {error && <div role="alert" style={{ marginTop: 8, marginLeft: 4, fontSize: 13, color: '#EF4444' }}>{error}</div>}
 
-        {contacts.length > 0 && (
+        {step === 'list' ? (
           <>
-            <div style={{ fontSize: 13, fontWeight: 500, color: C.t2, margin: '22px 4px 10px' }}>Recent</div>
-            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '0 4px 4px' }}>
-              {contacts.map(c => (
-                <button key={c.id} onClick={() => { setValue(c.address); setError('') }} className="nan-home-hit" aria-label={`Pay ${c.name}`}
-                  style={{ flexShrink: 0, width: 62, border: 'none', background: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: F }}>
-                  <span style={{ width: 52, height: 52, borderRadius: 26, background: 'var(--nan-blue-dim)', color: C.blue, fontSize: 19, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    {c.avatarUrl ? <img src={c.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial(c.name)}
+            {contacts.length > 0 && (
+              <>
+                <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, margin: '0 4px 10px' }}>Recent</div>
+                <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '0 4px 6px', marginBottom: 14 }}>
+                  {contacts.map(c => (
+                    <button key={c.id} onClick={() => { setValue(c.address); setError(''); setStep('crypto') }} className="nan-home-hit" aria-label={`Pay ${c.name}`}
+                      style={{ flexShrink: 0, width: 58, border: 'none', background: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: F }}>
+                      <span style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--nan-blue-dim)', color: C.blue, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                        {c.avatarUrl ? <img src={c.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial(c.name)}
+                      </span>
+                      <span style={{ maxWidth: 58, fontSize: 12, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name.split(' ')[0]}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div style={{ borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', overflow: 'hidden' }}>
+              {ways.map((w, i) => (
+                <button key={w.id} onClick={w.run} className="nan-home-hit"
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: 'none', borderTop: i ? `1px solid ${C.bdr}` : 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text, cursor: 'pointer' }}>
+                  <span aria-hidden style={{ width: 40, height: 40, borderRadius: 13, background: C.isDark ? C.bg : '#fff', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><w.Icon size={20} strokeWidth={1.9} /></span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{w.title}</span>
+                    <span style={{ display: 'block', fontSize: 12.5, color: C.t2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{w.sub}</span>
                   </span>
-                  <span style={{ maxWidth: 62, fontSize: 12, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name.split(' ')[0]}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: w.tag === 'No fee' ? '#00693F' : C.t2, whiteSpace: 'nowrap' }}>{w.tag}</span>
+                  <ChevronRight size={15} color={C.t3} aria-hidden />
                 </button>
               ))}
             </div>
           </>
+        ) : (
+          <>
+            <TokenPills C={C} value={coin} onChange={setCoin} />
+            <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, margin: '2px 4px 8px' }}>Who are you paying?</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 54, padding: '0 8px 0 18px', borderRadius: 27, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#EF4444' : 'transparent'}` }}>
+              <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
+              <input id="send-to" className="nan-bare-input" value={value} onChange={e => { setValue(e.target.value); setError('') }} autoFocus
+                onKeyDown={e => { if (e.key === 'Enter') void next() }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                style={{ flex: 1, minWidth: 0, height: 50, padding: 0, fontFamily: F, fontSize: 16, color: C.text }} />
+              <button onClick={() => void next()} disabled={!value.trim() || busy} aria-label="Continue" className="nan-home-hit"
+                style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, opacity: !value.trim() || busy ? 0.4 : 1 }}>
+                {busy ? <Loader2 size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <ArrowRight size={18} />}
+              </button>
+            </div>
+            {error && <div role="alert" style={{ marginTop: 8, marginLeft: 4, fontSize: 13, color: '#EF4444' }}>{error}</div>}
+            <div style={{ fontSize: 12.5, color: C.t3, margin: '10px 6px 0' }}>No Nαn fee. Sent on Arc in seconds.</div>
+            {contacts.length > 0 && (
+              <>
+                <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, margin: '22px 4px 10px' }}>Recent</div>
+                <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '0 4px 6px' }}>
+                  {contacts.map(c => (
+                    <button key={c.id} onClick={() => { setValue(c.address); setError('') }} className="nan-home-hit" aria-label={`Pay ${c.name}`}
+                      style={{ flexShrink: 0, width: 58, border: 'none', background: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: F }}>
+                      <span style={{ width: 48, height: 48, borderRadius: 24, background: 'var(--nan-blue-dim)', color: C.blue, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                        {c.avatarUrl ? <img src={c.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial(c.name)}
+                      </span>
+                      <span style={{ maxWidth: 58, fontSize: 12, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name.split(' ')[0]}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
         )}
-
-        <div style={{ fontSize: 13, fontWeight: 500, color: C.t2, margin: '22px 4px 8px' }}>More ways to send</div>
-        <div style={{ borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', overflow: 'hidden' }}>
-          {ways.map((w, i) => (
-            <button key={w.id} onClick={w.run} className="nan-home-hit"
-              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', border: 'none', borderTop: i ? `1px solid ${C.bdr}` : 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text, cursor: 'pointer' }}>
-              <span aria-hidden style={{ width: 44, height: 44, borderRadius: 14, background: C.isDark ? C.bg : '#fff', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><w.Icon size={21} strokeWidth={1.9} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600 }}>{w.title}</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2 }}>{w.sub}</span>
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: w.tag === 'No fee' ? '#00693F' : C.t2, whiteSpace: 'nowrap' }}>{w.tag}</span>
-              <ChevronRight size={16} color={C.t3} aria-hidden />
-            </button>
-          ))}
-        </div>
       </div>
       {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}
     </CenterCard>

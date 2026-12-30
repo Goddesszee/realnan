@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2,
-  AtSign, CheckCircle2, ScanLine, ArrowLeft,
+  AtSign, CheckCircle2, ScanLine, ArrowLeft, ChevronDown,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
@@ -558,6 +558,7 @@ function SendFlow({
   const [recipient, setRecipient] = useState(initPrefill?.to ?? '')
   const [amount, setAmount] = useState(initPrefill?.amount ?? '')
   const [note, setNote] = useState(initPrefill?.note ?? '')
+  const knownContacts = useAppStore(st => st.contacts)
   const [recipientError, setRecipientError] = useState('')
   const [amountError, setAmountError] = useState('')
   /** A calculation on the keypad is waiting for its second number: Continue waits until it is worked out. */
@@ -652,6 +653,7 @@ function SendFlow({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [circleStatus])
+  const recipientName = knownContacts.find(c => c.address.toLowerCase() === recipient.toLowerCase())?.name ?? (recipient.startsWith('@') ? recipient : 'New recipient')
   const displayStep: SendStep = (isPending || isConfirming || isCirclePending) ? 'submitting' : step
 
   // The moment a send succeeds, every balance read starts again, so the new balance shows at once instead of on the next timer.
@@ -1118,7 +1120,7 @@ function SendFlow({
     <div style={{ width: '100%', padding: displayStep === 'recipient' && !picked ? '0 0 16px' : '0 0 100px', fontFamily: SANS }}>
 
       {/* Header: the page header above already has the title and the back arrow. The picker has no header row, so its cards start at the top. */}
-      {!(displayStep === 'recipient' && !picked) && (
+      {!(displayStep === 'recipient' && !picked) && displayStep !== 'amount' && (
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
           <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
@@ -1126,7 +1128,6 @@ function SendFlow({
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
             {displayStep === 'recipient' && (picked ? (mode === 'bank' ? 'Send to a bank account' : 'Step 1 of 4. Recipient') : 'Choose who to send to')}
-            {displayStep === 'amount' && `To ${formatAddress(recipient)}`}
             {displayStep === 'note' && 'Step 3 of 4. Note'}
             {displayStep === 'review' && 'Step 4 of 4. Review'}
             {displayStep === 'error' && 'Transaction failed'}
@@ -1250,25 +1251,24 @@ function SendFlow({
         </div>
       )}
 
-      {/* ── Step: amount ── a clean full-height page: the amount, the keypad and one button. */}
+      {/* ── Step: amount ── the clean send page: who, the amount, a note, the keypad, one button. */}
       {displayStep === 'amount' && (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 230px)' }}>
-          <div role="group" aria-label="Token" style={{ alignSelf: 'center', display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--nan-surface2)', marginBottom: 6 }}>
-            {SEND_TOKENS.map(tok => {
-              const on = selectedToken.symbol === tok.symbol
-              return (
-                <button key={tok.symbol} onClick={() => { setSelectedToken(tok); setAmountError('') }} aria-pressed={on} style={{
-                  display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px 6px 8px', borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: SANS,
-                  background: on ? 'var(--nan-surface)' : 'transparent', boxShadow: on ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
-                }}>
-                  <TokenLogo symbol={tok.symbol} size={20} radius={10} />
-                  <span style={{ fontSize: 13.5, fontWeight: 600, color: on ? 'var(--nan-blue)' : 'var(--nan-text2)' }}>{tok.symbol}</span>
-                </button>
-              )
-            })}
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 190px)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+            <button onClick={() => setStep('recipient')} aria-label="Back" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+              <ArrowLeft size={18} color="var(--nan-text)" />
+            </button>
+            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {(recipientName || '?').trim()[0]?.toUpperCase()}
+            </span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: 'var(--nan-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{recipientName}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>{formatAddress(recipient)}</span>
+            </span>
           </div>
 
           <AmountKeypad
+            plain calc={false}
             value={amount}
             onChange={v => { setAmount(v); setAmountError('') }}
             symbol={selectedToken.symbol}
@@ -1276,23 +1276,33 @@ function SendFlow({
             onMax={() => { setAmount(rawNum.toFixed(6).replace(/\.?0+$/, '')); setAmountError('') }}
             error={amountError}
             onPendingChange={setCalcPending}
+            caption={<>No Nαn fee · Sent on Arc{otherHint ? <><br /><span style={{ fontSize: 12, color: 'var(--nan-text3)' }}>{otherHint}</span></> : null}<RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} /></>}
+            between={(
+              <div style={{ display: 'flex', gap: 8, margin: '8px 0 4px' }}>
+                <button type="button" onClick={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }} aria-label={`Coin: ${selectedToken.symbol}. Tap to change`}
+                  style={{ flexShrink: 0, height: 48, padding: '0 12px 0 10px', borderRadius: 14, border: 'none', background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: SANS }}>
+                  <TokenLogo symbol={selectedToken.symbol} size={22} radius={11} />
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>{selectedToken.symbol}</span>
+                  <ChevronDown size={15} color="var(--nan-text3)" />
+                </button>
+                <label style={{ flex: 1, minWidth: 0, height: 48, padding: '0 14px', borderRadius: 14, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
+                    style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--nan-text)', fontFamily: SANS }} />
+                  <span style={{ fontSize: 12, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{note.length}/100</span>
+                </label>
+              </div>
+            )}
           />
 
-          <div style={{ flex: 1 }} />
-          <div style={{ textAlign: 'center', margin: '10px 0 12px' }}>
-            {otherHint && <p style={{ fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45, margin: '0 0 6px' }}>{otherHint}</p>}
-            <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
-          </div>
-
           <button
-            onClick={() => { if (!calcPending && validateAmount()) setStep('note') }}
-            disabled={calcPending}
+            onClick={() => { if (!calcPending && validateAmount()) setStep('review') }}
+            disabled={calcPending || !(parseFloat(amount) > 0)}
             style={{
-              opacity: calcPending ? 0.5 : 1, width: '100%', height: 56, borderRadius: 28,
-              background: 'var(--nan-blue)', border: 'none', color: '#fff', boxShadow: '0 10px 24px rgba(18,89,245,0.28)',
+              opacity: calcPending || !(parseFloat(amount) > 0) ? 0.45 : 1, width: '100%', height: 54, borderRadius: 27, marginTop: 6,
+              background: 'var(--nan-blue)', border: 'none', color: '#fff', boxShadow: '0 10px 22px rgba(18,89,245,0.26)',
               fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
             }}
-          >{parseFloat(amount) > 0 ? `Continue with ${formatUSDC(parseFloat(amount))} ${selectedToken.symbol}` : 'Continue'}</button>
+          >Confirm</button>
         </div>
       )}
 
