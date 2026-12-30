@@ -24,7 +24,7 @@ import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
 import { SendAmountPage } from '../ui/SendAmountPage'
-import { NanMark } from '../NanMark'
+import { NanLogo } from '../ui/Logo'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
@@ -1258,17 +1258,16 @@ function SendFlow({
           subtitle={`${selectedToken.symbol} on Arc`}
           recipient={resolvedName ?? recipient}
           onRecipient={raw => { setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }}
-          avatar={recipient.startsWith('@') || resolvedName ? <NanMark height={13} bars={false} /> : (recipientName[0] ?? '?').toUpperCase()}
+          avatar={/^0x/i.test(recipient) ? <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={36} showText={false} />}
           recipientNote={recipientError ? { text: recipientError, tone: 'bad' } : nameResolving ? { text: 'Finding that Nαn name…', tone: 'info' } : resolvedName ? { text: 'Nαn name found', tone: 'good' } : null}
           symbol={selectedToken.symbol} balanceText={formatBalance(rawNum)} balance={rawNum} onAdd={() => setActiveView('onramp')}
           onToken={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }}
           amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
           message={amountError ? { text: amountError, bad: true } : null}
-          feeLine="Nαn fee: none · Network: Arc · Arrives in seconds"
           between={(
             <>
               <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
-              <label style={{ height: 44, padding: '0 14px', borderRadius: 22, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <label className="nan-sap-note" style={{ height: 42, padding: '0 14px', borderRadius: 21, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
                   style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 14.5, color: 'var(--nan-text)', fontFamily: SANS }} />
                 <span style={{ fontSize: 11.5, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{note.length}/100</span>
