@@ -45,6 +45,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const [extra, setExtra] = useState<Record<string, File | undefined>>({})
   /** The partner bank was busy opening this currency: shown as a calm message with a Retry button (a failed account is rolled back by the partner, so trying again is safe). */
   const [busyCur, setBusyCur] = useState<string | null>(null)
+  /** When Retry may be used again: the partner's Retry-After is respected, so nobody hammers a bank that said it is down. */
+  const [retryAt, setRetryAt] = useState(0)
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => {
+    if (!busyCur || retryAt <= Date.now()) return
+    const t = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [busyCur, retryAt])
   /** A missing detail Proxim asked for while opening this currency: the person adds it, it is patched onto their check, and the account is opened again. */
   const [fix, setFix] = useState<{ cur: string; fields: typeof FIX_FIELDS; values: Record<string, string> } | null>(null)
   // A business is checked as a company (documents and a director), so its screens differ from a person's.
@@ -105,8 +113,10 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       setFix(null)
     } catch (e) {
       const text = errText(e)
-      if (e instanceof CustomerError && e.code === 'partner_busy') {
+      if (e instanceof CustomerError && (e.code === 'partner_busy' || e.code === 'partner_rail_temporarily_unavailable')) {
         setBusyCur(cur)
+        const wait = Math.max(5, Math.min(600, e.retryAfterSeconds ?? (e.code === 'partner_rail_temporarily_unavailable' ? 60 : 10)))
+        setRetryAt(Date.now() + wait * 1000); setClock(Date.now())
       } else if (e instanceof CustomerError && e.code === 'price_changed') {
         // The monthly price moved while the person was looking: show the new one and ask for the agreement again. Nothing was taken.
         setError(text)
@@ -165,8 +175,8 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       {note && !error && <div role="status" style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>{note}</div>}
       {busyCur && (
         <div role="status" style={{ background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>
-          <div style={{ fontSize: 14, color: TEXT, fontFamily: F, marginBottom: 8 }}>Partner bank temporarily busy, try again shortly.</div>
-          <Btn onClick={() => void openAccount(busyCur)} disabled={busy}>{busy ? 'Trying again…' : 'Retry'}</Btn>
+          <div style={{ fontSize: 14, color: TEXT, fontFamily: F, marginBottom: 8 }}>This bank is temporarily unavailable. Nothing was charged. Please try again in a moment.</div>
+          <Btn onClick={() => void openAccount(busyCur)} disabled={busy || clock < retryAt}>{busy ? 'Trying again…' : clock < retryAt ? `Retry in ${Math.ceil((retryAt - clock) / 1000)}s` : 'Retry'}</Btn>
         </div>
       )}
       {fix && (

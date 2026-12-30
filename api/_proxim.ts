@@ -99,6 +99,10 @@ export interface ProximOptions {
 
 /** Opening a bank account can answer 503 while the partner bank is busy. Proxim rolls a failed account back, so trying again (with a fresh key) is safe. */
 const OPEN_ACCOUNT_RETRIES = 2
+/** Proxim's code on a 503 when a partner rail is down: asking again straight away cannot help, so it is never retried here. The caller shows it and waits for `Retry-After`. */
+export const PARTNER_RAIL_DOWN = 'partner_rail_temporarily_unavailable'
+/** The longest this server waits inside one request before retrying a busy partner. A longer `Retry-After` is handed to the person instead of holding the request open. */
+const MAX_INLINE_RETRY_WAIT_MS = 8000
 /** The same Idempotency-Key sent twice at once: Proxim answers 409 `idempotency_in_progress` while the first is still running. Waiting and asking again returns that first result. */
 const IN_FLIGHT_RETRIES = 3
 const inFlightWaitMs = () => { const n = Number(process.env.PROXIM_INFLIGHT_RETRY_MS); return Number.isFinite(n) && n >= 0 ? n : 1500 }
@@ -225,9 +229,14 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   if (!r.ok) {
     // A busy partner bank (503) on opening an account usually clears within seconds: try again quietly, and only tell the owner if it stays down.
     const tried = opts.busyRetries ?? 0
+    // It waits at least as long as Proxim's Retry-After, with a growing pause between tries, and never retries a rail that says it is down (no tight loop).
     if (r.status === 503 && method === 'POST' && /^\/global\/accounts(\?|$)/.test(path) && tried < OPEN_ACCOUNT_RETRIES) {
-      await new Promise(res => setTimeout(res, busyWaitMs() * (tried + 1)))
-      return proximRequest<T>(path, { ...opts, idempotencyKey: undefined, busyRetries: tried + 1 })
+      const railDown = (parsed as { code?: unknown })?.code === PARTNER_RAIL_DOWN
+      const waitMs = Math.max(busyWaitMs() * (tried + 1), (num(r.headers.get('retry-after')) ?? 0) * 1000)
+      if (!railDown && waitMs <= MAX_INLINE_RETRY_WAIT_MS) {
+        await new Promise(res => setTimeout(res, waitMs))
+        return proximRequest<T>(path, { ...opts, idempotencyKey: undefined, busyRetries: tried + 1 })
+      }
     }
     // A duplicate of a request that is still running is never a second payment: wait and ask again with the SAME key, which returns the first request's answer.
     const waited = opts.inFlightRetries ?? 0

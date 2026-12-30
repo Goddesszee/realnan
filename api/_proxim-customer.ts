@@ -14,10 +14,10 @@ import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { alertError } from './_nan-bot.js'
-import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
-import { ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
+import { PARTNER_RAIL_DOWN, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -131,8 +131,11 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
     return fail(res, 400, 'naira_convert_unavailable', NAIRA_CONVERT_PAUSED_MESSAGE)
   }
   // The partner bank is busy (HTTP 503 on opening an account). Proxim rolls a failed account back by itself, so trying again is safe.
-  if (err.status === 503 && err.code === 'partner_busy') {
-    return fail(res, 503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.', { retryable: true })
+  if (err.status === 503 && (err.code === 'partner_busy' || err.code === PARTNER_RAIL_DOWN)) {
+    // Proxim's Retry-After is passed on, so the screen waits that long before it offers another try.
+    const wait = err.retryAfterSeconds && err.retryAfterSeconds > 0 ? Math.ceil(err.retryAfterSeconds) : err.code === PARTNER_RAIL_DOWN ? 60 : 10
+    res.setHeader('Retry-After', String(wait))
+    return fail(res, 503, err.code, err.code === PARTNER_RAIL_DOWN ? 'This bank is temporarily unavailable. Please try again in a few minutes.' : 'Partner bank temporarily busy, try again shortly.', { retryable: true, retryAfterSeconds: wait })
   }
   if (err.status === 403 && err.code === 'account_frozen') {
     return fail(res, 403, 'account_frozen', 'This account is paused, so nothing can be sent from it right now. Please contact support.')
@@ -1449,7 +1452,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
         // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
         // is 4,900.00). The statement carries any earlier balance forward, so its closing figure is the balance now.
-        const codes = [...new Set((acc?.global ?? []).filter(a => !/pend/i.test(String(a.status ?? ''))).map(a => String(a.currency)))].filter(c => FIAT_CODES.has(c)).slice(0, 10)
+        // Only accounts Proxim lists as active right now are asked for a statement (never a closed, pending or never-opened currency).
+        const codes = statementCurrencies(acc?.global).slice(0, 10)
         const today = new Date()
         type StTx = { transaction_id?: string; date?: string; type?: string; description?: string; counterparty?: Record<string, unknown>; amount?: number; fee?: number; status?: string }
         const transactions: Array<{ id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }> = []
@@ -1814,7 +1818,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const openAccount = async (body: Record<string, unknown>) => {
           try { return await post('/global/accounts', body) } catch (e) {
             if (ngnClaimed) await releaseNaira(uid, 'global')
-            if (e instanceof ProximError && e.status === 503) throw new ProximError(503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.')
+            if (e instanceof ProximError && e.status === 503) throw new ProximError(503, e.code === PARTNER_RAIL_DOWN ? PARTNER_RAIL_DOWN : 'partner_busy', 'Partner bank temporarily busy, try again shortly.', e.retryAfterSeconds)
             throw e
           }
         }
@@ -1873,7 +1877,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const settle = async <T,>(target: number | string, open: () => Promise<T>): Promise<T> => {
           let out: T
           try { out = await open() } catch (e) {
-            if (e instanceof ProximError && ((e.status >= 400 && e.status < 500) || e.code === 'partner_busy')) await undoFee().catch(() => undefined)
+            if (e instanceof ProximError && ((e.status >= 400 && e.status < 500) || e.code === 'partner_busy' || e.code === PARTNER_RAIL_DOWN)) await undoFee().catch(() => undefined)
             else if (!exempt) {
               const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${target}`).catch(() => null)
               if (have && Array.isArray(have.accounts) && !have.accounts.some(x => String(x?.currency ?? '').toUpperCase() === currency)) await undoFee().catch(() => undefined)

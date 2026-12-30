@@ -10,6 +10,7 @@ import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 import { linkOwnerWallet, linkedUserId, storeLinkedAccounts, unlinkWallet } from './_proxim-customer.js'
 import { describeShape } from './_proxim-global.js'
+import { statementCurrencies } from './_proxim-balance.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -100,8 +101,8 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
           ...describeShape(meBalance, 'wallets/me/balance'),
           ...(await probeShape('naira/virtual-account/me', '/naira/virtual-account/me')),
           ...(await probeShape('global/accounts/me', '/global/accounts/me')),
-          ...(await probeShape('statement NGN', `/global/accounts/${id ?? 'me'}/statements?currency=NGN&year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`)),
-          ...(await probeShape('statement USD', `/global/accounts/${id ?? 'me'}/statements?currency=USD&year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`)),
+          // Only currencies Proxim lists as active get a statement probe.
+          ...(await Promise.all(statementCurrencies(globals as Array<{ currency?: unknown; status?: unknown }>).slice(0, 2).map(c => probeShape(`statement ${c}`, `/global/accounts/${id ?? 'me'}/statements?currency=${c}&year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`)))).flat(),
         ]
       } catch (e) { shape = [`outline failed: ${e instanceof Error ? e.message.slice(0, 120) : 'unknown'}`] }
       return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held, shape, source, tried })

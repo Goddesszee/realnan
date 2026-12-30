@@ -160,3 +160,33 @@ test('409 idempotency_in_progress waits and asks again with the same key, so a d
   expect(keys).toEqual(['idem_double_tap_1', 'idem_double_tap_1', 'idem_double_tap_1'])
   delete process.env.PROXIM_INFLIGHT_RETRY_MS
 })
+
+test('opening an account: a rail that says it is down is never retried, and its Retry-After is passed on', async () => {
+  process.env.PROXIM_BUSY_RETRY_MS = '0'
+  mockFetch(503, { success: false, code: 'partner_rail_temporarily_unavailable', error: 'down' }, { 'retry-after': '120' })
+  await expect(proximRequest('/global/accounts', { method: 'POST', body: { userId: 1, currency: 'GBP' } })).rejects.toMatchObject({ status: 503, code: 'partner_rail_temporarily_unavailable', retryAfterSeconds: 120 })
+  expect(calls.length).toBe(1)
+})
+
+test('opening an account: a busy partner waits at least its Retry-After, and a long one is handed back instead of held open', async () => {
+  process.env.PROXIM_BUSY_RETRY_MS = '0'
+  mockFetch(503, { success: false, error: 'busy' }, { 'retry-after': '60' })
+  await expect(proximRequest('/global/accounts', { method: 'POST', body: { userId: 1, currency: 'GBP' } })).rejects.toMatchObject({ status: 503, retryAfterSeconds: 60 })
+  expect(calls.length).toBe(1)
+  calls = []
+  const t = Date.now()
+  mockFetch(503, { success: false, error: 'busy' }, { 'retry-after': '1' })
+  await expect(proximRequest('/global/accounts', { method: 'POST', body: { userId: 1, currency: 'GBP' } })).rejects.toMatchObject({ status: 503 })
+  expect(calls.length).toBe(3)
+  expect(Date.now() - t).toBeGreaterThanOrEqual(1900)
+  delete process.env.PROXIM_BUSY_RETRY_MS
+})
+
+test('statements are asked for only for currencies Proxim lists as active', async () => {
+  const { statementCurrencies } = await import('../api/_proxim-balance')
+  expect(statementCurrencies([
+    { currency: 'USD', status: 'active' }, { currency: 'GBP', status: 'pending' }, { currency: 'eur' }, { currency: 'CAD', status: 'closed' },
+    { currency: 'USD', status: 'active' }, { currency: 'USC', status: 'active' }, { currency: 'NGN', status: 'Active' }, { currency: 'AED', status: 'suspended' },
+  ])).toEqual(['USD', 'EUR', 'NGN'])
+  expect(statementCurrencies(null)).toEqual([])
+})

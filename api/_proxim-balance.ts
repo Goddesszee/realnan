@@ -8,6 +8,24 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 /** The fiat currencies Proxim holds balances and statements for. Anything else (for example the on-chain dollar coin) is never asked for as a statement. */
 export const FIAT_CODES = new Set(['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])
 
+/** An account status that means the account cannot be used right now. A status Proxim does not send, or one that reads as live, counts as active. */
+const INACTIVE_STATUS = /pend|clos|inactive|suspend|frozen|reject|declin|fail|disabled|cancel|terminat|expired|blocked/i
+
+/**
+ * The currencies whose statements may be asked for: only bank accounts Proxim lists as active right now (GET /global/accounts), one entry per currency.
+ * A statement for any other currency (a closed or pending account, or one the person never had) is refused by Proxim, so it is never requested.
+ */
+export function statementCurrencies(accounts: ReadonlyArray<{ currency?: unknown; status?: unknown }> | null | undefined): string[] {
+  const out: string[] = []
+  for (const a of accounts ?? []) {
+    const code = String(a?.currency ?? '').toUpperCase()
+    if (!FIAT_CODES.has(code) || out.includes(code)) continue
+    if (a?.status !== undefined && a?.status !== null && INACTIVE_STATUS.test(String(a.status))) continue
+    out.push(code)
+  }
+  return out
+}
+
 export interface FiatPocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string }
 /** Every held-money pocket in Proxim's balance reply: `fiatBalances` is a list of { currency, available, pending, accountRail, accountType } (a map is read too). */
 export function readFiatPockets(raw: unknown): FiatPocket[] {
