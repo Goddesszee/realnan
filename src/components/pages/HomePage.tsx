@@ -195,9 +195,15 @@ export function HomePage() {
   const bizWalletUsd = bizWallet ? bw.usdc + (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0
   // USDC held on the bank side is the person's own money, so the Unified balance counts it in both workspaces (it was left out of the personal one).
   const heldOnBankUsd = Math.max(0, prox.balanceUsd ?? 0)
-  const walletUsdNum = isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd
+  // Nothing the person holds is left out of the Unified balance: euro coins held at the bank side, and money on its way (Solana or bridged USDC, and
+  // bank deposits Proxim has not released yet) count too. The money on its way is listed apart as "Arriving".
+  const heldEurcUsd = Math.max(0, prox.balanceEurc || 0) / (eurPerUsd || 1)
+  const pendingFiatUsd = (prox.portfolio?.fiatBalances ?? []).reduce((n, p) => { const r = perUsd[String(p.currency).toUpperCase()]; return r && p.pending > 0 ? n + p.pending / r : n }, 0)
+  const arrivingUsd = Math.max(0, prox.pendingUsd || 0) + pendingFiatUsd
+  const extraUsd = heldEurcUsd + arrivingUsd
+  const walletUsdNum = (isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd) + extraUsd
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
-  const displayTotal = bankUsd > 0 || heldOnBankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
+  const displayTotal = bankUsd > 0 || heldOnBankUsd > 0 || extraUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
   // Where USDC held on the bank side goes back to: the person's own wallet (business: the business wallet, when it exists).
   const heldDestination = isBiz ? (bizWallet?.address ?? '') : proxAddress
   const homeLoading = isBiz ? prox.balanceUsd === null && !prox.balanceFailed : portfolio.isLoading
@@ -405,7 +411,9 @@ export function HomePage() {
   const walletUsdc = isBiz ? (bizWallet ? bw.usdc : 0) : Number(portfolio.byToken.USDC.quantity) || 0
   const walletEurcUsd = isBiz ? (bizWallet ? (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0) : (Number(portfolio.byToken.EURC.quantity) || 0) * eurUsd
   const fiatRows = Object.entries(proxFiat).map(([code, amt]) => ({ code, usd: perUsd[code] ? amt / perUsd[code] : 0 })).filter(r => r.usd > 0)
-  const knownUsd = walletUsdc + walletEurcUsd + heldOnBankUsd + fiatRows.reduce((n, r) => n + r.usd, 0)
+  const knownUsd = walletUsdc + walletEurcUsd + heldOnBankUsd + extraUsd + fiatRows.reduce((n, r) => n + r.usd, 0)
+  // When the bank side could not be read, the total is missing what it holds: say so instead of showing a lower figure as if it were complete.
+  const partialNote = prox.balanceFailed ? 'Some balances could not load. Pull to refresh.' : null
   const otherUsd = Math.max(0, (Number.isFinite(totalUsdNum) ? totalUsdNum : 0) - knownUsd)
   const dashboardData: DashboardData | undefined = dashboardHome ? {
     loading: homeLoading,
@@ -414,13 +422,15 @@ export function HomePage() {
     code: onBank ? bank : shownCode,
     flag: currencyFlag(onBank ? bank : shownCode),
     label: onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Available balance' : 'Total balance',
-    subline: onBank ? null : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })}` : null,
+    subline: onBank ? null : partialNote ? partialNote : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })}` : null,
     totalUsd: Number.isFinite(totalUsdNum) ? totalUsdNum : 0,
     totalText: asMoney(Number.isFinite(totalUsdNum) ? totalUsdNum : 0),
     strip, stripSel: bank, onStrip: setBank,
     holdings: [
       { label: 'USDC', flag: currencyFlag('USD'), color: C.blue, text: asMoney(walletUsdc) },
       { label: 'EURC', flag: currencyFlag('EUR'), color: '#0099CC', text: asMoney(walletEurcUsd) },
+      ...(heldEurcUsd >= 0.01 ? [{ label: 'EURC at bank', flag: currencyFlag('EUR'), color: '#0099CC', text: asMoney(heldEurcUsd) }] : []),
+      ...(arrivingUsd >= 0.01 ? [{ label: 'Arriving', color: '#8A94A6', text: asMoney(arrivingUsd) }] : []),
       ...(heldOnBankUsd > 0 ? [{ label: 'USDC at bank', flag: currencyFlag('USD'), color: '#6366F1', text: asMoney(heldOnBankUsd) }] : []),
       ...fiatRows.map(r => ({ label: r.code, flag: currencyFlag(r.code), color: r.code === 'NGN' ? '#00A651' : '#F59E0B', text: asMoney(r.usd) })),
       ...(otherUsd >= 0.01 ? [{ label: 'Other', color: '#8A94A6', text: asMoney(otherUsd) }] : []),
@@ -451,7 +461,7 @@ export function HomePage() {
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
-        subline={onBank ? null : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD · Spend globally` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })} · Spend globally` : 'Spend globally'}
+        subline={onBank ? null : partialNote ? partialNote : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD · Spend globally` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })} · Spend globally` : 'Spend globally'}
         currencyChip={{ flag: currencyFlag(onBank ? bank : shownCode), code: onBank ? bank : shownCode }}
         balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Available balance' : undefined}
         hasWallet={hasWallet}
