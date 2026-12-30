@@ -12,7 +12,6 @@ import { HistorySummary, type Side } from './HistorySummary'
 import { TxDetailSheet } from './TxDetailSheet'
 import { ActivityDownload } from './ActivityDownload'
 
-type Space = 'personal' | 'business' | 'agent'
 type Filter = 'all' | 'income' | 'expenses' | 'pending'
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expenses', label: 'Expenses' }, { id: 'pending', label: 'Pending' }]
 
@@ -24,7 +23,7 @@ function dayLabel(d: Date): string {
 }
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
-export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, onClose, fmt, equiv, money, valueOf }: { C: NanTheme; items: ActivityItem[]; /** Personal, business and agent wallet history, each its own list. When given, the person picks which one to read. */ spaces?: Array<{ id: Space; label: string; items: ActivityItem[] }>; initialSpace?: Space; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
+export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
   const desk = useDeskCard(C)
   useCloseOnNav(onClose)
   // The chips filter the list; the ring above keeps its own Sent / Received view (a chip moves it too).
@@ -32,9 +31,6 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
   const [side, setSide] = useState<Side>('sent')
   const pick = (f: Filter) => { setFilter(f); if (f === 'income') setSide('received'); else if (f === 'expenses') setSide('sent') }
   const [query, setQuery] = useState('')
-  // The space being read. Each space has its own list, so totals are never mixed across them.
-  const [space, setSpace] = useState<Space>(initialSpace ?? 'personal')
-  const base = useMemo(() => (spaces ? (spaces.find(x => x.id === space) ?? spaces[0])?.items ?? [] : items), [spaces, space, items])
   const [selected, setSelected] = useState<ActivityItem | null>(null)
   const [downloadOpen, setDownloadOpen] = useState(false)
   const backRef = useRef<HTMLButtonElement>(null)
@@ -56,7 +52,7 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
   const onlyPending = filter === 'pending'
   const totals = useMemo(() => {
     let sent = 0, received = 0, sentCount = 0, receivedCount = 0
-    for (const i of base) {
+    for (const i of items) {
       if (onlyPending ? txStatus(i) !== 'pending' : i.status !== 'confirmed') continue
       if (i.type === 'swap' || i.type === 'bridge') continue
       const v = valueOf ? valueOf(i) : Math.abs(Number(i.amount)) || 0
@@ -65,12 +61,12 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
       else if (i.type !== 'request') { sent += v; sentCount++ }
     }
     return { sent, received, sentCount, receivedCount }
-  }, [base, valueOf, onlyPending])
+  }, [items, valueOf, onlyPending])
   const dollars = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const list = [...base]
+    const list = [...items]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       .filter(i => filter === 'income' ? i.sign === '+' : filter === 'expenses' ? i.sign !== '+' : filter === 'pending' ? txStatus(i) === 'pending' : true)
       .filter(i => !q || [i.counterparty, i.description, label(i), String(i.amount)].some(v => v?.toLowerCase().includes(q)))
@@ -83,7 +79,7 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
       else out.push({ key, label: dayLabel(d), rows: [i] })
     }
     return out
-  }, [base, filter, query])
+  }, [items, filter, query])
 
   const cardBg = C.isDark ? C.surf : '#FFFFFF'
   return (
@@ -105,19 +101,6 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
             </label>
             <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 38, height: 38, borderRadius: 19, background: C.surf2, border: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={17} /></button>
           </div>
-          {spaces && spaces.length > 1 && (
-            <div role="tablist" aria-label="History of" style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-              {spaces.map(x => {
-                const on = (spaces.find(y => y.id === space) ?? spaces[0]).id === x.id
-                return (
-                  <button key={x.id} role="tab" aria-selected={on} onClick={() => setSpace(x.id)} className="nan-home-hit"
-                    style={{ height: 32, minHeight: 0, padding: '0 14px', borderRadius: 16, border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.text : cardBg, color: on ? C.bg : C.t2 }}>
-                    {x.label}
-                  </button>
-                )
-              })}
-            </div>
-          )}
           <div role="tablist" aria-label="Filter transactions" style={{ display: 'flex', gap: 6, marginTop: 10 }}>
             {FILTERS.map(f => {
               const on = filter === f.id
@@ -138,8 +121,8 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
 
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{base.length === 0 || !query ? 'No transactions here yet' : 'Nothing matches'}</div>
-              {base.length === 0 || !query ? 'When you send or receive money, it shows up here.' : 'Try a different search.'}
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? 'No transactions here yet' : 'Nothing matches'}</div>
+              {items.length === 0 || !query ? 'When you send or receive money, it shows up here.' : 'Try a different search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
@@ -151,7 +134,7 @@ export function TransactionsPage({ C, items, spaces, initialSpace, ownAddress, o
           ))}
         </div>
       </div>
-      {downloadOpen && <ActivityDownload C={C} items={base} onClose={() => setDownloadOpen(false)} />}
+      {downloadOpen && <ActivityDownload C={C} items={items} onClose={() => setDownloadOpen(false)} />}
       {selected && <TxDetailSheet C={C} item={selected} fmt={fmt} equiv={equiv} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
     </div>
   )

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import type { ActivityItem } from '../store/appStore'
 import { ACTIVITY_POLL_INTERVAL, fetchOnchainActivity } from './useOnchainActivity'
 
-export function useBusinessWalletActivity(address: string): ActivityItem[] {
+export function useBusinessWalletActivity(address: string, label = 'Business wallet · Arc'): ActivityItem[] {
   const [items, setItems] = useState<ActivityItem[]>([])
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function useBusinessWalletActivity(address: string): ActivityItem[] {
         if (!on) return
         setItems(prev => {
           const byKey = new Map(prev.map(i => [`${i.id}:${i.type}`, i]))
-          for (const i of r.items) byKey.set(`${i.id}:${i.type}`, { ...i, chain: 'Business wallet · Arc' })
+          for (const i of r.items) byKey.set(`${i.id}:${i.type}`, { ...i, chain: label })
           return [...byKey.values()].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 100)
         })
       } catch { /* the next poll tries again */ } finally { running = false }
@@ -35,7 +35,7 @@ export function useBusinessWalletActivity(address: string): ActivityItem[] {
     const back = () => { if (document.visibilityState === 'visible') void run() }
     document.addEventListener('visibilitychange', back)
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back) }
-  }, [address])
+  }, [address, label])
 
   return items
 }

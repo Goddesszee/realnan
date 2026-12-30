@@ -39,3 +39,12 @@ test("Nαn's fee is said when money converts, not before", () => {
   const ngn = buildMotion({ conversions: [{ currency: 'NGN', amountMajor: 10000, status: 'converting', inReview: false, actionNeeded: false }] })
   expect(ngn[0].text).not.toContain('3%')
 })
+
+import { mergeAgentHistory } from '../src/lib/agent-history'
+test("the agent wallet's history lists what the wallet really did once, with money in and out", () => {
+  const mk = (id: string, sign: '+' | '-', amount: number, at: string, txHash?: string): ActivityItem => ({ id, type: sign === '+' ? 'received' : 'sent', description: id, amount, sign, timestamp: new Date(at), status: 'confirmed', txHash })
+  const saved = [mk('paid', '-', 2, '2026-12-30T10:00:00Z', '0xAAA')]
+  const chain = [mk('chain-paid', '-', 2, '2026-12-30T10:00:20Z', '0xaaa'), mk('funded', '+', 10, '2026-12-30T09:00:00Z', '0xbbb'), mk('other', '-', 5, '2026-12-30T11:00:00Z', '0xccc')]
+  expect(mergeAgentHistory(saved, chain).map(i => i.id)).toEqual(['other', 'paid', 'funded'])
+  expect(mergeAgentHistory([], [])).toEqual([])
+})
