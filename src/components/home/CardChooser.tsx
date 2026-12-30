@@ -35,7 +35,7 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
     const ro = new ResizeObserver(read); ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cardW = Math.round(Math.min(300, w * 0.8)), cardH = cardW / 1.586, padL = Math.round(w * 0.03)
+  const cardW = Math.round(Math.max(220, Math.min(280, w * 0.64))), cardH = cardW / 1.7, padL = Math.round(w * 0.045)
   const idx = Math.min(sel, methods.length - 1)
   const cur = methods[idx]
   const go = (n: number) => setSel(Math.max(0, Math.min(methods.length - 1, n)))
@@ -53,36 +53,36 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
         onPointerDown={e => { down.current = e.clientX }}
         onPointerUp={e => { if (down.current !== null) { const dx = e.clientX - down.current; if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1)) } down.current = null }}
         onPointerCancel={() => { down.current = null }}
-        style={{ position: 'relative', width: '100%', height: cardH * 1.6 + 24, touchAction: 'pan-y', outline: 'none', marginTop: 4, overflowX: 'clip', overflowY: 'visible' }}
+        style={{ position: 'relative', width: '100%', height: cardH * 1.5 + 34, touchAction: 'pan-y', outline: 'none', marginTop: 4, overflowX: 'clip', overflowY: 'visible' }}
       >
         {methods.map((m, i) => {
           const d = i - idx
-          const x = d === 0 ? 0 : d === 1 ? cardW - 6 : d > 1 ? cardW + 140 : -cardW * 0.8
+          const x = d === 0 ? 0 : d === 1 ? cardW + 12 : d > 1 ? cardW + 160 : -cardW * 0.8
           const shown = d === 0 || d === 1
           return (
             <div key={m.id} className="nan-mc" role="option" aria-selected={d === 0} aria-label={m.title} onClick={() => go(i)}
               style={{
                 position: 'absolute', left: padL, top: 8, zIndex: d === 0 ? 4 : d === 1 ? 3 : 1, cursor: d === 0 ? 'default' : 'pointer', pointerEvents: shown ? 'auto' : 'none', opacity: shown ? 1 : 0,
-                transform: `translate(${x}px, ${d === 0 ? 0 : 26}px) rotate(${d === 0 ? -2 : d === 1 ? 6 : 0}deg) scale(${d === 0 ? 1 : 0.94})`, transformOrigin: 'left top',
+                transform: `translate(${x}px, ${d === 0 ? 0 : 22}px) rotate(${d === 0 ? -1.5 : d === 1 ? 7 : 0}deg)`, transformOrigin: 'left top',
               }}>
               <MethodCard look={m.look} Icon={m.Icon} title={m.title} kind={m.kind} foot={m.foot} width={cardW} compact={d !== 0} />
             </div>
           )
         })}
-        <NanPouch width={cardW * 1.08} height={cardH * 0.74} style={{ position: 'absolute', left: padL + cardW * 0.09, top: 8 + cardH * 0.76, zIndex: 8 }} />
+        <NanPouch width={cardW * 1.17} height={cardH * 0.75} style={{ position: 'absolute', left: padL + cardW * 0.09, top: 8 + cardH * 0.74, zIndex: 8 }} />
       </div>
 
       <div style={{ textAlign: 'center', marginTop: 4 }}>
-        <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', color: C.text }}>{cur.title}</div>
-        <div style={{ fontSize: 14, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: C.text }}>{cur.title}</div>
+        <div style={{ fontSize: 13.5, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
       </div>
 
-      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', margin: '20px 0 16px', padding: 8, borderRadius: 26, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
+      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', margin: '18px 0 14px', padding: 6, borderRadius: 24, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
         {methods.map((m, i) => {
           const on = i === idx
           return (
             <button key={m.id} role="tab" aria-selected={on} aria-label={m.title} onClick={() => go(i)} className="nan-home-hit"
-              style={{ width: 56, height: 56, borderRadius: 18, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontFamily: F,
+              style={{ width: 52, height: 52, borderRadius: 17, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontFamily: F,
                 border: `2px solid ${on ? C.blue : 'transparent'}`, background: on ? (C.isDark ? C.surf : '#fff') : 'transparent', color: on ? C.blue : C.t2, boxShadow: on ? '0 6px 14px rgba(18,89,245,0.16)' : 'none', transition: 'background .25s, border-color .25s, color .25s' }}>
               <m.Icon size={22} strokeWidth={2} aria-hidden />
             </button>
@@ -91,10 +91,10 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
       </div>
 
       <button onClick={cur.run} className="nan-home-hit"
-        style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer', boxShadow: '0 12px 24px rgba(18,89,245,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: 'pointer', boxShadow: '0 10px 20px rgba(18,89,245,0.26)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {cur.cta}
       </button>
-      <button onClick={onClose} className="nan-home-hit" style={{ border: 'none', background: 'none', color: C.text, fontFamily: F, fontSize: 15, fontWeight: 500, padding: '16px 0 4px', cursor: 'pointer' }}>{closeLabel}</button>
+      <button onClick={onClose} className="nan-home-hit" style={{ border: 'none', background: 'none', color: C.text, fontFamily: F, fontSize: 15, fontWeight: 500, padding: '14px 0 4px', cursor: 'pointer' }}>{closeLabel}</button>
     </div>
   )
 }

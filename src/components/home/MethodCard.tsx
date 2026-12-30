@@ -41,7 +41,7 @@ export function MethodCard({ look, Icon, title, kind, foot, width, compact, styl
   return (
     <div
       style={{
-        position: 'relative', width, height: width / 1.586, borderRadius: width * 0.08, overflow: 'hidden', boxSizing: 'border-box', padding: width * 0.055,
+        position: 'relative', width, height: width / 1.7, borderRadius: width * 0.08, overflow: 'hidden', boxSizing: 'border-box', padding: width * 0.055,
         background: L.bg, color: L.ink, border: L.border, boxShadow: L.shadow, fontFamily: F, userSelect: 'none', ...style,
       }}
     >

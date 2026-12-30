@@ -41,7 +41,7 @@ import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyChooser } from '../home/AddMoneyChooser'
-import { GlobalBalances } from '../home/GlobalBalances'
+import { GlobalBalances, UnifiedBreakdown } from '../home/GlobalBalances'
 import { BankTransferChoice } from '../home/BankTransferChoice'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
@@ -457,8 +457,6 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
-        globals={<GlobalBalances C={C} hidden={hidden} money={money} arrivingUsd={arrivingUsd} actionNeeded={convActionNeeded} onOpen={() => setAccountsOpen(true)}
-          rows={Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.amount > 0 && r.code !== 'NGN2').sort((a, b) => b.usd - a.usd)} />}
         held={{ amount: hidden ? '••••' : prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`, onOpen: () => setHeldOpen(true) }}
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label, canExchange: !!bizWallet, verified: prox.verified === true } : undefined}
@@ -561,7 +559,16 @@ export function HomePage() {
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
           <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Accounts</div>
           <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>Your money, in every currency.</div>
-          <div style={{ padding: 10, borderRadius: 26, background: C.isDark ? 'transparent' : 'rgba(255,255,255,0.72)' }}>
+          <UnifiedBreakdown C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0} parts={[
+            { label: isBiz ? 'Business wallet' : 'Wallet', hint: 'USDC, EURC and other coins you hold', usd: isBiz ? bizWalletUsd : Math.max(0, Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) || 0) },
+            { label: 'Held at the bank', hint: 'USDC and EURC waiting to move to your wallet', usd: heldOnBankUsd + heldEurcUsd },
+            { label: 'Other currencies', hint: 'Money in your euro, pound and other accounts', usd: bankUsd },
+            { label: 'Arriving', hint: 'Being converted to USDC', usd: arrivingUsd },
+          ]} />
+          <GlobalBalances C={C} hidden={hidden} money={money} homeCode={localCcy.code} arrivingUsd={0} actionNeeded={convActionNeeded} onOpen={undefined}
+            rows={Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.amount > 0 && r.code !== 'NGN2').sort((a, b) => b.usd - a.usd)} />
+          {convActionNeeded && <div role="status" style={{ margin: '10px 4px 0', fontSize: 13, color: C.blue, fontWeight: 500 }}>A conversion needs your reply. Open the account below to answer the request.</div>}
+          <div style={{ marginTop: 14, padding: 10, borderRadius: 26, background: C.isDark ? 'transparent' : 'rgba(255,255,255,0.72)' }}>
           <AccountsTabs
             C={C}
             hidden={hidden}
