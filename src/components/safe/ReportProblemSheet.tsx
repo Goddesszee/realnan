@@ -49,7 +49,7 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
   const title = side === 'buyer' ? (startsReport ? 'Report a problem' : 'Tell us what went wrong') : 'Add your side'
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 100000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '12px 16px max(32px, env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 8 }}>
           <button onClick={onClose} disabled={busy} aria-label="Back" style={{ width: 44, height: 44, minHeight: 0, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}><ArrowLeft size={20} /></button>

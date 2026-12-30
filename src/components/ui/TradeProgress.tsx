@@ -23,7 +23,7 @@ export function TradeProgress({ open, title, subtitle, from, to, steps, note, ch
   if (!open) return null
   return createPortal(
     <div role="alertdialog" aria-modal="true" aria-live="polite" aria-label={title}
-      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1400, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px)', overflowY: 'auto' }}>
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1400, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px)', overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', margin: 'auto 0', padding: '16px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>{from.icon}<span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)' }}>{from.label}</span></div>

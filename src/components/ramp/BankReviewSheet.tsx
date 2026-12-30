@@ -58,7 +58,7 @@ function Side({ left, right, pill, amount }: { left: string; right: string; pill
 
 export function BankReviewSheet(p: BankReviewProps) {
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Review transaction" style={{ position: 'fixed', inset: 0, zIndex: 1400, fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div role="dialog" aria-modal="true" aria-label="Review transaction" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1400, fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       {/* The Send page behind, like the Swap page: paying side, a switch button, receiving side. */}
       <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, background: 'var(--nan-bg, #fff)', display: 'flex', justifyContent: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
         <div style={{ width: '100%', maxWidth: 480, padding: '0 16px', boxSizing: 'border-box' }}>

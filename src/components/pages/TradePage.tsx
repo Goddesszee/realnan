@@ -131,7 +131,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   // Phone: a whole screen of its own, sized to the height, so the fields, keys and button fit without scrolling.
   return (
-    <div className="nan-trade-screen" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1250, background: 'var(--nan-bg, #fff)', color: c.text, fontFamily: 'var(--nan-font)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
+    <div className="nan-trade-screen" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1250, background: 'var(--nan-bg, #fff)', color: c.text, fontFamily: 'var(--nan-font)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 14px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
         <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>{body}</div>

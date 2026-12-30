@@ -63,7 +63,7 @@ export function BlueSheetPage(p: BlueSheetPageProps) {
   // Drawn straight into the page body so no parent's animation or transform can shrink or move the full screen.
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={p.title} className="nan-bsp"
-      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-blue, #1259F5)', color: '#fff', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1300, background: 'var(--nan-blue, #1259F5)', color: '#fff', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <style>{`
         .nan-bsp input:-webkit-autofill { -webkit-text-fill-color: #fff; transition: background-color 600000s 0s; }
         .nan-bsp input::placeholder { color: rgba(255,255,255,0.65); }
