@@ -19,16 +19,16 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, 
   const rows = useRows()
   const latest = items.slice(0, standalone ? rows : PREVIEW)
   return (
-    <section aria-label="My activity" style={{ fontFamily: F }}>
+    <section aria-label="My activity" style={{ fontFamily: F, ...(standalone ? { padding: '12px 12px 12px', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8' } : {}) }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h2 style={{ margin: 0, fontSize: 13, fontWeight: 500, color: C.text }}>My activity</h2>
+        <h2 style={{ margin: 0, fontSize: standalone ? 14.5 : 13, fontWeight: standalone ? 600 : 500, color: C.text }}>My activity</h2>
         <button onClick={onSeeAll} className="nan-home-hit" style={{ background: 'none', border: 'none', padding: '4px 0 4px 12px', fontFamily: F, fontSize: 13, fontWeight: 500, color: C.blue }}>
           Show all
         </button>
       </div>
       {latest.length === 0 ? null : (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {latest.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} equiv={equiv} item={i} onClick={() => onSelect(i)} />)}
+          {latest.map(i => <TransactionRow key={i.id} C={C} compact onCard={standalone} fmt={fmt} equiv={equiv} item={i} onClick={() => onSelect(i)} />)}
         </div>
       )}
     </section>
