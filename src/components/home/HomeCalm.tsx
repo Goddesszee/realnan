@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
-import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
+import { InsightCards, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
 import { ExchangeRates } from './ExchangeRates'
 import { BusinessHome } from './BusinessHome'
@@ -56,8 +56,8 @@ interface Props {
   hideActions?: boolean
   incomeChange?: number | null
   spendChange?: number | null
-  incomeBars?: Bar[]
-  spendBars?: Bar[]
+  /** The two overview amounts added up, formatted in the balance currency. */
+  overviewTotal?: string
   /** Formats a transaction amount in the same currency as the balance. */
   formatTx?: (i: ActivityItem) => string
   /** The same amount in the currency of the balance, when the transaction was in another one. */
@@ -192,7 +192,7 @@ export function HomeCalm(p: Props) {
         ) : (
           <>
             <div style={{ marginTop: 18 }}>
-              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} />
+              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} totalText={p.overviewTotal} />
             </div>
 
             <div aria-hidden style={{ height: 1, background: C.bdr, margin: '16px -16px 10px' }} />
