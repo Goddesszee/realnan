@@ -95,7 +95,7 @@ export function OnrampReview({ amount, onAmount, destination, merchant, note, er
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 16px' }}>
-        <MethodCard look="black" Icon={CreditCard} title="Buy with card" kind="Visa · Mastercard" foot={merchant ? 'No fee' : '1% fee'} width={Math.min(300, 280)} style={{ transform: 'rotate(-1.5deg)' }} />
+        <MethodCard look="black" Icon={CreditCard} title="Buy with card" kind="Mastercard" mastercard foot={merchant ? 'No fee' : '1% fee'} width={Math.min(300, 280)} style={{ transform: 'rotate(-1.5deg)' }} />
       </div>
 
       {note && <div style={{ margin: '0 0 12px', padding: '12px 14px', borderRadius: 16, background: 'var(--nan-blue-dim)', color: 'var(--nan-text)', fontSize: 13.5, lineHeight: 1.45 }}>{note}</div>}

@@ -46,7 +46,7 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
     if (business) {
       if (onMove) list.push({ id: 'move', look: 'black', Icon: ArrowLeftRight, title: 'Move from personal', kind: 'Between your accounts', sub: 'From your own wallet to the business', foot: 'No fee', cta: 'Continue', run: onMove })
     } else {
-      list.push({ id: 'card', look: 'black', Icon: CreditCard, title: 'Buy with card', kind: 'Visa · Mastercard', sub: 'Visa or Mastercard, paid into your wallet as USDC', foot: '1% fee', cta: 'Continue with card', run: () => setStep('amount') })
+      list.push({ id: 'card', look: 'black', Icon: CreditCard, title: 'Buy with card', kind: 'Mastercard · Debit or credit', sub: 'Pay with a Mastercard, USDC lands in your wallet', foot: '1% fee', mastercard: true, cta: 'Continue with card', run: () => setStep('amount') })
     }
     list.push({ id: 'crypto', look: 'white', Icon: QrCode, title: 'Receive crypto', kind: 'USDC · EURC', sub: 'USDC or EURC to your wallet address', foot: 'No Nαn fee', cta: 'Show my address', run: onReceive })
     if (!business && (nanHandle || onClaim)) {

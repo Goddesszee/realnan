@@ -8,7 +8,7 @@ export interface ChooserMethod {
   look: CardLook
   Icon: ElementType
   title: string
-  /** A short line on the card, like "Visa · Mastercard". */
+  /** A short line on the card, like "Mastercard". */
   kind: string
   /** The longer line under the big title. */
   sub: string
@@ -17,6 +17,8 @@ export interface ChooserMethod {
   /** The words on the big button. */
   cta: ReactNode
   run: () => void
+  /** Draw the Mastercard mark on the card. */
+  mastercard?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
     const ro = new ResizeObserver(read); ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cardW = Math.round(Math.max(220, Math.min(280, w * 0.64))), cardH = cardW / 1.7, padL = Math.round(w * 0.045)
+  const cardW = Math.round(Math.max(220, Math.min(280, w * 0.64))), cardH = cardW / 1.586, padL = Math.round(w * 0.045)
   const idx = Math.min(sel, methods.length - 1)
   const cur = methods[idx]
   const go = (n: number) => setSel(Math.max(0, Math.min(methods.length - 1, n)))
@@ -65,7 +67,7 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
                 position: 'absolute', left: padL, top: 8, zIndex: d === 0 ? 4 : d === 1 ? 3 : 1, cursor: d === 0 ? 'default' : 'pointer', pointerEvents: shown ? 'auto' : 'none', opacity: shown ? 1 : 0,
                 transform: `translate(${x}px, ${d === 0 ? 0 : 22}px) rotate(${d === 0 ? -1.5 : d === 1 ? 7 : 0}deg)`, transformOrigin: 'left top',
               }}>
-              <MethodCard look={m.look} Icon={m.Icon} title={m.title} kind={m.kind} foot={m.foot} width={cardW} compact={d !== 0} />
+              <MethodCard look={m.look} Icon={m.Icon} title={m.title} kind={m.kind} foot={m.foot} width={cardW} mastercard={m.mastercard} compact={d !== 0} />
             </div>
           )
         })}
