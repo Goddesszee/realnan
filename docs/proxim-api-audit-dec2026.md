@@ -18,7 +18,7 @@ Checked against the live docs: `llms.txt`, `developer/docs/full.md` (all.md), `w
 Because Proxim no longer promises to check a customer PIN, a PIN typed in NAN may not be verified by anyone for the new held-naira routes. Those routes (`naira-withdraw`) therefore stay OFF until `PROXIM_VA_WITHDRAW=on`, which should be set only after a wrong-PIN test on a small amount, or once NAN checks PINs itself.
 
 ## What changed
-- Balance: unified portfolio (`totalUsd`, `totalNgn`, `usdToNgnRate`, on-chain coins, `fiatHoldingUsd`, `nairaVaBalanceNgn`, every `fiatBalances` pocket with `pending`, `accountRail`, `accountType`, `byAccount`). Home total uses Proxim's own `totalUsd`.
+- Balance: unified portfolio (`totalUsd`, `totalNgn`, `usdToNgnRate`, on-chain coins, `fiatHoldingUsd`, `nairaVaBalanceNgn`, every `fiatBalances` pocket with `pending`, `accountRail`, `accountType`, `byAccount`). Correction (30 Dec): Home does NOT use Proxim's `totalUsd`; it adds the pieces itself (wallet + USDC at the bank + each held currency at Nαn's own exchange rates). Proxim's `totalUsd` is not yet used as a cross-check (see docs/proxim-ux-model.md).
 - Routing of held naira by pocket: naira account -> `/naira/virtual-account/withdraw`; held global NGN -> `/global/payouts/quote` then `/global/payouts`; USDC -> `/offramp/bank-transfer` (optional `autoConvert`).
 - `/transfers` between a person's own accounts uses `toUserId` + `autoConvert`.
 - `202 bridge_settling`: "converting" state, retried after the stated wait with a fresh reference. `422`: names the missing field, never retried. `409 identity_already_exists`: offers the email-code link.

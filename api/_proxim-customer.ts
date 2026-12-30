@@ -28,6 +28,10 @@ import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFin
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD, CONVERT_MIN_USD } from '../src/lib/card-limits.js'
 import { INBOUND_FEES, isFeeAbsorbed, parseInboundFees, type InboundFee } from '../src/lib/inbound-fees.js'
+import { partnerFees } from './_proxim-fees.js'
+import { readRefunds } from './_proxim-refunds.js'
+import { ngnHeld } from '../src/lib/held-pockets.js'
+import { checkRecipient, type RiskTarget, type RiskVerdict } from './_proxim-risk.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
@@ -1546,8 +1550,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The naira held in the dedicated naira account is `nairaVaBalanceNgn`. Proxim's pockets can list a naira pocket of zero (for example a global naira account)
         // beside it, and a zero must never hide naira that is held: the larger of the two is the figure shown, and it counts in the held total.
         const vaNgn = known(r.nairaVaBalanceNgn) && Number(r.nairaVaBalanceNgn) >= 0 ? Number(r.nairaVaBalanceNgn) : undefined
-        if (vaNgn !== undefined && (byCurrency.NGN === undefined || vaNgn > byCurrency.NGN)) byCurrency.NGN = vaNgn
-        if (vaNgn !== undefined && vaNgn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = vaNgn
+        // The dedicated naira account (a naira-rail pocket, also reported as `nairaVaBalanceNgn`) counts once; a global naira account is a different account and adds to it.
+        const hasNgnPocket = fiatPockets.some(p => p.currency === 'NGN')
+        if (hasNgnPocket || vaNgn !== undefined) {
+          const ngn = ngnHeld(fiatPockets, vaNgn)
+          if (hasNgnPocket || ngn > (byCurrency.NGN ?? -1)) byCurrency.NGN = ngn
+          if (ngn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = ngn
+        }
         // Money held in the wallet's OWN Proxim account (when it is linked to the business account) is added: its held currencies and its naira account.
         if (own) {
           const ownHeld = readFiatBalances(own.fiatBalances)
@@ -2220,12 +2229,27 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       // What the receiving bank takes from a transfer into each global account (Proxim's own table, else the built-in copy), so the app warns before a deposit.
       case 'inbound-fees': return res.status(200).json({ success: true, fees: await inboundFeeTable() })
+      // Proxim's own prices for each rail (naira payout, other-currency payout, cards, checkout, bridge, savings), read live; the built-in copy when Proxim cannot be read.
+      case 'partner-fees': { const p = await partnerFees(); return res.status(200).json({ success: true, live: p.live, fees: p.fees }) }
+      // Fraud check on a recipient before sending (advisory: a shield that cannot answer never blocks the payment).
+      case 'risk-check': {
+        const type = str(b.type, 12)
+        let target: RiskTarget | null = null
+        if (type === 'bank' && /^\d{10}$/.test(str(b.accountNumber, 10)) && str(b.bankCode, 12)) target = { type, bankCode: str(b.bankCode, 12), accountNumber: str(b.accountNumber, 10), ...(str(b.accountName, 120) ? { accountName: str(b.accountName, 120) } : {}) }
+        else if (type === 'crypto' && str(b.address, 100).length >= 20) target = { type, address: str(b.address, 100), ...(str(b.chain, 24) ? { chain: str(b.chain, 24) } : {}) }
+        else if (type === 'email' && /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(str(b.email, 254))) target = { type, email: str(b.email, 254) }
+        if (!target) return fail(res, 400, 'bad_request', 'Enter the recipient details to check.')
+        if (!(await allow(`rk:${uid}`, 60, 3600))) return res.status(200).json({ success: true, ...({ checked: false, flagged: false } satisfies RiskVerdict) })
+        return res.status(200).json({ success: true, ...(await checkRecipient(target)) })
+      }
       // Deposits the receiving bank's fee swallowed (nothing was credited), and whether Nαn's own fee is waiting, so the app can say why money is not here.
       case 'credit-notes': {
         const kv = getRedis()
         const absorbed = kv ? ((await kv.get<unknown[]>(`proxim:nocredit:${gid}`).catch(() => null)) ?? []) : []
         const owed = kv && (await kv.smembers?.(`nanfee:owedset:${gid}`).catch(() => [] as string[]))
-        return res.status(200).json({ success: true, absorbed: Array.isArray(absorbed) ? absorbed.slice(0, 10) : [], owedFeeCount: Array.isArray(owed) ? owed.length : 0 })
+        // Money Proxim gave back (a failed payout, a reversed withdrawal, a card refund), so the Balance page can say which account it went back to.
+        const refunds = await readRefunds(gid)
+        return res.status(200).json({ success: true, absorbed: Array.isArray(absorbed) ? absorbed.slice(0, 10) : [], owedFeeCount: Array.isArray(owed) ? owed.length : 0, refunds })
       }
       case 'net-supported': return res.status(200).json(await get('/bridge/supported').catch(() => ({})))
       case 'net-withdraw': {

@@ -14,6 +14,7 @@ import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
 import { autoSweepForEvent, issueNairaAccountFor, openAfricanAccountsFor, SWEEP_EVENTS, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
+import { handleRefundEvent } from './_proxim-refunds.js'
 import { INBOUND_FEES, inboundFeeOf, isFeeAbsorbed } from '../src/lib/inbound-fees.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
@@ -58,6 +59,21 @@ export function candidateIds(payload: unknown, limit = 12): string[] {
 
 /** Events that can change what an account holds or what a screen shows. Each one marks the person's account as changed so their screens refresh. */
 const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|rfi|account|card|checkout|invoice|capital)\./
+
+/** Every event on Proxim's webhooks page (30 Dec 2026). A name outside this list is still acknowledged and handled by its prefix; it is only logged, so a new event is noticed. */
+export const PROXIM_EVENTS = [
+  'deposit.completed', 'deposit.conversion_updated', 'withdrawal.updated',
+  'payout.completed', 'payout.failed', 'offramp.completed', 'offramp.failed',
+  'kyc.approved', 'kyc.rejected', 'kyb.approved', 'kyb.rejected', 'kyc.naira.verified', 'kyc.naira.declined', 'kyc.naira.liveness_updated',
+  'rfi.created', 'rfi.updated', 'rfi.completed', 'rfi.rejected', 'rfi.cancelled', 'rfi.expired',
+  'account.ready', 'card.issued', 'card.topup.completed', 'card.transaction', 'card.frozen', 'card.unfrozen', 'card.deleted',
+  'checkout.session.completed', 'checkout.session.expired', 'checkout.session.cancelled', 'invoice.paid',
+  'capital.order_reserved', 'capital.order_confirmed', 'capital.order_updated', 'capital.order_failed', 'capital.account_active', 'capital.account_updated', 'capital.payout_completed',
+  'developer.ping',
+] as const
+export const isKnownEvent = (event: string) => (PROXIM_EVENTS as readonly string[]).includes(event)
+/** True when the event can change what an account shows (it marks the account as changed). */
+export const touchesAccount = (event: string) => TOUCHING.test(event)
 
 /**
  * Money events re-read the matching open order from Proxim with our own key, and a payout from held naira is updated from the event itself.
@@ -181,6 +197,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // The delivery id is how repeats are told apart: the header, or the envelope's own id.
   const deliveryId = header('x-proxim-delivery') ?? (typeof env.id === 'string' ? env.id : '')
   const event = header('x-proxim-event') ?? (typeof env.event === 'string' ? env.event : 'unknown')
+  if (!isKnownEvent(event)) console.warn('[proxim-webhook] event not in the catalog:', event.slice(0, 80))
   const attempt = Number(header('x-proxim-attempt')) || 1
   const replay = header('x-proxim-replay') === 'true'
   const when = typeof env.timestamp === 'string' ? Date.parse(env.timestamp) : NaN
@@ -213,7 +230,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   await Promise.race([
     (async () => {
       if (!effectsDone) {
-        await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await openAfricanAccountsFor(event, payload); await takeReceiveFee(event, payload, deliveryId)
+        await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await handleRefundEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await openAfricanAccountsFor(event, payload); await takeReceiveFee(event, payload, deliveryId)
         if (kv && fxKey) await kv.set(fxKey, '1', { ex: 60 * 60 * 24 }).catch(() => undefined)
       }
       sweep = await autoSweepForEvent(event, payload)

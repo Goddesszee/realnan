@@ -20,6 +20,7 @@ import { rpc as arcRpc, USDC_ARC } from './_txverify.js'
 import { feeWalletAddress } from './_card-fee.js'
 import { readFeeLog, readFeeTotals } from './_fee-ledger.js'
 import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN, NETWORK_FEE_BPS, ngnPerUsd } from './_nan-fees.js'
+import { DEFAULT_PARTNER_FEES, markupWarning, partnerFeeText, partnerFees } from './_proxim-fees.js'
 import { cardFeeBps } from './_card-fee.js'
 import { onrampFeeBps } from './_onramp-fee.js'
 import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
@@ -498,11 +499,12 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
     const dayKey2 = new Date().toISOString().slice(0, 10)
     // Everything here is quick and read at the same time. The partner account and wallet balances are slower and load separately (admin/fees/wallets).
-    const [refusedRaw, totals, log, rate] = await Promise.all([
+    const [refusedRaw, totals, log, rate, partner] = await Promise.all([
       kv.get(`nan:fees:markup_refused:${dayKey2}`).catch(() => 0),
       readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
       readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
       within(ngnPerUsd(), 4000, null),
+      within(partnerFees(), 4000, { fees: DEFAULT_PARTNER_FEES, live: false }),
     ])
     const refused = Number(refusedRaw) || 0
     return res.status(200).json({
@@ -523,7 +525,9 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
         { id: 'network', group: 'Crypto', label: 'Withdraw to another network (through Proxim)', rate: `${pct(NETWORK_FEE_BPS)} of the amount`, how: 'Taken first as a USDC transfer to the fee account, then the rest is bridged. The owner\'s own account pays none.' },
         { id: 'bridge', group: 'Crypto', label: 'Bridge', rate: pct(Math.round(Number(bridgeFeeConfig(10_000).customFee?.value ?? 0))), how: 'Added on top of the bridge amount by Circle App Kit.' },
       ],
-      proximOwn: 'Proxim\'s own fees are separate and are not counted here: 0% on naira deposits, 0.50% (at most ₦500, at least ₦50) on naira payouts, partner rail fee + 0.60% (at least $0.50) on payouts in other currencies, cards $1.25 to make a reusable card ($0 single use) plus 0.75% per load (at least $0.25), 0.75% on checkout and payment links (at most ₦1,500 or $15), $0.35 + 0.15% on cross-chain withdrawals, 10% of realized yield on savings, and a monthly charge per non-naira account billed to the partner account (USD $2, EUR €2, GBP £2, CAD CA$2, AED 10). Gasless Arc USDC transfers are free.',
+      proximOwn: partnerFeeText(partner.fees),
+      proximOwnLive: partner.live,
+      markupWarning: markupWarning(partner.fees, Math.max(INTL_FEE_BPS, NAIRA_FEE_BPS)),
     })
   }
 
