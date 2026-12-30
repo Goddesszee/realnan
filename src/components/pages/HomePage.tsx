@@ -40,7 +40,7 @@ import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
-import { AddMoneyOptions } from '../home/AddMoneyOptions'
+import { AddMoneyChooser } from '../home/AddMoneyChooser'
 import { BankTransferChoice } from '../home/BankTransferChoice'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
@@ -522,7 +522,9 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyChooser C={C} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }}
+            onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }}
+            onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} onClose={() => setAddMoneyOpen(false)} />
         </CenterCard>
       )}
 
