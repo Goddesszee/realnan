@@ -30,7 +30,7 @@ export interface CardTx {
   reason?: string
 }
 /** A top-up, a withdrawal or the card being made, from the card's own history. */
-export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw' | 'freeze' | 'unfreeze' | 'close'; amountUsd: number; at: string; status?: 'pending' }
+export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw' | 'freeze' | 'unfreeze' | 'close'; amountUsd: number; at: string; status?: 'pending' | 'failed' }
 export interface GlobalAccount {
   id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
   routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string; balance?: number

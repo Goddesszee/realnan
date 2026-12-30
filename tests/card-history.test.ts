@@ -61,3 +61,19 @@ test('"card.topup.completed" turns the pending top-up of that amount into a done
   expect(after.map(e => [e.id, e.status])).toEqual([['topup_b', 'pending'], ['topup_a', undefined], ['issue', undefined]])
   expect(await settleCardTopup(kv as never, -5, 'card1', 99)).toBe(false)
 })
+
+import { cardLoadEntries } from '../api/_proxim-balance'
+
+test('earlier top-ups and the card being made are read from Proxim history, once, and not twice when Nαn already logged them', () => {
+  const raw = { transactions: [
+    { id: 1090, type: 'card_load', status: 'confirmed', amountUsdc: 2.25, narration: 'Topped up card: A B', createdAt: '2026-12-24 13:18:29' },
+    { id: 1081, type: 'card_load', status: 'confirmed', amountUsdc: 2.25, narration: 'Topped up card: A B', createdAt: '2026-12-24 07:16:58' },
+    { id: 1067, type: 'card_load', status: 'confirmed', amountUsdc: 4.5, narration: 'Issued virtual card: A B', createdAt: '2026-12-22 23:07:55' },
+    { id: 1100, type: 'card_load', status: 'failed', amountUsdc: 3, narration: 'Topped up card: A B', createdAt: '2026-12-25 10:00:00' },
+    { id: 1101, type: 'deposit_naira', status: 'confirmed', amountUsdc: 9, createdAt: '2026-12-25 11:00:00' },
+  ] }
+  const out = cardLoadEntries(raw, [{ amountUsd: 2.25, at: '2026-12-24T13:20:00.000Z' }])
+  expect(out.map(e => [e.id, e.type, e.amountUsd, e.status])).toEqual([['h_1081', 'topup', 2.25, undefined], ['h_1067', 'issue', 4.5, undefined], ['h_1100', 'topup', 3, 'failed']])
+  expect(out[0].at).toBe('2026-12-24T07:16:58.000Z')
+  expect(cardLoadEntries(null, [])).toEqual([])
+})

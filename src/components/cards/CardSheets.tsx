@@ -273,7 +273,7 @@ const LOG_LABEL: Record<CardLogEntry['type'], string> = { topup: 'Top-up', withd
 
 /** A top-up (pending until it lands), a withdrawal from the card, the card being made, frozen, unfrozen or closed. */
 function LogRow({ e }: { e: CardLogEntry }) {
-  const pending = e.status === 'pending'
+  const pending = e.status === 'pending', failed = e.status === 'failed'
   const money_ = e.type === 'topup' || e.type === 'withdraw' || e.type === 'issue'
   const sign = e.type === 'withdraw' ? '-' : '+'
   return (
@@ -281,9 +281,9 @@ function LogRow({ e }: { e: CardLogEntry }) {
       <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(18,89,245,0.12)', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : money_ ? '↑' : '•'}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT }}>{LOG_LABEL[e.type]}</span>
-        <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{pending && <span style={{ color: '#F59E0B', fontWeight: 500 }}>Pending · </span>}{txWhen(e.at)}</span>
+        <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{pending && <span style={{ color: '#F59E0B', fontWeight: 500 }}>Pending · </span>}{failed && <span style={{ color: '#EF4444', fontWeight: 500 }}>Did not go through · </span>}{txWhen(e.at)}</span>
       </span>
-      <span style={{ fontSize: 14.5, fontWeight: 500, color: e.type === 'withdraw' ? TEXT : pending ? '#F59E0B' : '#159B59', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{money_ && e.amountUsd > 0 ? `${sign}${money(e.amountUsd)}` : ''}</span>
+      <span style={{ fontSize: 14.5, fontWeight: 500, color: failed ? '#8A94A6' : e.type === 'withdraw' ? TEXT : pending ? '#F59E0B' : '#159B59', flexShrink: 0, fontVariantNumeric: 'tabular-nums', textDecoration: failed ? 'line-through' : 'none' }}>{money_ && e.amountUsd > 0 ? `${sign}${money(e.amountUsd)}` : ''}</span>
     </div>
   )
 }

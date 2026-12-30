@@ -14,7 +14,7 @@ import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { alertError } from './_nan-bot.js'
-import { FIAT_CODES, readPendingConversions, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readCardTransactions, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, readPendingConversions, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readCardTransactions, cardLoadEntries, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { PARTNER_RAIL_DOWN, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
@@ -474,7 +474,7 @@ const addrOf = (v: unknown) => { const a = (v && typeof v === 'object' ? v : {})
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** One line of a card's own history: a top-up, a withdrawal or the card being made. Kept apart from what Proxim reports as spending. */
-export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw' | 'freeze' | 'unfreeze' | 'close'; amountUsd: number; at: string; /** Only set when the money has not settled yet. A top-up that has landed has none. */ status?: 'pending' }
+export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw' | 'freeze' | 'unfreeze' | 'close'; amountUsd: number; at: string; /** Only set when the money has not settled: pending, or a top-up that did not go through. A top-up that has landed has none. */ status?: 'pending' | 'failed' }
 type LogKv = { set: (k: string, v: unknown, o?: { nx?: boolean; ex?: number }) => Promise<unknown>; lpush: (k: string, ...v: string[]) => Promise<unknown>; ltrim: (k: string, a: number, b: number) => Promise<unknown> }
 /** Writes one entry, once per attempt: a retried request that Proxim replays does not show up twice. */
 export async function logCardEntry(kv: LogKv, gid: string | number, cardId: string, attemptKey: string, type: CardLogEntry['type'], amountUsd: number, status?: 'pending'): Promise<void> {
@@ -2673,15 +2673,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(unloaded)
       }
       case 'card-history': {
-        // This card's own top-ups and withdrawals, newest first.
-        const rows = await (kv as unknown as { lrange: (k: string, a: number, b: number) => Promise<unknown[]> }).lrange(`cardlog:${gid}:${cardId}`, 0, 49).catch(() => [])
-        const entries = rows.map(r => { try { return (typeof r === 'string' ? JSON.parse(r) : r) as CardLogEntry } catch { return null } }).filter((e): e is CardLogEntry => !!e && typeof e.at === 'string')
+        // This card's own history, newest first: what Nαn logged, plus earlier top-ups from before it kept a log (only when the person has one card, because those rows name no card).
+        const rows = await (kv as unknown as { lrange: (k: string, a: number, b: number) => Promise<unknown[]> }).lrange(`cardlog:${gid}:${cardId}`, 0, 99).catch(() => [])
+        const logged = rows.map(r => { try { return (typeof r === 'string' ? JSON.parse(r) : r) as CardLogEntry } catch { return null } }).filter((e): e is CardLogEntry => !!e && typeof e.at === 'string')
+        const known = new Set([...(c.cardIds ?? []), ...(ownerPin ? c.meCardIds ?? [] : []), cardId])
+        const earlier = known.size <= 1 ? cardLoadEntries(await get<unknown>(`/wallets/${cuid}/transactions?limit=100`).catch(() => null), logged, kind) : []
+        const entries = [...logged, ...earlier].sort((a, b) => b.at.localeCompare(a.at))
         return res.status(200).json({ success: true, entries })
       }
       case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: cuid }))
       case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: cuid }))
       // Proxim answers with its bank ledger (amounts in cents, `recipient.name`, `created` in ms). The screens get readable rows: purchases, refunds, declined and pending ones.
-      case 'card-transactions': return res.status(200).json({ success: true, transactions: readCardTransactions(await get(`/global/cards/${cardId}/transactions?userId=${cuid}&limit=50`)) })
+      case 'card-transactions': return res.status(200).json({ success: true, transactions: readCardTransactions(await get(`/global/cards/${cardId}/transactions?userId=${cuid}&limit=100`)) })
       case 'card-close': {
         // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.
         const rawPin = str(b.pin, 12)

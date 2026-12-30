@@ -329,3 +329,28 @@ export function readCardTransactions(raw: unknown): CardTxOut[] {
   }
   return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
 }
+
+/**
+ * Earlier card top-ups and the card being made, from Proxim's own history (`card_load` rows: "Issued virtual card: NAME", "Topped up card: NAME"),
+ * for a card that was used before Nαn kept its own card history. The rows carry no card id, so the caller only asks when the person has one card.
+ * A row Nαn already logged (same amount within 15 minutes) is skipped, so nothing shows twice.
+ */
+export function cardLoadEntries(raw: unknown, existing: Array<{ amountUsd: number; at: string }>, kind?: string): Array<{ id: string; type: 'issue' | 'topup'; amountUsd: number; at: string; status?: 'pending' | 'failed' }> {
+  const inner = isObj(raw) && isObj(raw.data) && !Array.isArray(raw.data) ? raw.data : raw
+  const list = Array.isArray(inner) ? inner : isObj(inner) ? [inner.transactions, inner.items, inner.data].find(Array.isArray) ?? [] : []
+  const out: Array<{ id: string; type: 'issue' | 'topup'; amountUsd: number; at: string; status?: 'pending' | 'failed' }> = []
+  for (const e of (list as unknown[]).slice(0, 200)) {
+    if (!isObj(e) || String(e.type) !== 'card_load') continue
+    if (kind && typeof e.accountType === 'string' && e.accountType !== 'all' && e.accountType !== kind) continue
+    const amountUsd = Math.round(Math.abs(Number(e.amountUsdc ?? e.amountUsd)) * 100) / 100
+    const raw = String(e.createdAt ?? '')
+    const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw.replace(' ', 'T')}Z`)
+    if (!(amountUsd > 0) || !Number.isFinite(t)) continue
+    if (existing.some(x => Math.abs(x.amountUsd - amountUsd) < 0.02 && Math.abs(Date.parse(x.at) - t) < 15 * 60_000)) continue
+    const word = cardStatus(String(e.status ?? ''))
+    if (word === 'completed' || word === 'pending' || word === 'declined' || word === 'failed' || word === 'cancelled') {
+      out.push({ id: `h_${String(e.id ?? t).slice(0, 30)}`, type: /issue/i.test(String(e.narration)) ? 'issue' : 'topup', amountUsd, at: new Date(t).toISOString(), ...(word === 'pending' ? { status: 'pending' as const } : word === 'completed' ? {} : { status: 'failed' as const }) })
+    }
+  }
+  return out
+}
