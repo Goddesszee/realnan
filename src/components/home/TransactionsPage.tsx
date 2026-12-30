@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { TransactionRow, txStatus } from './TransactionRow'
 import { useDeskCard } from '../ui/deskCard'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { Download, Search } from 'lucide-react'
@@ -8,9 +9,11 @@ import { OverlayHeader } from '../ui/PageShell'
 import { F } from './shared'
 import { label } from './RecentActivity'
 import { HistorySummary, type Side } from './HistorySummary'
-import { TransactionRow } from './TransactionRow'
 import { TxDetailSheet } from './TxDetailSheet'
 import { ActivityDownload } from './ActivityDownload'
+
+type Filter = 'all' | 'income' | 'expenses' | 'pending'
+const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expenses', label: 'Expenses' }, { id: 'pending', label: 'Pending' }]
 
 function dayLabel(d: Date): string {
   const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1)
@@ -23,7 +26,10 @@ function dayLabel(d: Date): string {
 export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
   const desk = useDeskCard(C)
   useCloseOnNav(onClose)
+  // The chips filter the list; the ring above keeps its own Sent / Received view (a chip moves it too).
+  const [filter, setFilter] = useState<Filter>('all')
   const [side, setSide] = useState<Side>('sent')
+  const pick = (f: Filter) => { setFilter(f); if (f === 'income') setSide('received'); else if (f === 'expenses') setSide('sent') }
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ActivityItem | null>(null)
   const [downloadOpen, setDownloadOpen] = useState(false)
@@ -59,7 +65,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
     const q = query.trim().toLowerCase()
     const list = [...items]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-      .filter(i => (side === 'received' ? i.sign === '+' : i.sign !== '+'))
+      .filter(i => filter === 'income' ? i.sign === '+' : filter === 'expenses' ? i.sign !== '+' : filter === 'pending' ? txStatus(i) === 'pending' : true)
       .filter(i => !q || [i.counterparty, i.description, label(i), String(i.amount)].some(v => v?.toLowerCase().includes(q)))
     const out: { key: string; label: string; rows: ActivityItem[] }[] = []
     for (const i of list) {
@@ -70,7 +76,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
       else out.push({ key, label: dayLabel(d), rows: [i] })
     }
     return out
-  }, [items, side, query])
+  }, [items, filter, query])
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
@@ -84,27 +90,38 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder={`Search ${side} payments`}
+              placeholder="Search transactions"
               aria-label="Search transactions"
               style={{ flex: 1, minWidth: 0, width: 'auto', height: 46, padding: 0, background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', outline: 'none', fontFamily: F, fontSize: 14, color: C.text }}
             />
           </label>
+          <div role="tablist" aria-label="Filter transactions" style={{ display: 'flex', gap: 8, marginTop: 12, overflowX: 'auto', scrollbarWidth: 'none' }}>
+            {FILTERS.map(f => {
+              const on = filter === f.id
+              return (
+                <button key={f.id} role="tab" aria-selected={on} onClick={() => pick(f.id)} className="nan-home-hit"
+                  style={{ flex: 1, minWidth: 'fit-content', height: 38, minHeight: 38, padding: '0 16px', borderRadius: 19, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.blue : (C.isDark ? C.surf2 : '#EAF0FC'), color: on ? '#fff' : C.blue }}>
+                  {f.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px calc(var(--nan-nav-h, 0px) + 24px)' }}>
           <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
 
-          <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.text }}>{side === 'sent' ? 'Sent' : 'Received'} payments</div>
+          <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.blue }}>Transaction history</div>
 
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? `No ${side} payments yet` : 'Nothing matches'}</div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? 'No transactions here yet' : 'Nothing matches'}</div>
               {items.length === 0 || !query ? 'When you send or receive money, it shows up here.' : 'Try a different search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
               <h2 style={{ margin: '8px 2px 10px', fontSize: 13, fontWeight: 500, color: C.t2 }}>{g.label}</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {g.rows.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} equiv={equiv} item={i} onClick={() => setSelected(i)} />)}
+                {g.rows.map(i => <TransactionRow key={i.id} C={C} history fmt={fmt} equiv={equiv} item={i} onClick={() => setSelected(i)} />)}
               </div>
             </section>
           ))}

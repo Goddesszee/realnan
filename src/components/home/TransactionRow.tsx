@@ -66,7 +66,7 @@ export function whenLabel(ts: Date | string | number): string {
 }
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
-export function TransactionRow({ C, item, onClick, divider, compact, fmt, equiv }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the transaction was made in. */ fmt?: (i: ActivityItem) => string; /** The same amount in the currency of the balance, when that differs. */ equiv?: (i: ActivityItem) => string | null; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
+export function TransactionRow({ C, item, onClick, divider, compact, history, fmt, equiv }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the transaction was made in. */ fmt?: (i: ActivityItem) => string; /** The same amount in the currency of the balance, when that differs. */ equiv?: (i: ActivityItem) => string | null; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean; /** The History page card: a soft blue card with a white round icon, the date, the amount and a status pill. */ history?: boolean }) {
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
   // The receiver's name for a bank payout; otherwise a saved contact's name, then their NAN name, and only then the shortened address
@@ -87,6 +87,29 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt, equiv 
   const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#EF4444'
   const goodBg = C.isDark ? 'rgba(16,185,129,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Successful'
+  if (history) {
+    const pill = st === 'pending' ? { fg: C.isDark ? '#F5C451' : '#9A6B00', bg: C.isDark ? 'rgba(245,196,81,0.16)' : '#FFF1CC', text: 'Pending' } : st === 'failed' ? { fg: bad, bg: badBg, text: 'Failed' } : { fg: good, bg: goodBg, text: 'Success' }
+    return (
+      <button
+        onClick={onClick}
+        className="nan-home-hit"
+        aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 14px', textAlign: 'left', background: C.isDark ? C.surf2 : '#EAF0FC', border: 'none', borderRadius: 22, fontFamily: F, cursor: 'pointer' }}
+      >
+        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: swapLike ? C.blue : inc ? good : bad, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : inc ? <ArrowDownLeft size={18} strokeWidth={2} /> : <ArrowUpRight size={18} strokeWidth={2} />}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', overflowWrap: 'anywhere' }}>{title}</span>
+          <span style={{ display: 'block', marginTop: 2, fontSize: 11.5, color: C.t2, lineHeight: '16px', ...NUM }}>{when}{equivText ? ` · ${equivText}` : ''}</span>
+        </span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0, textAlign: 'right' }}>
+          <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: st === 'failed' ? bad : inc ? good : swapLike ? C.text : bad, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
+          <span style={{ fontSize: 10.5, fontWeight: 600, lineHeight: '14px', padding: '2px 10px', borderRadius: 10, color: pill.fg, background: pill.bg }}>{pill.text}</span>
+        </span>
+      </button>
+    )
+  }
   if (compact) {
     // Calm Home row: a soft grey card, a black round icon, title and date on the left, amount and status on the right.
     return (
