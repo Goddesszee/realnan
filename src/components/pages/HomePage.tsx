@@ -35,6 +35,7 @@ import { Globe, Landmark, Plus } from 'lucide-react'
 import { CenterCard, ReceiveCryptoCard, SendMoneyCard } from '../home/CenterCard'
 import { SendAbroadPage } from './SendAbroadPage'
 import { BankAccountDetail } from '../home/BankAccountDetail'
+import { NairaDepositPage } from '../home/NairaDeposit'
 import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, BANK_TITLES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
@@ -618,7 +619,10 @@ export function HomePage() {
         )
       })()}
 
-      {acctDetail && (
+      {acctDetail === 'NGN' && proxAddress && (
+        <NairaDepositPage C={C} address={proxAddress} acct={banks.NGN} held={prox.held.NGN ?? nairaBalance} onChanged={prox.reload} onClose={() => setAcctDetail(null)} />
+      )}
+      {acctDetail && acctDetail !== 'NGN' && (
         <CenterCard C={C} title={`${displayCode(acctDetail)} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
           <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && acctDetail !== 'NGN2' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
         </CenterCard>

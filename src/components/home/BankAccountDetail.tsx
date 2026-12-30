@@ -29,10 +29,10 @@ function RateLine({ C, code }: { C: NanTheme; code: string }) {
   )
 }
 
-interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string; /** What the account holds, when Proxim reports it, so a held balance shows even before the account details are ready. */ held?: number }
+interface Props { C: NanTheme; code: string; /** Show only the account number and its details (the naira page draws its own rate and one-time transfer around it). */ accountOnly?: boolean; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string; /** What the account holds, when Proxim reports it, so a held balance shows even before the account details are ready. */ held?: number }
 
 /** One currency account on its own page: every deposit detail with a copy button, or the steps to open it. */
-export function BankAccountDetail({ C, code, acct, onChanged, address, held }: Props) {
+export function BankAccountDetail({ C, code, acct, onChanged, address, held, accountOnly }: Props) {
   /** NGN2 is the global naira account of a fully verified person: shown and priced as naira. */
   const cur = displayCode(code)
   const [copied, setCopied] = useState('')
@@ -43,8 +43,8 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
 
   return (
     <div style={{ fontFamily: F }}>
-      <RateLine C={C} code={cur} />
-      {code === 'NGN' && address && (
+      {!accountOnly && <RateLine C={C} code={cur} />}
+      {code === 'NGN' && address && !accountOnly && (
         <>
           <NairaToUsdc address={address} onActive={setOrdering} />
           {acct && !hideRest && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}

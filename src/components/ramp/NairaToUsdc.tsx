@@ -197,7 +197,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
 
   return (
     <Card>
-      <div style={label}>Add naira, receive USDC</div>
+      <div style={label}>Amount to add</div>
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} inputMode="numeric" placeholder="Amount in naira" aria-label="Amount in naira" style={{ ...field, fontSize: 22, fontWeight: 600, minHeight: 54 }} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0 4px' }}>
         {PRESETS.map(p => (

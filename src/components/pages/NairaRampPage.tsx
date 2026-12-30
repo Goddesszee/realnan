@@ -3,7 +3,7 @@
  * details with copy buttons, or the steps to get one. Send to bank is the way out and is a separate screen.
  */
 import { useMemo } from 'react'
-import { BankAccountDetail } from '../home/BankAccountDetail'
+import { NairaDeposit } from '../home/NairaDeposit'
 import { SendToBank } from '../ramp/SendToBank'
 import { PageShell } from '../ui/PageShell'
 import { useProximAccounts } from '../../hooks/useProximAccounts'
@@ -31,7 +31,7 @@ function NairaAccountPage({ address }: { address: string }) {
       </div>
     )
   }
-  return <BankAccountDetail C={C} code="NGN" acct={acct} onChanged={prox.reload} address={address} held={prox.held.NGN} />
+  return <NairaDeposit C={C} address={address} acct={acct} held={prox.held.NGN} onChanged={prox.reload} />
 }
 
 export function NairaRampPage({ mode }: { mode: 'in' | 'out' }) {
