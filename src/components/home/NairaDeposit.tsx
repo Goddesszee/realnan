@@ -1,7 +1,6 @@
 /**
- * NairaDeposit: adding naira, on one page. Two clearly named ways, picked with a switch at the top:
- *  1. Add naira, receive USDC: pay a one-time bank transfer in naira and USDC lands in the wallet.
- *  2. Hold naira, spend naira: the person's own naira account number. Money sent to it stays as naira and is spent as naira.
+ * NairaDeposit: adding naira, on one page. Two ways, picked with a switch at the top: Receive USDC (a one-time naira bank transfer, USDC lands
+ * in the wallet) and Hold naira (the person's own naira account number, kept and spent as naira).
  * Both stay mounted while the switch moves, so a transfer that is open is never lost.
  */
 import { useState } from 'react'
@@ -18,9 +17,9 @@ import { F, NUM } from './shared'
 
 type Way = 'usdc' | 'naira'
 
-const WAYS: Array<{ id: Way; tab: string; line: string; title: string; sub: string }> = [
-  { id: 'usdc', tab: 'Receive USDC', line: 'Naira in, USDC out', title: 'Add naira, receive USDC', sub: 'Pay in naira with a one-time bank transfer. The dollars land in your wallet as USDC.' },
-  { id: 'naira', tab: 'Hold naira', line: 'Naira in, naira kept', title: 'Hold naira, spend naira', sub: 'Your own naira account number. Money sent to it stays as naira, and you spend it as naira.' },
+const WAYS: Array<{ id: Way; tab: string }> = [
+  { id: 'usdc', tab: 'Receive USDC' },
+  { id: 'naira', tab: 'Hold naira' },
 ]
 
 /** The mark for each way: the USDC logo, or the Nigerian flag. */
@@ -32,7 +31,6 @@ export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanThem
   const [ordering, setOrdering] = useState(false)
   const { rates, updatedAt } = useFxRates()
   const rate = rates?.NGN
-  const cur = WAYS.find(w => w.id === way) ?? WAYS[0]
   const soft = C.isDark ? C.surf : '#F5F6F8'
 
   return (
@@ -56,18 +54,10 @@ export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanThem
                 <span aria-hidden style={{ display: 'flex', flexShrink: 0 }}>{mark(w.id, 30)}</span>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{w.tab}</span>
-                  <span style={{ display: 'block', fontSize: 11.5, color: C.t2, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{w.line}</span>
                 </span>
               </button>
             )
           })}
-        </div>
-      )}
-
-      {!ordering && (
-        <div style={{ margin: '0 2px 10px' }}>
-          <div style={{ fontSize: 16.5, fontWeight: 600, letterSpacing: '-0.015em', color: C.text }}>{cur.title}</div>
-          <div style={{ fontSize: 13, lineHeight: 1.4, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
         </div>
       )}
 

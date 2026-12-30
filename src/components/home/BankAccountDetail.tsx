@@ -64,7 +64,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
 
       {acct && !hideRest && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: accountOnly ? '2px 14px' : '4px 16px' }}>
-          <div style={{ padding: accountOnly ? '8px 0 0' : '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>
+          {(acct.pending || !accountOnly) && <div style={{ padding: accountOnly ? '8px 0 0' : '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>}
           {acct.rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: accountOnly ? '7px 0' : '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
