@@ -80,8 +80,8 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
 const W = 300
 const H = 32
 const PAD = 5
-/** The two lines: the Nαn blue for what came in, a lighter blue for what went out. */
-const LIGHT_BLUE = '#6190F8'
+/** The two lines: the Nαn blue for what came in, red for what went out. */
+const SPEND_RED = '#EF4444'
 
 /** A smooth line through the points (Catmull-Rom turned into curves), kept inside the box. */
 function curve(pts: Array<[number, number]>): string {
@@ -101,7 +101,7 @@ function curve(pts: Array<[number, number]>): string {
 function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null; bars: Bar[]; caption: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const income = insight.tone === 'income'
-  const tone = income ? C.blue : LIGHT_BLUE
+  const tone = income ? C.blue : SPEND_RED
   const Icon = income ? ArrowDownLeft : ArrowUpRight
   const max = Math.max(...bars.map(b => b.value), 0)
   const n = bars.length

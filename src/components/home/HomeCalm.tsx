@@ -80,10 +80,9 @@ interface Props {
 
 
 /** A blue pill on the white sheet: icon and label side by side. */
-function Pill({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** In dark mode only the main action is filled blue; the rest are quiet. */ primary?: boolean }) {
-  const quiet = C.isDark && !primary
+function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: quiet ? `1px solid ${C.bdr}` : 'none', background: quiet ? C.surf : C.blue, color: quiet ? C.text : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
       <Icon size={17} strokeWidth={1.8} /> {label}
     </button>
   )
@@ -129,9 +128,9 @@ export function HomeCalm(p: Props) {
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header on the phone: hello, balance. On desktop the balance stands alone. */}
       {desktop ? <DesktopBalance p={p} /> : (
-      <div style={{ position: 'relative', overflow: 'hidden', padding: C.isDark ? '12px 16px 18px' : p.business ? '10px 16px 44px' : '12px 16px clamp(48px, 7dvh, 60px)', background: C.isDark ? C.bg : '#1259F5', color: '#fff' }}>
-        {!C.isDark && <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />}
-        {!C.isDark && <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />}
+      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 44px' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
+        <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
+        <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
           <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} />
           <section aria-label="Balance" style={{ marginTop: p.business ? 14 : 'clamp(18px, 3dvh, 26px)' }}>
@@ -163,11 +162,11 @@ export function HomeCalm(p: Props) {
       )}
 
       {/* White sheet */}
-      <div style={{ position: 'relative', flex: 1, marginTop: desktop || C.isDark ? 0 : -26, background: sheet, borderRadius: desktop || C.isDark ? 0 : '30px 30px 0 0', padding: '14px 16px 16px' }}>
+      <div style={{ position: 'relative', flex: 1, marginTop: desktop ? 0 : -26, background: sheet, borderRadius: desktop ? 0 : '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} />
-            <Pill C={C} primary Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
+            <Pill C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
             {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />}
           </div>
         )}
