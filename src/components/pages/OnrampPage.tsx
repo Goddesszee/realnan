@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useAccount } from 'wagmi'
-import { Check, X, RefreshCw, Loader2, ArrowLeft } from 'lucide-react'
+import { Check, X, RefreshCw, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
-import { useGoBack } from '../../hooks/useGoBack'
 import { useOnrampFee } from '../../hooks/useOnrampFee'
 import { OnrampFeeCard } from './OnrampFeeCard'
 import { OnrampReview } from './OnrampReview'
@@ -53,7 +52,6 @@ type WidgetEvent =
 type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
 
 export function OnrampPage() {
-  const goBack = useGoBack('onramp')
   const { address: wagmiAddress } = useAccount()
   const { auth, onrampPrefill, setOnrampPrefill } = useAppStore()
   // Signed-in users (email, Google, passkey or a connected wallet) all have a wallet address here.
@@ -227,7 +225,7 @@ export function OnrampPage() {
       {(state === 'idle' || state === 'error') && (
         <OnrampReview
           amount={amount} onAmount={setAmt} destination={destinationAddress} merchant={!!merchantDest} note={merchantDest ? prefillNote : null}
-          error={state === 'error' ? error : null} onPay={() => { void fetchSession() }} onBack={goBack}
+          error={state === 'error' ? error : null} onPay={() => { void fetchSession() }}
         />
       )}
 
@@ -248,14 +246,7 @@ export function OnrampPage() {
         <div>
           {/* Back navigation bar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '10px 14px', background: SURF, borderRadius: 14, border: `1px solid ${BDR}` }}>
-            <button
-              onClick={reset}
-              style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
-            >
-              <ArrowLeft size={16} color={BLUE} strokeWidth={2.2} />
-              <span style={{ fontSize: 14, fontWeight: 600, color: BLUE }}>Back</span>
-            </button>
-            <span style={{ fontSize: 13, color: T2, flex: 1, textAlign: 'center' }}>Circle Onramp</span>
+            <span style={{ fontSize: 13, color: T2, flex: 1, textAlign: 'left' }}>Circle Onramp</span>
             <button
               onClick={reset}
               style={{ width: 28, height: 28, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>

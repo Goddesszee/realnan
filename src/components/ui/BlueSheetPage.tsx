@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, Delete, Plus } from 'lucide-react'
+import { ChevronLeft, Delete, Plus } from 'lucide-react'
 import { NanMark } from '../NanMark'
 import { SwipeToConfirm } from './SwipeToConfirm'
 
@@ -63,7 +63,7 @@ export function BlueSheetPage(p: BlueSheetPageProps) {
   // Drawn straight into the page body so no parent's animation or transform can shrink or move the full screen.
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={p.title} className="nan-bsp"
-      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-blue, #1259F5)', color: '#fff', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-blue, #1259F5)', color: '#fff', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <style>{`
         .nan-bsp input:-webkit-autofill { -webkit-text-fill-color: #fff; transition: background-color 600000s 0s; }
         .nan-bsp input::placeholder { color: rgba(255,255,255,0.65); }
@@ -71,7 +71,7 @@ export function BlueSheetPage(p: BlueSheetPageProps) {
       `}</style>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 10px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
         <div style={{ position: 'relative', height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <button onClick={p.onBack} aria-label="Back" style={{ position: 'absolute', left: 2, width: 40, height: 40, borderRadius: 20, border: 'none', background: 'rgba(255,255,255,0.16)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ArrowLeft size={20} /></button>
+          <button onClick={p.onBack} aria-label="Back" style={{ position: 'absolute', left: 2, width: 34, height: 34, borderRadius: 17, border: 'none', background: 'rgba(255,255,255,0.18)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', paddingRight: 2 }}><ChevronLeft size={20} strokeWidth={2.4} /></button>
           <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{p.title}</div>
           <NanMark height={15} color="#fff" style={{ position: 'absolute', right: 6, opacity: 0.9 }} />
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, ArrowLeft, Check, Copy, CreditCard, Pencil } from 'lucide-react'
+import { AlertCircle, Check, Copy, CreditCard, Pencil } from 'lucide-react'
 import { AmountKeypad } from '../ui/AmountKeypad'
 import { MethodCard } from '../home/MethodCard'
 import { onrampFee } from '../../lib/fees'
@@ -17,14 +17,13 @@ export interface OnrampReviewProps {
   note?: string | null
   error?: string | null
   onPay: () => void
-  onBack: () => void
 }
 
 /**
  * Buying USDC with a card, in Nαn's own look: the amount, what it costs, where it lands and one button. Circle's secure checkout opens only after
  * "Pay", with the amount already filled in, so nobody types it twice.
  */
-export function OnrampReview({ amount, onAmount, destination, merchant, note, error, onPay, onBack }: OnrampReviewProps) {
+export function OnrampReview({ amount, onAmount, destination, merchant, note, error, onPay }: OnrampReviewProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(String(amount))
   const [pending, setPending] = useState(false)
@@ -39,11 +38,12 @@ export function OnrampReview({ amount, onAmount, destination, merchant, note, er
 
   const head = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <button onClick={editing ? () => setEditing(false) : onBack} aria-label="Back" className="nan-home-hit"
-        style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-        <ArrowLeft size={17} />
-      </button>
-      <div style={{ flex: 1, textAlign: 'center', paddingRight: 46 }}>
+      {/* The page header above already has the back arrow, so this row only has a Cancel while the amount is being edited. */}
+      {editing && (
+        <button onClick={() => setEditing(false)} className="nan-home-hit"
+          style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Cancel</button>
+      )}
+      <div style={{ flex: 1, textAlign: editing ? 'center' : 'left', paddingRight: editing ? 66 : 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>{merchant ? 'Pay with card' : 'Buy with card'}</div>
         <div style={{ fontSize: 12.5, color: 'var(--nan-text2)' }}>{merchant ? 'Paid straight to the merchant' : 'You get USDC in your wallet'}</div>
       </div>

@@ -3,7 +3,7 @@
  */
 import { Suspense, useState } from 'react'
 import { lazyWithReload } from '../../lib/lazy-reload'
-import { ArrowLeft, ArrowRightLeft, ArrowUpDown } from 'lucide-react'
+import { ChevronLeft, ArrowRightLeft, ArrowUpDown } from 'lucide-react'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -63,9 +63,9 @@ function DesktopTradeHeader({ tab, c, options }: { tab: Tab; c: ReturnType<typeo
 function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
   const goBack = useGoBack('trade')
   return (
-    <header style={{ display: 'flex', alignItems: 'center', gap: 12, height: 60, flexShrink: 0 }}>
-      <button onClick={goBack} aria-label="Back" style={{ width: 44, height: 44, padding: 0, border: 'none', borderRadius: 22, background: c.surf2, color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-        <ArrowLeft size={20} strokeWidth={2} />
+    <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, flexShrink: 0 }}>
+      <button onClick={goBack} aria-label="Back" style={{ width: 34, height: 34, padding: '0 2px 0 0', border: 'none', borderRadius: 17, background: c.surf2, color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        <ChevronLeft size={20} strokeWidth={2.4} />
       </button>
       {options.length > 1 ? (
         <div role="tablist" aria-label="Swap or Bridge" style={{ flex: 1, display: 'flex', gap: 4, padding: 4, borderRadius: 24, background: c.surf2 }}>
@@ -132,7 +132,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   // Phone: a whole screen of its own, sized to the height, so the fields, keys and button fit without scrolling.
   return (
-    <div className="nan-trade-screen" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1250, background: 'var(--nan-bg, #fff)', color: c.text, fontFamily: 'var(--nan-font)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+    <div className="nan-trade-screen" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1250, background: 'var(--nan-bg, #fff)', color: c.text, fontFamily: 'var(--nan-font)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 14px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
         <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>{body}</div>

@@ -24,6 +24,7 @@ import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
 import { SendAmountPage } from '../ui/SendAmountPage'
+import { HideInFrame } from '../ui/HideInFrame'
 import { NanLogo } from '../ui/Logo'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
@@ -399,9 +400,9 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={goBackPage} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <HideInFrame><button onClick={goBackPage} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
               <ArrowLeft size={18} />
-            </button>
+            </button></HideInFrame>
             <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Wallet</h1>
             <span style={{ fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 14, background: glass }}>{chain.name}</span>
           </div>
@@ -1264,9 +1265,9 @@ function SendFlow({
           onToken={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }}
           amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
           message={amountError ? { text: amountError, bad: true } : null}
+          feeDetails={<RateNote bare amount={parseFloat(amount)} symbol={selectedToken.symbol} />}
           between={(
             <>
-              <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
               <label className="nan-sap-note" style={{ height: 42, padding: '0 14px', borderRadius: 21, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
                   style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 14.5, color: 'var(--nan-text)', fontFamily: SANS }} />

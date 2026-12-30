@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ChevronDown, ChevronLeft, Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Info, Plus, X } from 'lucide-react'
 import { TokenLogo } from './TokenLogo'
 import { SwipeToConfirm } from './SwipeToConfirm'
 
@@ -31,8 +31,8 @@ export interface SendAmountPageProps {
   onAmount: (v: string) => void
   /** A message that sits above the keys, red when `bad`. */
   message?: { text: string; bad?: boolean } | null
-  /** The fee facts in one quiet line. */
-  feeLine?: string
+  /** What opens when the person taps "Fees": the rate and amount summary, shown in a small card. */
+  feeDetails?: ReactNode
   /** Drawn above the keys (the rate note and the note field). */
   between?: ReactNode
   swipeLabel: string
@@ -52,6 +52,7 @@ const share = (balance: number, pct: number) => {
  * a plain number pad and one slide to continue. It is a whole screen in Nαn colours and type, sized to the phone so nothing needs scrolling.
  */
 export function SendAmountPage(p: SendAmountPageProps) {
+  const [feesOpen, setFeesOpen] = useState(false)
   const [int, dec] = p.amount.split('.')
   const hasDot = p.amount.includes('.')
   const shown = `${group(int ?? '')}${hasDot ? '.' : ''}${dec ?? ''}`
@@ -73,19 +74,19 @@ export function SendAmountPage(p: SendAmountPageProps) {
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Send" className="nan-sap"
-      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1300, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
       <style>{`
         .nan-sap input::placeholder { color: var(--nan-text3); }
         .nan-sap-key:active { background: var(--nan-surface2); }
         @media (max-height: 620px) { .nan-sap-note { display: none } }
       `}</style>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
-        {/* Header: round back button, the title with what it sends, and the Nαn mark */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, flexShrink: 0 }}>
-          <button onClick={p.onBack} aria-label="Back" style={{ width: 42, height: 42, borderRadius: 21, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={20} /></button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Send</div>
-            <div style={{ fontSize: 13.5, color: 'var(--nan-text3)', lineHeight: 1.3 }}>{p.subtitle}</div>
+        {/* Header: a small friendly back button, then the title with what it sends */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, flexShrink: 0 }}>
+          <button onClick={p.onBack} aria-label="Back" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, paddingRight: 2 }}><ChevronLeft size={20} strokeWidth={2.4} /></button>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Send</div>
+            <div style={{ fontSize: 13.5, color: 'var(--nan-text3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.subtitle}</div>
           </div>
         </div>
 
@@ -103,24 +104,22 @@ export function SendAmountPage(p: SendAmountPageProps) {
           {p.recipientNote && <div role="status" style={{ fontSize: 13, color: noteColor, margin: '6px 6px 0', lineHeight: 1.35 }}>{p.recipientNote.text}</div>}
         </div>
 
-        {/* The amount */}
-        <div style={{ flex: '1 1 0', minHeight: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        {/* The amount, with the coin and what is held right under it */}
+        <div style={{ flex: '1 1 0', minHeight: 96, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
           <div aria-live="polite" style={{ fontSize: `min(${big}px, 9dvh)`, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
             {p.amount ? shown : '0'} <span style={{ color: 'var(--nan-text3)' }}>{p.symbol}</span>
           </div>
-          {p.message && <div role="status" style={{ marginTop: 10, fontSize: 14, lineHeight: 1.4, color: p.message.bad ? '#EF4444' : 'var(--nan-text2)' }}>{p.message.text}</div>}
-        </div>
-
-        {/* The coin and what is held */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <button type="button" onClick={p.onToken} aria-label={`Coin: ${p.symbol}. Tap to change`}
-            style={{ flexShrink: 0, minHeight: 40, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 4px', borderRadius: 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15.5, cursor: 'pointer' }}>
-            <TokenLogo symbol={p.symbol} size={24} radius={12} />
-            <span style={{ fontWeight: 600 }}>{p.symbol}</span>
-            <ChevronDown size={16} color="var(--nan-text3)" style={{ flexShrink: 0 }} />
-          </button>
-          <span style={{ flex: 1, minWidth: 0, color: 'var(--nan-text2)', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.balanceText} {p.symbol}</span>
-          {p.onAdd && <button onClick={p.onAdd} aria-label="Add money" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><Plus size={18} /></button>}
+          {p.message && <div role="status" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: p.message.bad ? '#EF4444' : 'var(--nan-text2)' }}>{p.message.text}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, maxWidth: '100%' }}>
+            <button type="button" onClick={p.onToken} aria-label={`Coin: ${p.symbol}. Tap to change`}
+              style={{ flexShrink: 0, minHeight: 38, display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 4px', borderRadius: 19, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, cursor: 'pointer' }}>
+              <TokenLogo symbol={p.symbol} size={24} radius={12} />
+              <span style={{ fontWeight: 600 }}>{p.symbol}</span>
+              <ChevronDown size={16} color="var(--nan-text3)" style={{ flexShrink: 0 }} />
+            </button>
+            <span style={{ minWidth: 0, color: 'var(--nan-text2)', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.balanceText}</span>
+            {p.onAdd && <button onClick={p.onAdd} aria-label="Add money" style={{ width: 30, height: 30, borderRadius: 15, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><Plus size={16} /></button>}
+          </div>
         </div>
 
         {/* 25% 50% 100% */}
@@ -131,7 +130,9 @@ export function SendAmountPage(p: SendAmountPageProps) {
           ))}
         </div>
 
-        {p.feeLine && <div style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--nan-text3)', margin: '6px 0 0', flexShrink: 0 }}>{p.feeLine}</div>}
+        <button type="button" onClick={() => setFeesOpen(true)} aria-haspopup="dialog" style={{ alignSelf: 'center', minHeight: 32, margin: '4px 0 0', padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', borderRadius: 16, background: 'transparent', color: 'var(--nan-text2)', fontFamily: SANS, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>
+          <Info size={15} color="var(--nan-blue)" />Fees: <strong style={{ color: 'var(--nan-text)' }}>Free</strong> · tap for details
+        </button>
         {p.between && <div style={{ margin: '6px 0 0', flexShrink: 0 }}>{p.between}</div>}
 
         {/* A plain number pad: no boxes, just big numbers */}
@@ -148,6 +149,22 @@ export function SendAmountPage(p: SendAmountPageProps) {
           <SwipeToConfirm label={p.swipeLabel} disabled={p.blocked} busy={p.busy} onConfirm={p.onSwipe} />
         </div>
       </div>
+      {feesOpen && (
+        <div role="dialog" aria-modal="true" aria-label="Fees" onClick={() => setFeesOpen(false)}
+          style={{ position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(9,11,16,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 360, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', borderRadius: 26, padding: '20px 20px 16px', boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}>
+            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', marginBottom: 12 }}>Fees</div>
+            <div style={{ padding: '6px 14px', borderRadius: 16, background: 'var(--nan-surface2)' }}>
+              {p.feeDetails}
+              {!p.amount && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, lineHeight: 1.5, padding: '2px 0' }}><span style={{ color: 'var(--nan-text3)' }}>Nαn fee</span><strong>Free</strong></div>}
+              {[['Network', 'Arc'], ['Arrives', 'In seconds']].map(([k, v]) => (
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, lineHeight: 1.5, padding: '2px 0' }}><span style={{ color: 'var(--nan-text3)' }}>{k}</span><strong>{v}</strong></div>
+              ))}
+            </div>
+            <button onClick={() => setFeesOpen(false)} style={{ width: '100%', height: 50, marginTop: 14, borderRadius: 25, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Continue</button>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   )
