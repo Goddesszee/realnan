@@ -216,18 +216,18 @@ export function RecipientStep(p: Props) {
           {searching ? (
             <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
           ) : (
-            <span style={label}>Recents</span>
+            <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT, position: 'relative', paddingBottom: 8, display: 'inline-block' }}>Recents<span aria-hidden style={{ position: 'absolute', left: 0, bottom: 0, width: 28, height: 3, borderRadius: 2, background: BLUE }} /></span>
           )}
           <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, marginTop: searching ? 0 : -8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
         </div>
         {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
         {shown.map((r, i) => (
-          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
-            <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />
+          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : `1px solid ${BDR}`, background: 'none', fontFamily: F, cursor: 'pointer' }}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(r.account)} | {r.bankName}</span>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'capitalize', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.toLowerCase()}</span>
+              <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{spaced(r.account)} | {r.bankName}</span>
             </span>
+            <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={40} />
           </button>
         ))}
       </Card>

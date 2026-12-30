@@ -12,7 +12,7 @@ import {
   cachedRampOrders, createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
-import { loadRecents, saveRecent, type BankRecent } from '../../lib/bank-recents'
+import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
 import { NairaChip, NgFlag } from './NgFlag'
@@ -32,7 +32,7 @@ import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import type { ReceiptData } from '../../lib/receipt'
 import { shortPersonName } from '../../lib/receipt-image'
-import { Btn } from '../cards/ui'
+import { Btn, Card } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
@@ -83,7 +83,7 @@ function receiptOf(o: RampOrder): ReceiptData {
   }
 }
 
-type Stage = 'amount' | 'history' | 'review' | 'paying' | 'tracking'
+type Stage = 'recipient' | 'amount' | 'history' | 'review' | 'paying' | 'tracking'
 type Mode = 'usdc' | 'ngn'
 /** Where the money comes from: the NAN dollar balance, or the naira held in the person's own naira account. */
 type Source = 'balance' | 'account'
@@ -117,12 +117,13 @@ function SendFlow({ address }: { address: string }) {
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 1000, maxUsdc: 50_000 })
   const [banks, setBanks] = useState<Bank[]>([])
-  const [stage, setStage] = useState<Stage>('amount')
+  const [stage, setStage] = useState<Stage>('recipient')
   const [mode, setMode] = useState<Mode>('ngn')
   const [source, setSource] = useState<Source>('balance')
   const [amount, setAmount] = useState('')
   const [bankCode, setBankCode] = useState('')
   const [acct, setAcct] = useState('')
+  const [pickedName, setPickedName] = useState('')
   const [holder, setHolder] = useState<string | null>(null)
   const [typedName, setTypedName] = useState('')
   const [holderState, setHolderState] = useState<'idle' | 'checking' | 'ok' | 'manual' | 'bad'>('idle')
@@ -393,7 +394,7 @@ function SendFlow({ address }: { address: string }) {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('amount'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPin('')
+    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPickedName(''); setPin('')
   }
   const shell = (title: string, onBack: () => void, node: ReactNode, action?: ReactNode) => (
     <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{title === 'Transfer' ? node : <><NairaChip />{node}</>}</PageShell>
@@ -412,6 +413,7 @@ function SendFlow({ address }: { address: string }) {
 
   // ── amount, then review (a sheet over the amount page) ─────────────────────
   if (stage === 'amount' || stage === 'review' || stage === 'paying') {
+    const named = holder ?? (typedName.trim() || pickedName)
     const symbol = mode === 'ngn' ? '₦' : '$'
     const balanceText = fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !walletReady ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`
     // The most that can be sent from the account that pays: all of the naira account, or the wallet less room for the fees.
@@ -434,21 +436,9 @@ function SendFlow({ address }: { address: string }) {
     return (
       <>
         <BankAmountPage
-          onBack={goBack} onHistory={() => { loadHistory(); setStage('history') }}
-          recipientEditor={(
-            <>
-              {!limits.configured && <div style={{ fontSize: 13.5, color: T2, fontFamily: F, marginBottom: 8 }}>Bank payouts are not available right now.</div>}
-              <RecipientStep inline
-                banks={banks} acct={acct} bankCode={bankCode}
-                setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
-                setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
-                matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
-                holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
-                canNext={canNext && limits.configured} onNext={() => undefined}
-                recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account) }}
-              />
-            </>
-          )}
+          onBack={() => setStage('recipient')}
+          recipient={{ name: named, line: `${spaced(acct)} | ${bank?.name ?? ''}`, bank: bank?.name, logo: bank ? logoOf(bank) : undefined }}
+          onChangeRecipient={() => setStage('recipient')}
           amount={amount} onAmount={setAmount} symbol={symbol}
           onMax={onMax} worth={worth} balanceText={balanceText} sources={sources}
           note={memo} onNote={setMemo}
@@ -488,6 +478,27 @@ function SendFlow({ address }: { address: string }) {
   }
 
   if (stage === 'history') {
-    return shell('Transfer history', () => setStage('amount'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />)
+    return shell('Transfer history', () => setStage('recipient'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />)
   }
+
+  // ── recipient: who gets the money. Next opens the amount and note page. ───
+  return shell('Transfer to bank', goBack, (
+    <div>
+      {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now.</div></Card>}
+      <RecipientStep
+        banks={banks} acct={acct} bankCode={bankCode}
+        setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
+        setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
+        matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
+        holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
+        canNext={canNext && limits.configured} onNext={() => setStage('amount')}
+        recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
+      />
+    </div>
+  ), (
+    <button onClick={() => { loadHistory(); setStage('history') }} aria-label="Transfer history"
+      style={{ border: 'none', background: 'none', padding: '8px 0 8px 12px', color: 'var(--nan-blue)', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+      History
+    </button>
+  ))
 }

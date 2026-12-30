@@ -4,18 +4,19 @@
  */
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Delete, History, PencilLine } from 'lucide-react'
+import { ChevronDown, ChevronRight, Delete, PencilLine } from 'lucide-react'
 import { RoundBack } from '../ui/RoundBack'
+import { BankLogo } from './BankLogo'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'] as const
 
 export interface BankAmountProps {
   onBack: () => void
-  /** Where the account number and bank are entered. */
-  recipientEditor: ReactNode
-  /** Opens the list of past transfers. */
-  onHistory?: () => void
+  /** Who gets the money, from the step before. */
+  recipient: { name: string; line: string; bank?: string; logo?: string }
+  /** Goes back to the recipient step. */
+  onChangeRecipient: () => void
   /** The amount as a plain decimal string. */
   amount: string
   onAmount: (v: string) => void
@@ -63,13 +64,18 @@ export function BankAmountPage(p: BankAmountProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 48, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
           <div style={{ flex: 1, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Send to bank</div>
-          {p.onHistory && <button type="button" className="nan-key" onClick={p.onHistory} aria-label="Transfer history" style={{ width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><History size={17} aria-hidden /></button>}
         </div>
 
         {/* Who gets it: the account number, the bank and the last person paid, in one card */}
-        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 2, padding: 8, borderRadius: 20, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
-          {p.recipientEditor}
-        </section>
+        <button type="button" onClick={p.onChangeRecipient} aria-label={`Sending to ${p.recipient.name}. Tap to change`}
+          style={{ flexShrink: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 20, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
+          {p.recipient.bank && <BankLogo name={p.recipient.bank} src={p.recipient.logo} size={42} />}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: 600, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.recipient.name || 'Recipient'}</span>
+            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.recipient.line}</span>
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--nan-blue)', fontSize: 13.5, fontWeight: 600, flexShrink: 0 }}>Change<ChevronRight size={16} aria-hidden /></span>
+        </button>
 
         {/* The number, and a note line right under it */}
         <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '12px 0 8px', gap: 2 }}>
