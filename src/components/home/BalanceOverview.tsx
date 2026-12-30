@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronRight, Gift } from 'lucide-react'
+import { ChevronRight, Clock, Gift, Info, RotateCcw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
+import { motionFor, movingCount, type MotionItem } from '../../lib/money-motion'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { RoundBack } from '../ui/RoundBack'
 import { FlagBadge } from '../ui/FlagBadge'
@@ -24,6 +25,10 @@ export interface OverviewRow {
   /** Formats an amount of this currency for the chart. */
   fmt: (n: number) => string
   actions?: OverviewAction[]
+  /** A short line under the name when money is still on its way to this account (for example "+€5.00 clearing"). */
+  pendingText?: string
+  /** False for a currency the person has no account in yet. It is still listed, so every account is one tap away. */
+  opened?: boolean
 }
 export interface OverviewExtra { id: string; label: string; sub: string; amountText: string; onClick: () => void }
 
@@ -33,7 +38,7 @@ type Level = { t: 'home' } | { t: 'group'; g: 'stables' | 'currencies' } | { t: 
  * The full-page balance. The top shows the unified balance, then a row of boxes (stablecoins, currencies, naira, rewards), then every asset down the page.
  * Tapping a box or an asset opens its own full page with the balance in that currency and its chart, and back steps up one page at a time.
  */
-export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencies, extras, rewards, footer, onReport, onClose }: {
+export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencies, extras, motion = [], rewards, footer, onReport, onClose }: {
   C: NanTheme
   hidden: boolean
   money: (usd: number) => string
@@ -41,6 +46,8 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
   stables: OverviewRow[]
   currencies: OverviewRow[]
   extras: OverviewExtra[]
+  /** Money on its way to or from the accounts, and recent refunds. Already part of the total: it explains it. */
+  motion?: MotionItem[]
   /** Omitted for a business, which has no rewards. */
   rewards?: { onOpen: () => void; uses?: number }
   footer?: ReactNode
@@ -79,13 +86,45 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
       {icon(r, 44)}
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 16.5, fontWeight: 600 }}>{r.label}</span>
-        {r.sub && <span style={{ display: 'block', fontSize: 13, color: C.t3 }}>{r.sub}</span>}
+        {r.sub && <span style={{ display: 'block', fontSize: 13, color: C.t3 }}>{r.opened === false ? 'Not opened yet' : r.sub}</span>}
+        {r.pendingText && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.blue }}>{mask(r.pendingText)}</span>}
       </span>
       <span style={{ textAlign: 'right', ...NUM }}>
         <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>{mask(r.amountText)}</span>
         {r.usd > 0 && r.id !== 'USDC' && <span style={{ display: 'block', fontSize: 12.5, color: C.t3 }}>{mask(money(r.usd))}</span>}
       </span>
     </button>
+  )
+
+  /** Money on its way and refunds, as plain rows. Part of the total above, so nothing here adds to it. */
+  const motionCard = (items: MotionItem[], heading: string) => {
+    if (!items.length) return null
+    return (
+      <section aria-label={heading} style={{ marginTop: 14, borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', overflow: 'hidden' }}>
+        <div style={{ padding: '14px 16px 4px', fontSize: 14, fontWeight: 600, color: C.text }}>{heading}</div>
+        {items.map((m, i) => {
+          const Icon = m.kind === 'refund' ? RotateCcw : m.tone === 'act' ? Info : Clock
+          const color = m.kind === 'refund' ? '#16A34A' : m.tone === 'act' ? C.blue : '#D98200'
+          return (
+            <div key={m.id} style={{ display: 'flex', gap: 12, padding: '12px 16px', borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
+              <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, background: C.isDark ? C.bg : '#fff', color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon size={17} /></span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>{mask(m.title)}</span>
+                <span style={{ display: 'block', fontSize: 13, lineHeight: 1.45, color: C.t2, marginTop: 2 }}>{m.text}</span>
+              </span>
+            </div>
+          )
+        })}
+        <div style={{ height: 6 }} />
+      </section>
+    )
+  }
+  /** The items still moving, then the finished refunds, each in its own card. */
+  const motionCards = (items: MotionItem[]) => (
+    <>
+      {motionCard(items.filter(m => m.tone !== 'done'), `On the way (${movingCount(items)})`)}
+      {motionCard(items.filter(m => m.tone === 'done'), 'Recent refunds')}
+    </>
   )
 
   const ringBg = C.isDark ? C.surf : '#FFFFFF'
@@ -112,6 +151,7 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
     content = (
       <>
         <BalanceHeroCard C={C} hidden={hidden} label="Unified balance" big={money(totalUsd)} money={money} />
+        {motionCards(motion)}
 
         <h2 style={{ margin: '22px 2px 10px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Quick access</h2>
         <div role="group" aria-label="Balance groups" style={{ display: 'grid', gridTemplateColumns: `repeat(${rewards ? 3 : 2}, minmax(0, 1fr))`, gap: 10 }}>
@@ -151,7 +191,16 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
     content = (
       <>
         {hero(`Total ${title.toLowerCase()}`, money(sum(rows)))}
-        {rows.length ? <div>{rows.map(row)}</div> : <div style={{ textAlign: 'center', fontSize: 14, color: C.t3, padding: '24px 0' }}>Nothing here yet.</div>}
+        {!rows.length && <div style={{ textAlign: 'center', fontSize: 14, color: C.t3, padding: '24px 0' }}>Nothing here yet.</div>}
+        {level.g === 'currencies' && rows.some(r => r.opened === false) ? (
+          <>
+            <div style={{ margin: '4px 2px 0', fontSize: 13, fontWeight: 600, color: C.t3 }}>Your accounts</div>
+            <div>{rows.filter(r => r.opened !== false).map(row)}</div>
+            <div style={{ margin: '14px 2px 0', fontSize: 13, fontWeight: 600, color: C.t3 }}>Open another account</div>
+            <div>{rows.filter(r => r.opened === false).map(row)}</div>
+          </>
+        ) : rows.length > 0 && <div>{rows.map(row)}</div>}
+        {level.g === 'currencies' && motionCards(motion.filter(m => m.code !== 'USDC' && m.code !== 'EURC'))}
       </>
     )
   } else if (level.t === 'asset') {
@@ -170,6 +219,8 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
               ))}
             </div>
           )}
+          {motionCards(motionFor(motion, r.id))}
+          <div style={{ height: 14 }} />
           <BalanceChart C={C} hidden={hidden} id={r.id} token={r.token} label={r.label} fmt={r.fmt} />
         </>
       )

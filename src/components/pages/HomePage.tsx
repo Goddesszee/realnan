@@ -44,6 +44,7 @@ import { AddMoneyChooser } from '../home/AddMoneyChooser'
 import { BalanceOverview, type OverviewRow } from '../home/BalanceOverview'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
+import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
@@ -58,6 +59,7 @@ import { useBusinessVerified } from '../../hooks/useBusinessVerified'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
+type MotionRefund = NonNullable<MotionInput['refunds']>[number]
 const ARC = 5042
 /** The currencies offered as a virtual international account. */
 /** Every currency Proxim opens as a receiving bank account. NGN2 is the global naira account a fully verified person gets, a separate account from the BVN or NIN one (opened from the Nigerian account screen). */
@@ -231,13 +233,13 @@ export function HomePage() {
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
   // Deposits the receiving bank's fee swallowed, and Nαn's own waiting fee: read when Accounts opens, to explain why money is not here.
-  const [creditNotes, setCreditNotes] = useState<{ absorbed: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount: number } | null>(null)
+  const [creditNotes, setCreditNotes] = useState<{ absorbed: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount: number; refunds: MotionRefund[] } | null>(null)
   useEffect(() => { loadInboundFees(proxAddress) }, [proxAddress])
   useEffect(() => {
     if (!accountsOpen || !proxAddress) return
     let on = true
-    callCustomer<{ absorbed?: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount?: number }>(proxAddress, 'credit-notes')
-      .then(r => { if (on) setCreditNotes({ absorbed: r.absorbed ?? [], owedFeeCount: r.owedFeeCount ?? 0 }) }).catch(() => undefined)
+    callCustomer<{ absorbed?: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount?: number; refunds?: MotionRefund[] }>(proxAddress, 'credit-notes')
+      .then(r => { if (on) setCreditNotes({ absorbed: r.absorbed ?? [], owedFeeCount: r.owedFeeCount ?? 0, refunds: r.refunds ?? [] }) }).catch(() => undefined)
     return () => { on = false }
   }, [accountsOpen, proxAddress])
   const [addStep, setAddStep] = useState<'choose' | 'amount'>('choose')
@@ -573,6 +575,11 @@ export function HomePage() {
       {receiveOpen && <ReceiveCryptoCard C={C} business={isBiz} nanHandle={nanHandle} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (() => {
+        // Everything on its way to or from the accounts (already counted in the total as Arriving) and recent refunds, by account.
+        const fiatPending = (prox.portfolio?.fiatBalances ?? []).map(p => ({ currency: String(p.currency).toUpperCase(), pending: Number(p.pending) || 0 }))
+        const pendingIn: Record<string, number> = {}
+        for (const p of fiatPending) if (p.pending > 0) pendingIn[p.currency] = (pendingIn[p.currency] ?? 0) + p.pending
+        const motion = buildMotion({ fiatBalances: fiatPending, conversions: convs, transactions: prox.transactions, refunds: creditNotes?.refunds ?? [] })
         const fiatRow = (code: string): OverviewRow => {
           const bal = banks[code]?.balance ?? prox.held[code] ?? (code === 'NGN' ? nairaBalance : undefined) ?? 0
           const sym = currencySymbol(code) || `${code} `
@@ -580,6 +587,9 @@ export function HomePage() {
             id: code, label: code === 'NGN' ? 'Naira' : code, sub: code === 'NGN' ? 'NGN' : (BANK_TITLES[code] ?? undefined), flagCode: code,
             usd: perUsd[code] ? bal / (perUsd[code]) : 0, amountText: `${sym}${fmt2(bal)}`, fmt: n => `${sym}${fmt2(n)}`,
             actions: [{ label: 'Account details', onClick: () => setAcctDetail(code) }],
+            // Money still clearing into this account, and whether the person has the account at all (a missing one stays listed, so it is one tap to open).
+            ...(pendingIn[code] > 0 ? { pendingText: `+${motionMoney(code, pendingIn[code])} clearing` } : {}),
+            opened: !!banks[code] || bal > 0 || pendingIn[code] > 0 || (code === 'NGN' && nairaBalance !== undefined),
           }
         }
         const leave = (fn: () => void) => () => { setAccountsOpen(false); fn() }
@@ -595,6 +605,7 @@ export function HomePage() {
               { id: 'EURC', label: 'EURC', sub: 'Euro Coin · Arc', token: 'EURC', usd: walletEurcUsd, amountText: `€${fmt2(eurcAmt)}`, fmt: n => `€${fmt2(n)}`, actions: stableActions },
             ]}
             currencies={currencyRows}
+            motion={motion}
             extras={[
               ...(isBiz && bw.canHaveWallet && bw.wallet === null ? [{ id: 'bizwallet', label: 'Business wallet', sub: bw.error || 'Create it to hold USDC and EURC', amountText: bw.creating ? 'Creating…' : 'Create', onClick: () => { void bw.create() } }] : []),
               ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Held money', sub: 'Waiting to move to your wallet', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
