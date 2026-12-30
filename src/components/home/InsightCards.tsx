@@ -30,8 +30,6 @@ interface Props {
   /** How much each changed against the period before, in percent. Null when there is nothing to compare with. */
   incomeChange?: number | null
   spendChange?: number | null
-  /** The two amounts added up, already formatted: shown in the middle of the ring. */
-  totalText?: string
 }
 
 const GOOD = (dark: boolean) => (dark ? '#3DD68C' : '#159B59')
@@ -74,28 +72,30 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
   )
 }
 
-const R = 38
-const SW = 9
+const R = 40
+const SW = 12
 const CIRC = 2 * Math.PI * R
 
-/** Financial overview: one card with a ring of what came in against what went out, and the two amounts beside it. Every figure comes from confirmed activity. */
-export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange, totalText }: Props) {
+/** Financial overview: one card with a ring of what came in against what went out (two blues), and the two amounts beside it. Every figure comes from confirmed activity. */
+export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   const soft = C.isDark ? C.surf2 : '#F5F6F8'
   const income = insights.find(i => i.tone === 'income')
   const spend = insights.find(i => i.tone === 'spend')
   const inV = Math.max(0, income?.raw ?? 0), outV = Math.max(0, spend?.raw ?? 0)
   const total = inV + outV
-  const gap = inV > 0 && outV > 0 ? 4 : 0
-  const inLen = total > 0 ? Math.max(0, (inV / total) * CIRC - gap) : 0
-  const outLen = total > 0 ? Math.max(0, (outV / total) * CIRC - gap) : 0
+  // Round ends need room: the two parts are drawn a little shorter so they do not run into each other.
+  const cap = SW
+  const gap = inV > 0 && outV > 0 ? 3 : 0
+  const inLen = total > 0 ? Math.max(0.01, (inV / total) * CIRC - cap - gap) : 0
+  const outLen = total > 0 ? Math.max(0.01, (outV / total) * CIRC - cap - gap) : 0
   const inColor = C.blue
-  const outColor = C.isDark ? '#FF7A85' : '#EF4444'
+  const outColor = C.isDark ? '#6F99FF' : '#7FA3FB'
   const track = C.isDark ? C.bg : '#E6E9EF'
   const pctOf = (v: number) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '0%')
   const legend = [
-    { ins: income, color: inColor, v: inV, change: incomeChange, upIsGood: true },
-    { ins: spend, color: outColor, v: outV, change: spendChange, upIsGood: false },
+    { ins: income, color: inColor, v: inV, change: incomeChange, tone: 'in' as const },
+    { ins: spend, color: outColor, v: outV, change: spendChange, tone: 'out' as const },
   ]
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
@@ -115,35 +115,29 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
-          <div style={{ position: 'relative', width: 100, height: 100, flexShrink: 0 }}>
-            <svg width="100" height="100" viewBox="0 0 100 100" role="img" aria-label={hidden ? 'Financial overview hidden' : `Received ${income?.value ?? ''}, spent ${spend?.value ?? ''}`}>
-              <g transform="rotate(-90 50 50)" fill="none" strokeWidth={SW}>
-                <circle cx="50" cy="50" r={R} stroke={track} />
-                {inLen > 0 && <circle cx="50" cy="50" r={R} stroke={inColor} strokeDasharray={`${inLen} ${CIRC - inLen}`} />}
-                {outLen > 0 && <circle cx="50" cy="50" r={R} stroke={outColor} strokeDasharray={`${outLen} ${CIRC - outLen}`} strokeDashoffset={-(inLen + gap)} />}
-              </g>
-            </svg>
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center' }}>
-              <span style={{ fontSize: 10, color: C.t3 }}>Total moved</span>
-              <span style={{ marginTop: 1, maxWidth: '100%', fontSize: 12, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : (totalText ?? '')}</span>
-            </div>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 8 }}>
+          <svg width="100" height="100" viewBox="0 0 100 100" role="img" aria-label={hidden ? 'Financial overview hidden' : `Received ${income?.value ?? ''}, spent ${spend?.value ?? ''}`} style={{ flexShrink: 0 }}>
+            <g transform="rotate(-90 50 50)" fill="none" strokeWidth={SW} strokeLinecap="round">
+              <circle cx="50" cy="50" r={R} stroke={track} strokeLinecap="butt" />
+              {inLen > 0 && <circle cx="50" cy="50" r={R} stroke={inColor} strokeDasharray={`${inLen} ${CIRC - inLen}`} strokeDashoffset={-(cap / 2)} />}
+              {outLen > 0 && <circle cx="50" cy="50" r={R} stroke={outColor} strokeDasharray={`${outLen} ${CIRC - outLen}`} strokeDashoffset={-(inLen + cap + gap + cap / 2)} />}
+            </g>
+          </svg>
 
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {legend.map(({ ins, color, v, change, upIsGood }) => ins && (
-              <div key={ins.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
-                <span aria-hidden style={{ width: 9, height: 9, borderRadius: 5, background: color, flexShrink: 0, marginTop: 4 }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
-                    <span style={{ fontSize: 12, color: C.t2, whiteSpace: 'nowrap' }}>{ins.label}</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: C.text, ...NUM }}>{hidden ? '' : pctOf(v)}</span>
-                  </div>
-                  <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: '19px', ...NUM, ...ellipsis }}>{hidden ? '••••' : ins.value}</div>
+            {legend.map(({ ins, color, v, change, tone }) => ins && (
+              <div key={ins.id} style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span aria-hidden style={{ width: 18, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: C.text, whiteSpace: 'nowrap', ...ellipsis }}>{ins.label}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, ...NUM }}>{hidden ? '' : pctOf(v)}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 2, paddingLeft: 26 }}>
+                  <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: '19px', ...NUM, ...ellipsis }}>{hidden ? '••••' : ins.value}</span>
                   {!hidden && change != null && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 11, fontWeight: 500, lineHeight: '14px', color: change === 0 ? C.t3 : (change >= 0) === upIsGood ? GOOD(C.isDark) : BAD(C.isDark), ...NUM }}>
-                      {change >= 0 ? <ArrowUp size={11} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={11} strokeWidth={2.4} aria-hidden />}{change >= 0 ? '+' : ''}{change}%
-                    </div>
+                    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 11, fontWeight: 500, color: change === 0 || tone === 'out' ? C.t3 : GOOD(C.isDark), ...NUM }}>
+                      {change >= 0 ? <ArrowUp size={10} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={10} strokeWidth={2.4} aria-hidden />}{change >= 0 ? '+' : ''}{change}%
+                    </span>
                   )}
                 </div>
               </div>

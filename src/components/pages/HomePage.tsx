@@ -483,7 +483,6 @@ export function HomePage() {
         equivTx={equivTx}
         incomeChange={pct(current.income, current.prevIncome)}
         spendChange={pct(current.expenditure, current.prevExpenditure)}
-        overviewTotal={money(current.income + current.expenditure)}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
