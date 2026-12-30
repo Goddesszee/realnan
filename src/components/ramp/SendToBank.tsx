@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { erc20Abi } from 'viem'
 import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
-import { History } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
@@ -16,7 +15,8 @@ import {
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
-import { NairaChip } from './NgFlag'
+import { NairaChip, NgFlag } from './NgFlag'
+import { TokenLogo } from '../ui/TokenLogo'
 import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
 import { BankAmountPage } from './BankAmountPage'
@@ -32,7 +32,7 @@ import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import type { ReceiptData } from '../../lib/receipt'
 import { shortPersonName } from '../../lib/receipt-image'
-import { Btn, Card, field } from '../cards/ui'
+import { Btn } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
@@ -42,8 +42,7 @@ import { walletOpts } from '../../lib/business-wallet'
 import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const BLUE = 'var(--nan-blue)'
-const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)'
+const T2 = 'var(--nan-text2)'
 const ACTIVE_KEY = 'nan_ramp_active'
 const ARC_ID = 5042
 
@@ -84,7 +83,7 @@ function receiptOf(o: RampOrder): ReceiptData {
   }
 }
 
-type Stage = 'recipient' | 'amount' | 'history' | 'review' | 'paying' | 'tracking'
+type Stage = 'amount' | 'history' | 'review' | 'paying' | 'tracking'
 type Mode = 'usdc' | 'ngn'
 /** Where the money comes from: the NAN dollar balance, or the naira held in the person's own naira account. */
 type Source = 'balance' | 'account'
@@ -118,7 +117,7 @@ function SendFlow({ address }: { address: string }) {
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 1000, maxUsdc: 50_000 })
   const [banks, setBanks] = useState<Bank[]>([])
-  const [stage, setStage] = useState<Stage>('recipient')
+  const [stage, setStage] = useState<Stage>('amount')
   const [mode, setMode] = useState<Mode>('ngn')
   const [source, setSource] = useState<Source>('balance')
   const [amount, setAmount] = useState('')
@@ -395,7 +394,7 @@ function SendFlow({ address }: { address: string }) {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPickedName(''); setPin('')
+    setStage('amount'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPickedName(''); setPin('')
   }
   const shell = (title: string, onBack: () => void, node: ReactNode, action?: ReactNode) => (
     <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{title === 'Transfer' ? node : <><NairaChip />{node}</>}</PageShell>
@@ -428,8 +427,8 @@ function SendFlow({ address }: { address: string }) {
     const worth = quote && !outOfRange && !fromAccount ? (mode === 'ngn' ? `You pay about $${fmt(quote.amountUsdc, 2)}` : `They receive about ₦${fmt(quote.amountNgn, 0)}`) : undefined
     const problem = outOfRange || (quoteError && !fromAccount ? quoteError : '') || (short ? (fromAccount ? 'Not enough in your naira account.' : 'Not enough USDC in your wallet.') : '')
     const sources = accountOffered ? [
-      { id: 'balance', name: 'Wallet (USDC)', held: walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…', on: source === 'balance', pick: () => setSource('balance') },
-      { id: 'account', name: 'Naira account', held: `₦${fmt(balance.heldNgn, 0)}`, on: source === 'account', pick: () => { setSource('account'); setMode('ngn'); setAmount('') } },
+      { id: 'balance', icon: <TokenLogo symbol="USDC" size={28} />, name: 'Wallet (USDC)', held: walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…', on: source === 'balance', pick: () => setSource('balance') },
+      { id: 'account', icon: <NgFlag size={28} />, name: 'Naira account', held: `₦${fmt(balance.heldNgn, 0)}`, on: source === 'account', pick: () => { setSource('account'); setMode('ngn'); setAmount('') } },
     ] : undefined
     const reviewing = order && (stage === 'review' || stage === 'paying')
     const ngnPay = order?.network === 'ngn'
@@ -437,9 +436,23 @@ function SendFlow({ address }: { address: string }) {
     return (
       <>
         <BankAmountPage
-          onBack={() => setStage('recipient')}
+          onBack={goBack} onHistory={() => { loadHistory(); setStage('history') }}
           recipient={{ name: named, line: `${spaced(acct)} | ${bank?.name ?? ''}`, bank: bank?.name, logo: bank ? logoOf(bank) : undefined }}
-          onChangeRecipient={() => setStage('recipient')}
+          recipientReady={canNext && limits.configured}
+          recipientEditor={(
+            <>
+              {!limits.configured && <div style={{ fontSize: 13.5, color: T2, fontFamily: F, marginBottom: 8 }}>Bank payouts are not available right now.</div>}
+              <RecipientStep inline
+                banks={banks} acct={acct} bankCode={bankCode}
+                setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
+                setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
+                matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
+                holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
+                canNext={canNext && limits.configured} onNext={() => undefined}
+                recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name) }}
+              />
+            </>
+          )}
           amount={amount} onAmount={setAmount} symbol={symbol} code={mode === 'ngn' ? 'NGN' : 'USD'}
           onToggleCode={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setSource('balance'); setAmount('') }}
           onMax={onMax} worth={worth} balanceText={balanceText} sources={sources}
@@ -453,14 +466,13 @@ function SendFlow({ address }: { address: string }) {
               {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
             </>
           ) : undefined}
-          nameField={holderState === 'manual' ? <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 0 }} /> : undefined}
           error={!reviewing ? error : undefined}
           disabled={!canReview || !limits.configured}
           onContinue={() => review(Date.now())}
         />
         {reviewing && order && (
           <BankReviewSheet
-            fromName={ngnPay ? 'Naira account' : 'Wallet'} fromCode={ngnPay ? 'NGN' : 'USDC'} fromAmount={ngnPay ? `₦${fmt(naira, 0)}` : `$${fmt(parseFloat(order.amountUsdc), 2)}`} fromApprox={!ngnPay}
+            fromIcon={ngnPay ? <NgFlag size={26} /> : <TokenLogo symbol="USDC" size={26} />} fromName={ngnPay ? 'Naira account' : 'Wallet'} fromCode={ngnPay ? 'NGN' : 'USDC'} fromAmount={ngnPay ? `₦${fmt(naira, 0)}` : `$${fmt(parseFloat(order.amountUsdc), 2)}`} fromApprox={!ngnPay}
             toBank={order.bankName} toWho={order.accountName} toLast4={order.accountLast4} logo={bank ? logoOf(bank) : undefined} toAmount={fmt(naira, 0)}
             rows={[
               { k: 'Nαn fee (0.6%, at most ₦15,000)', v: `₦${fmt(nairaFeeNgn(naira), 0)}` },
@@ -481,39 +493,6 @@ function SendFlow({ address }: { address: string }) {
   }
 
   if (stage === 'history') {
-    return shell('Transfer history', () => setStage('recipient'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />)
+    return shell('Transfer history', () => setStage('amount'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />)
   }
-
-  // ── recipient and amount ───────────────────────────────────────────────────
-  return shell('Transfer to bank', goBack, (
-    <div>
-        <>
-          {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now.</div></Card>}
-          <RecipientStep
-            banks={banks} acct={acct} bankCode={bankCode}
-            setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
-            setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
-            matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
-            holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
-            canNext={canNext && limits.configured} onNext={() => setStage('amount')}
-            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
-          />
-          {/* The latest transfers show right here, like the other pages; the History button opens the full list. */}
-          {history.length > 0 && (
-            <div style={{ marginTop: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 2px' }}>
-                <span style={{ fontSize: 16, fontWeight: 600, color: TEXT, fontFamily: F }}>Recent transfers</span>
-                <button onClick={() => setStage('history')} style={{ border: 'none', background: 'none', padding: 0, color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>See all</button>
-              </div>
-              <HistoryPage orders={history.slice(0, 3)} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />
-            </div>
-          )}
-        </>
-    </div>
-  ), stage === 'recipient' ? (
-    <button onClick={() => { loadHistory(); setStage('history') }} aria-label="Transfer history"
-      style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
-      <History size={16} />History
-    </button>
-  ) : undefined)
 }

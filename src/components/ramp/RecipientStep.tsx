@@ -27,6 +27,8 @@ interface Props {
   holder: string | null; holderState: HolderState; holderError: string
   typedName: string; setTypedName: (v: string) => void
   canNext: boolean; onNext: () => void
+  /** Drawn inside the amount page: no frame, no Next button, no success-rate link, and the recent people as small chips instead of a list. */
+  inline?: boolean
   recents: BankRecentView[]; onPickRecent: (r: BankRecentView) => void
   /** Banks that know the account number (found from the number alone), and where the search is. */
   matches: Array<{ bank: Bank; name: string; risk?: 'caution' | 'high_risk' | 'blocked' }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: BankTally | null; onPickMatch: (m: { bank: Bank; name: string; risk?: 'caution' | 'high_risk' | 'blocked' }) => void
@@ -36,7 +38,7 @@ function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick:
   const [q, setQ] = useState('')
   const list = useMemo(() => { const s = q.trim().toLowerCase(); return s ? banks.filter(b => b.name.toLowerCase().includes(s)) : banks }, [banks, q])
   return (
-    <div role="dialog" aria-modal="true" aria-label="Select bank" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
+    <div role="dialog" aria-modal="true" aria-label="Select bank" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
       <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', background: 'var(--nan-bg, var(--nan-surface))', color: TEXT, borderRadius: '22px 22px 0 0', padding: '18px 18px 0', boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ fontSize: 18, fontWeight: 600 }}>Select bank</div>
@@ -123,8 +125,8 @@ export function RecipientStep(p: Props) {
 
   return (
     <div style={{ fontFamily: F }}>
-      <Card>
-        <div style={label}>Recipient account</div>
+      <Card style={p.inline ? { background: 'transparent', border: 'none', padding: 0, marginBottom: 8 } : undefined}>
+        {!p.inline && <div style={label}>Recipient account</div>}
         <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
           <input ref={inputRef} className="nan-bare-input" value={shownPhone || p.acct} onChange={e => {
             
@@ -182,8 +184,24 @@ export function RecipientStep(p: Props) {
           <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={field} />
         )}
 
-        <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>
+        {!p.inline && <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>}
+        {p.inline && !p.acct && p.recents.length > 0 && (
+          <div style={{ marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: T3, margin: '0 2px 6px' }}>Recent</div>
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2 }}>
+              {p.recents.slice(0, 8).map(r => (
+                <button key={`${r.bankCode}-${r.account}`} type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}`}
+                  style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, height: 40, minHeight: 0, padding: '0 14px 0 6px', borderRadius: 20, border: 'none', background: SURF2, color: TEXT, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+                  <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={28} />
+                  <span style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </Card>
+
+      {!p.inline && (<>
 
       <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px', marginBottom: 12, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
         <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
@@ -211,6 +229,8 @@ export function RecipientStep(p: Props) {
           </button>
         ))}
       </Card>
+
+      </>)}
 
       {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}
       {picker && <BankPicker logoOf={logoOf} banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}

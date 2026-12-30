@@ -13,6 +13,8 @@ const SANS = "'DM Sans', -apple-system, sans-serif"
 export interface BankReviewProps {
   /** The paying side: "Wallet" or "Naira account", the coin ("USDC", "NGN") and the amount paid, formatted without a symbol. */
   fromName: string
+  /** The coin or country mark for the paying side (USDC logo, or the naira flag). */
+  fromIcon: ReactNode
   fromCode: string
   fromAmount: string
   /** True when the paying amount is worked out from a rate. */
@@ -55,7 +57,6 @@ function Side({ left, right, pill, amount }: { left: string; right: string; pill
 }
 
 export function BankReviewSheet(p: BankReviewProps) {
-  const dot = (txt: string) => <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, background: 'var(--nan-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{txt}</span>
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Review transaction" style={{ position: 'fixed', inset: 0, zIndex: 1400, fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       {/* The Send page behind, like the Swap page: paying side, a switch button, receiving side. */}
@@ -63,7 +64,7 @@ export function BankReviewSheet(p: BankReviewProps) {
         <div style={{ width: '100%', maxWidth: 480, padding: '0 16px', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', height: 56 }}><span style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronLeft size={22} strokeWidth={2.2} /></span></div>
           <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', margin: '2px 2px 16px' }}>Send</div>
-          <Side left="Asset" right="Amount" pill={<>{dot(p.fromCode.slice(0, 1))}<span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.fromName}</span><ChevronDown size={16} color="var(--nan-text3)" /></>} amount={`${p.fromApprox ? '≈ ' : ''}${p.fromAmount}`} />
+          <Side left="Asset" right="Amount" pill={<>{p.fromIcon}<span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.fromName}</span><ChevronDown size={16} color="var(--nan-text3)" /></>} amount={`${p.fromApprox ? '≈ ' : ''}${p.fromAmount}`} />
           <div style={{ display: 'flex', justifyContent: 'center', height: 0 }}>
             <span style={{ width: 40, height: 40, marginTop: -20, borderRadius: 20, background: 'var(--nan-blue)', color: '#fff', border: '4px solid var(--nan-bg)', boxSizing: 'content-box', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 1 }}><ArrowDownUp size={18} /></span>
           </div>
@@ -97,6 +98,7 @@ export function BankReviewSheet(p: BankReviewProps) {
 
         {/* The route: who pays, who gets it */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, padding: '14px 16px', borderRadius: 16, background: 'var(--nan-surface2)' }}>
+          {p.fromIcon}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.fromName}</div>
             <div style={{ ...small, marginTop: 2 }}>{p.fromCode}</div>
@@ -106,6 +108,7 @@ export function BankReviewSheet(p: BankReviewProps) {
             <div style={{ fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.toBank}</div>
             <div style={{ ...small, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.toWho} ••{p.toLast4}</div>
           </div>
+          <BankLogo name={p.toBank || 'Bank'} src={p.logo} size={30} />
         </div>
 
         {p.pin && <div style={{ marginTop: 10 }}>{p.pin}</div>}
