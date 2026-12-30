@@ -234,39 +234,56 @@ export const txWhen = (iso?: string) => {
 /** What the card said happened, in plain words and a colour. */
 export const txStatus = (status?: string): { text: string; color: string } => {
   const s = (status ?? '').toLowerCase()
-  if (/declin|fail|reject|revers|cancel/.test(s)) return { text: s.includes('revers') ? 'Reversed' : 'Declined', color: '#EF4444' }
-  if (/pend|auth/.test(s)) return { text: 'Pending', color: '#F59E0B' }
-  return { text: s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Completed', color: '#159B59' }
+  if (/declin|reject|den(y|ied)/.test(s)) return { text: 'Declined', color: '#EF4444' }
+  if (/fail|error/.test(s)) return { text: 'Failed', color: '#EF4444' }
+  if (/revers/.test(s)) return { text: 'Reversed', color: '#8A94A6' }
+  if (/refund/.test(s)) return { text: 'Refunded', color: '#159B59' }
+  if (/cancel|void/.test(s)) return { text: 'Cancelled', color: '#8A94A6' }
+  if (/expire/.test(s)) return { text: 'Expired', color: '#8A94A6' }
+  if (/pend|auth|process|initiat|queue|await|hold|review|submitted/.test(s)) return { text: 'Pending', color: '#F59E0B' }
+  return { text: 'Completed', color: '#159B59' }
 }
 
-/** One card transaction: the merchant, what happened and when, and the amount. */
+const KIND_TITLE: Record<NonNullable<CardTx['kind']>, string> = { purchase: 'Purchase', refund: 'Refund', topup: 'Top-up', withdraw: 'Withdrawal', fee: 'Card fee' }
+/** An amount in its own currency, for a card payment made in another one. */
+const inOwnCurrency = (code: string, n: number) => { try { return new Intl.NumberFormat('en', { style: 'currency', currency: code }).format(n) } catch { return `${code} ${n.toFixed(2)}` } }
+
+/** One card transaction: the merchant, what happened (pending, declined and why, refunded) and when, and the amount. A payment that did not go through shows no sign. */
 export function TxRow({ t }: { t: CardTx }) {
   const st = txStatus(t.status)
   const when = txWhen(t.createdAt)
+  const notDone = st.text === 'Declined' || st.text === 'Failed' || st.text === 'Cancelled' || st.text === 'Expired' || st.text === 'Reversed'
+  const title = t.merchant ?? KIND_TITLE[t.kind ?? 'purchase']
+  const incoming = t.sign === '+' && !notDone
+  const amount = t.amountUsd !== undefined ? money(t.amountUsd) : t.amount !== undefined && t.currency ? inOwnCurrency(t.currency, t.amount) : ''
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', fontFamily: F }}>
-      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: '#0B0D12', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(t.merchant ?? 'P').charAt(0).toUpperCase()}</span>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: '#0B0D12', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{title.charAt(0).toUpperCase()}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.merchant ?? 'Purchase'}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
         <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}><span style={{ color: st.color, fontWeight: 500 }}>{st.text}</span>{when ? ` · ${when}` : ''}</span>
+        {notDone && t.reason && <span style={{ display: 'block', marginTop: 1, fontSize: 12, color: T3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.reason}</span>}
       </span>
-      <span style={{ fontSize: 14.5, fontWeight: 500, color: TEXT, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{money(t.amountUsd)}</span>
+      <span style={{ fontSize: 14.5, fontWeight: 500, color: incoming ? '#159B59' : TEXT, flexShrink: 0, fontVariantNumeric: 'tabular-nums', textDecoration: notDone ? 'line-through' : 'none', opacity: notDone ? 0.6 : 1 }}>{amount ? `${incoming ? '+' : st.text === 'Completed' || st.text === 'Pending' ? '-' : ''}${amount}` : ''}</span>
     </div>
   )
 }
 
-/** A top-up, a withdrawal or the card being made. */
+const LOG_LABEL: Record<CardLogEntry['type'], string> = { topup: 'Top-up', withdraw: 'Withdrawn to held money', issue: 'Card created', freeze: 'Card frozen', unfreeze: 'Card unfrozen', close: 'Card closed' }
+
+/** A top-up (pending until it lands), a withdrawal from the card, the card being made, frozen, unfrozen or closed. */
 function LogRow({ e }: { e: CardLogEntry }) {
-  const label = e.type === 'topup' ? 'Top-up' : e.type === 'withdraw' ? 'Withdrawn to held money' : 'Card created'
+  const pending = e.status === 'pending'
+  const money_ = e.type === 'topup' || e.type === 'withdraw' || e.type === 'issue'
   const sign = e.type === 'withdraw' ? '-' : '+'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', fontFamily: F }}>
-      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(18,89,245,0.12)', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : '↑'}</span>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(18,89,245,0.12)', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : money_ ? '↑' : '•'}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT }}>{label}</span>
-        <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{txWhen(e.at)}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT }}>{LOG_LABEL[e.type]}</span>
+        <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{pending && <span style={{ color: '#F59E0B', fontWeight: 500 }}>Pending · </span>}{txWhen(e.at)}</span>
       </span>
-      <span style={{ fontSize: 14.5, fontWeight: 500, color: e.type === 'withdraw' ? TEXT : '#159B59', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{e.amountUsd > 0 ? `${sign}${money(e.amountUsd)}` : ''}</span>
+      <span style={{ fontSize: 14.5, fontWeight: 500, color: e.type === 'withdraw' ? TEXT : pending ? '#F59E0B' : '#159B59', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{money_ && e.amountUsd > 0 ? `${sign}${money(e.amountUsd)}` : ''}</span>
     </div>
   )
 }

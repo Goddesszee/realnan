@@ -259,3 +259,73 @@ export function readCardSecrets(raw: unknown): CardSecrets {
   if (b) out.billing = { line1: text(b.line1) || text(b.street) || text(b.address1), city: text(b.city), state: text(b.state), postalCode: text(b.postalCode) || text(b.postal_code) || text(b.zip), country: text(b.country) }
   return out
 }
+
+/** One card transaction in the shape the card screens show. */
+export interface CardTxOut {
+  id: string
+  merchant?: string
+  /** The dollar amount, always positive. Missing when the card moved money in another currency and Proxim gave no dollar figure. */
+  amountUsd?: number
+  /** The amount in the currency it was made in, when that is not dollars. */
+  amount?: number
+  currency?: string
+  /** One word: completed, pending, declined, failed, reversed, refunded or cancelled. */
+  status: string
+  createdAt?: string
+  /** What it was: a purchase, a refund, a top-up, a withdrawal from the card, or a fee. */
+  kind: 'purchase' | 'refund' | 'topup' | 'withdraw' | 'fee'
+  /** '+' when money came onto the card, '-' when it went off. */
+  sign: '+' | '-'
+  /** Why a payment was refused, in Proxim's words, when it says. */
+  reason?: string
+}
+
+const STATUS_WORDS: Array<[RegExp, string]> = [
+  [/declin|reject|den(y|ied)/, 'declined'], [/revers/, 'reversed'], [/refund/, 'refunded'], [/cancel|void/, 'cancelled'], [/expire/, 'expired'],
+  [/fail|error/, 'failed'], [/pend|auth|process|initiat|queue|await|hold|review|submitted/, 'pending'],
+]
+const cardStatus = (...parts: string[]): string => {
+  const s = parts.join(' ').toLowerCase()
+  for (const [re, word] of STATUS_WORDS) if (re.test(s)) return word
+  return 'completed'
+}
+
+/**
+ * Proxim's card transactions (GET /global/cards/:cardId/transactions). The reply is the bank ledger: `_id`, `amount` in the smallest unit (100 is $1.00),
+ * `created` in milliseconds, `status` and `sub_status`, `status_reason`, `type` (outflow or inflow), `payment_type` and who it was paid to (`recipient.name`).
+ * A simpler shape with `amountUsd`, `merchant` and `createdAt` is read too. Rows that cannot be read as an amount and a date are left out, never guessed.
+ */
+export function readCardTransactions(raw: unknown): CardTxOut[] {
+  const list = Array.isArray(raw) ? raw : isObj(raw) ? [raw.transactions, raw.items, raw.data, raw.history].find(Array.isArray) ?? [] : []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const out: CardTxOut[] = []
+  for (const e of (list as unknown[]).slice(0, 100)) {
+    if (!isObj(e)) continue
+    const ledger = e._id !== undefined || e.unique_reference !== undefined || e.payment_type !== undefined
+    const id = text(e._id) || text(e.id) || text(e.transactionId) || text(e.unique_reference)
+    const created = Number(e.created ?? e.createdAt ?? e.timestamp)
+    const iso = Number.isFinite(created) && created > 1e11 ? new Date(created).toISOString() : text(e.createdAt) || text(e.date)
+    if (!id || !iso || !Number.isFinite(Date.parse(iso))) continue
+    const meta = isObj(e.meta) ? e.meta : {}
+    const currency = text(e.currency).toUpperCase()
+    const minor = ledger ? Math.abs(Number(e.amount)) / 100 : Math.abs(Number(e.amount))
+    const usdDirect = Math.abs(Number(e.amountUsd))
+    const debitUsd = text(meta.debit_currency).toUpperCase() === 'USD' && Number(meta.debit_amount) > 0 ? Number(meta.debit_amount) / 100 : NaN
+    const amountUsd = Number.isFinite(usdDirect) && usdDirect > 0 ? usdDirect : (!currency || currency === 'USD') && Number.isFinite(minor) ? minor : Number.isFinite(debitUsd) ? debitUsd : undefined
+    if (amountUsd === undefined && !Number.isFinite(minor)) continue
+    const words = `${text(e.type)} ${text(e.payment_type)} ${text(e.narration)} ${text(e.description)}`.toLowerCase()
+    const inflow = /inflow|credit|in\b/.test(`${text(e.type)} ${text(e.direction)}`.toLowerCase()) && !/card-debit/.test(words)
+    const kind: CardTxOut['kind'] = /refund|revers/.test(words) && inflow ? 'refund' : /unload|withdraw/.test(words) ? 'withdraw' : /\bfee\b/.test(words) ? 'fee' : inflow ? 'topup' : 'purchase'
+    const recipient = isObj(e.recipient) ? text(e.recipient.name) : ''
+    const reason = text(e.status_reason) || text(e.reason)
+    const status = cardStatus(text(e.status), text(e.sub_status), text(e.aml_status) === 'rejected' ? 'rejected' : '')
+    out.push({
+      id, createdAt: iso, status, kind, sign: inflow ? '+' : '-',
+      ...(recipient || text(e.merchant) ? { merchant: recipient || text(e.merchant) } : {}),
+      ...(amountUsd !== undefined ? { amountUsd } : {}),
+      ...(currency && currency !== 'USD' && Number.isFinite(minor) ? { amount: minor, currency } : {}),
+      ...(reason && status !== 'completed' ? { reason: reason.slice(0, 140) } : {}),
+    })
+  }
+  return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+}
