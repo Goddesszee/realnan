@@ -26,6 +26,28 @@ export function statementCurrencies(accounts: ReadonlyArray<{ currency?: unknown
   return out
 }
 
+/** One held-money conversion Proxim is still working on (`pendingConversions[]` in the balance reply). `actionNeeded` means the person must answer a compliance request first. */
+export interface PendingConversion { currency: string; amountMajor?: number; amountUsd?: number; status: string; inReview: boolean; actionNeeded: boolean; rfiId?: string; rfiDueAt?: string; rfiDescription?: string }
+
+/** Proxim's `pendingConversions[]`, cleaned. Anything that is not a list gives an empty one; text is trimmed and shortened. */
+export function readPendingConversions(raw: unknown): PendingConversion[] {
+  if (!Array.isArray(raw)) return []
+  const out: PendingConversion[] = []
+  const num = (v: unknown) => { const x = Number(v); return v !== null && v !== '' && Number.isFinite(x) ? x : undefined }
+  const text = (v: unknown, max: number) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, max) : undefined
+  for (const e of raw.slice(0, 20)) {
+    if (!isObj(e)) continue
+    const currency = text(e.currency, 8)?.toUpperCase()
+    if (!currency || !/^[A-Z]{3}$/.test(currency)) continue
+    out.push({
+      currency, amountMajor: num(e.amountMajor), amountUsd: num(e.amountUsd), status: text(e.status, 40) ?? 'pending',
+      inReview: e.inReview === true, actionNeeded: e.actionNeeded === true,
+      ...(text(e.rfiId, 80) ? { rfiId: text(e.rfiId, 80) } : {}), ...(text(e.rfiDueAt, 40) ? { rfiDueAt: text(e.rfiDueAt, 40) } : {}), ...(text(e.rfiDescription, 200) ? { rfiDescription: text(e.rfiDescription, 200) } : {}),
+    })
+  }
+  return out
+}
+
 export interface FiatPocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string }
 /** Every held-money pocket in Proxim's balance reply: `fiatBalances` is a list of { currency, available, pending, accountRail, accountType } (a map is read too). */
 export function readFiatPockets(raw: unknown): FiatPocket[] {

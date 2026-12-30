@@ -190,3 +190,24 @@ test('statements are asked for only for currencies Proxim lists as active', asyn
   ])).toEqual(['USD', 'EUR', 'NGN'])
   expect(statementCurrencies(null)).toEqual([])
 })
+
+test('a conversion Proxim is reviewing, or that waits for a compliance answer, is told apart and is never read as done', async () => {
+  const { readConvertReply } = await import('../api/_proxim')
+  expect(readConvertReply({ success: true, status: 'completed', converted: 5 })).toMatchObject({ converting: false })
+  expect(readConvertReply({ success: true, status: 'pending', inReview: true, settlementRoute: 'base_usc_bridge' })).toMatchObject({ converting: true, inReview: true, settlementRoute: 'base_usc_bridge' })
+  expect(readConvertReply({ success: true, status: 'pending', inReview: true, actionNeeded: true })).toMatchObject({ converting: true, actionNeeded: true })
+})
+
+test('the balance reply\'s pending conversions are read safely: clean currencies, flags and the request they wait for', async () => {
+  const { readPendingConversions } = await import('../api/_proxim-balance')
+  const out = readPendingConversions([
+    { transferId: 't1', currency: 'eur', amountMajor: 120, amountUsd: 127.5, status: 'processing', inReview: true, actionNeeded: true, rfiId: 'rfi_9', rfiDueAt: '2026-12-31T00:00:00Z', rfiDescription: 'Source of funds' },
+    { currency: 'USD', amountUsd: '10', status: 'pending' },
+    { currency: 'EURO', amountUsd: 5 },
+    'junk',
+  ])
+  expect(out).toHaveLength(2)
+  expect(out[0]).toMatchObject({ currency: 'EUR', amountUsd: 127.5, inReview: true, actionNeeded: true, rfiId: 'rfi_9' })
+  expect(out[1]).toMatchObject({ currency: 'USD', amountUsd: 10, inReview: false, actionNeeded: false })
+  expect(readPendingConversions(undefined)).toEqual([])
+})

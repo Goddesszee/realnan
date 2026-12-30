@@ -1126,7 +1126,7 @@ function SendFlow({
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
             {displayStep === 'recipient' && (picked ? (mode === 'bank' ? 'Send to a bank account' : 'Step 1 of 4. Recipient') : 'Choose who to send to')}
-            {displayStep === 'amount' && 'Step 2 of 4. Amount'}
+            {displayStep === 'amount' && `To ${formatAddress(recipient)}`}
             {displayStep === 'note' && 'Step 3 of 4. Note'}
             {displayStep === 'review' && 'Step 4 of 4. Review'}
             {displayStep === 'error' && 'Transaction failed'}
@@ -1250,23 +1250,24 @@ function SendFlow({
         </div>
       )}
 
-      {/* ── Step: amount ── */}
+      {/* ── Step: amount ── a clean full-height page: the amount, the keypad and one button. */}
       {displayStep === 'amount' && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 230px)' }}>
+          <div role="group" aria-label="Token" style={{ alignSelf: 'center', display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--nan-surface2)', marginBottom: 6 }}>
             {SEND_TOKENS.map(tok => {
               const on = selectedToken.symbol === tok.symbol
               return (
                 <button key={tok.symbol} onClick={() => { setSelectedToken(tok); setAmountError('') }} aria-pressed={on} style={{
-                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: SANS,
-                  background: on ? 'rgba(18,89,245,0.10)' : 'var(--nan-surface2)', border: `1.5px solid ${on ? 'var(--nan-blue)' : 'var(--nan-bdr)'}`,
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px 6px 8px', borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: SANS,
+                  background: on ? 'var(--nan-surface)' : 'transparent', boxShadow: on ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
                 }}>
                   <TokenLogo symbol={tok.symbol} size={20} radius={10} />
-                  <span style={{ fontSize: 14, fontWeight: 600, color: on ? 'var(--nan-blue)' : 'var(--nan-text)' }}>{tok.symbol}</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: on ? 'var(--nan-blue)' : 'var(--nan-text2)' }}>{tok.symbol}</span>
                 </button>
               )
             })}
           </div>
+
           <AmountKeypad
             value={amount}
             onChange={v => { setAmount(v); setAmountError('') }}
@@ -1277,35 +1278,21 @@ function SendFlow({
             onPendingChange={setCalcPending}
           />
 
-          <p style={{ fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45, margin: '0 0 12px' }}>{otherHint}</p>
-          <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
-
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-            {['20%', '50%', '75%'].map(pct => (
-              <button key={pct} onClick={() => {
-                const p = parseFloat(pct) / 100
-                setAmount((rawNum * p).toFixed(6).replace(/\.?0+$/, ''))
-                setAmountError('')
-              }} style={{
-                flex: 1, height: 40, borderRadius: 10,
-                background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)',
-                color: 'var(--nan-text)', fontSize: 13, fontWeight: 600,
-                cursor: 'pointer', fontFamily: SANS,
-              }}>{pct}</button>
-            ))}
+          <div style={{ flex: 1 }} />
+          <div style={{ textAlign: 'center', margin: '10px 0 12px' }}>
+            {otherHint && <p style={{ fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45, margin: '0 0 6px' }}>{otherHint}</p>}
+            <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
           </div>
 
           <button
             onClick={() => { if (!calcPending && validateAmount()) setStep('note') }}
             disabled={calcPending}
             style={{
-              opacity: calcPending ? 0.5 : 1,
-              width: '100%', height: 50, borderRadius: 12,
-              background: 'var(--nan-blue)', border: 'none', color: '#fff',
-              fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              opacity: calcPending ? 0.5 : 1, width: '100%', height: 56, borderRadius: 28,
+              background: 'var(--nan-blue)', border: 'none', color: '#fff', boxShadow: '0 10px 24px rgba(18,89,245,0.28)',
+              fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
             }}
-          >Continue <ChevronRight size={16} /></button>
+          >{parseFloat(amount) > 0 ? `Continue with ${formatUSDC(parseFloat(amount))} ${selectedToken.symbol}` : 'Continue'}</button>
         </div>
       )}
 

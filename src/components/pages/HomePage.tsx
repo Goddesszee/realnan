@@ -41,6 +41,7 @@ import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyChooser } from '../home/AddMoneyChooser'
+import { GlobalBalances } from '../home/GlobalBalances'
 import { BankTransferChoice } from '../home/BankTransferChoice'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
@@ -199,7 +200,11 @@ export function HomePage() {
   // bank deposits Proxim has not released yet) count too. The money on its way is listed apart as "Arriving".
   const heldEurcUsd = Math.max(0, prox.balanceEurc || 0) / (eurPerUsd || 1)
   const pendingFiatUsd = (prox.portfolio?.fiatBalances ?? []).reduce((n, p) => { const r = perUsd[String(p.currency).toUpperCase()]; return r && p.pending > 0 ? n + p.pending / r : n }, 0)
-  const arrivingUsd = Math.max(0, prox.pendingUsd || 0) + pendingFiatUsd
+  // Held money Proxim is converting to USDC right now (its own total, else the sum of the conversions it lists), and whether one waits for the person's answer to a request.
+  const convs = prox.portfolio?.pendingConversions ?? []
+  const convertingUsd = prox.portfolio?.pendingFiatToOnchainUsd ?? convs.reduce((n, c) => n + (c.amountUsd ?? 0), 0)
+  const convActionNeeded = convs.some(c => c.actionNeeded)
+  const arrivingUsd = Math.max(0, prox.pendingUsd || 0) + pendingFiatUsd + Math.max(0, convertingUsd)
   const extraUsd = heldEurcUsd + arrivingUsd
   const walletUsdNum = (isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd) + extraUsd
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
@@ -452,6 +457,8 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
+        globals={<GlobalBalances C={C} hidden={hidden} money={money} arrivingUsd={arrivingUsd} actionNeeded={convActionNeeded} onOpen={() => setAccountsOpen(true)}
+          rows={Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.amount > 0 && r.code !== 'NGN2').sort((a, b) => b.usd - a.usd)} />}
         held={{ amount: hidden ? '••••' : prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`, onOpen: () => setHeldOpen(true) }}
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label, canExchange: !!bizWallet, verified: prox.verified === true } : undefined}

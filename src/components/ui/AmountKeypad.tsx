@@ -74,16 +74,16 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
   }
 
   const shown = value === '' ? '0' : group(value)
-  const key = { height: 56, borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
+  const key = { height: 60, borderRadius: 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
 
   return (
     <div ref={box} tabIndex={0} onKeyDown={onKey} aria-label={`Amount in ${symbol}`} style={{ outline: 'none', fontFamily: SANS }}>
-      <div style={{ textAlign: 'center', padding: '8px 0 4px', minHeight: 96 }}>
+      <div style={{ textAlign: 'center', padding: '8px 0 4px', minHeight: 120 }}>
         <div aria-live="polite" style={{ height: 18, fontSize: 13, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>
           {pending ? `${group(String(pending.left))} ${pending.op}` : ''}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, color: error ? '#EF4444' : 'var(--nan-text)' }}>
-          <span style={{ fontSize: shown.length > 10 ? 36 : 52, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
+          <span style={{ fontSize: shown.length > 10 ? 40 : 64, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', opacity: value === '' ? 0.35 : 1 }}>{shown}</span>
           <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text3)' }}>{symbol}</span>
         </div>
         <div style={{ marginTop: 6, fontSize: 13, color: error ? '#EF4444' : 'var(--nan-text3)' }}>
@@ -94,7 +94,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '12px 0 10px' }}>
         {OPS.map(op => (
           <button key={op} type="button" onClick={() => operator(op)} aria-label={op === '+' ? 'Add' : op === '−' ? 'Subtract' : op === '×' ? 'Multiply' : 'Divide'} aria-pressed={pending?.op === op}
-            style={{ height: 40, borderRadius: 20, border: 'none', background: pending?.op === op ? 'var(--nan-blue)' : 'var(--nan-blue-dim)', color: pending?.op === op ? '#fff' : 'var(--nan-blue)', fontSize: 20, fontWeight: 600, fontFamily: SANS, cursor: 'pointer', touchAction: 'manipulation' }}>{op}</button>
+            style={{ height: 38, borderRadius: 14, border: 'none', background: pending?.op === op ? 'var(--nan-blue)' : 'var(--nan-blue-dim)', color: pending?.op === op ? '#fff' : 'var(--nan-blue)', fontSize: 20, fontWeight: 600, fontFamily: SANS, cursor: 'pointer', touchAction: 'manipulation' }}>{op}</button>
         ))}
       </div>
 

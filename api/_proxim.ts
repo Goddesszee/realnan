@@ -304,6 +304,11 @@ export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: s
 export interface ConvertReply {
   /** True while the conversion is still settling (about 30 to 60 seconds). The USDC is NOT available yet, so nothing may be sent on from it. */
   converting: boolean
+  /** Proxim is checking this conversion before it settles (a bank review). It finishes by itself unless `actionNeeded` is also true. */
+  inReview?: boolean
+  /** The person must answer a compliance request (RFI) before the conversion can finish. */
+  actionNeeded?: boolean
+  settlementRoute?: string
   fundingRail?: string
   convertedNgn?: number
   feeNgn?: number
@@ -317,5 +322,6 @@ export function readConvertReply(data: unknown): ConvertReply {
   const t = (v: unknown) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).slice(0, 80) : undefined
   const fundingRail = typeof d.fundingRail === 'string' ? d.fundingRail : undefined
   const converting = /^converting$/i.test(String(d.status ?? '')) || (fundingRail === 'naira_va' && !/^(completed|settled|done)$/i.test(String(d.status ?? '')))
-  return { converting, fundingRail, convertedNgn: n(d.convertedNgn), feeNgn: n(d.feeNgn), totalUsd: n(d.totalUsd), orderId: t(d.orderId), withdrawalId: t(d.withdrawalId) }
+  const inReview = d.inReview === true, actionNeeded = d.actionNeeded === true
+  return { converting: converting || inReview || actionNeeded, ...(inReview ? { inReview } : {}), ...(actionNeeded ? { actionNeeded } : {}), ...(t(d.settlementRoute) ? { settlementRoute: t(d.settlementRoute) } : {}), fundingRail, convertedNgn: n(d.convertedNgn), feeNgn: n(d.feeNgn), totalUsd: n(d.totalUsd), orderId: t(d.orderId), withdrawalId: t(d.withdrawalId) }
 }

@@ -14,7 +14,7 @@ import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { alertError } from './_nan-bot.js'
-import { FIAT_CODES, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, readPendingConversions, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { PARTNER_RAIL_DOWN, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
@@ -809,7 +809,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
     // The banking partner converts only $5 or more (CONVERT_MIN_USD). A smaller balance stays held, in its own currency, until it grows to that.
     const converted: string[] = [], left: string[] = [], below: string[] = []
-    let converting = false
+    let converting = false, inReview = false, actionNeeded = false
     for (const [code, held] of Object.entries(first.fiat)) {
       const major = Math.floor(held * 100) / 100
       if (!FIAT_CODES.has(code) || !(major >= 1)) continue
@@ -823,7 +823,10 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
         const reply = await postConvert<unknown>(uid, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
         converted.push(code)
         // A naira account conversion settles in about a minute: the USDC is not there yet, so it is moved on the next sweep.
-        if (readConvertReply(reply).converting) converting = true
+        const cr = readConvertReply(reply)
+        if (cr.converting) converting = true
+        if (cr.inReview) inReview = true
+        if (cr.actionNeeded) actionNeeded = true
       } catch (e) {
         if (e instanceof ProximError && e.status === 202) return ok({ settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 }, 202)
         left.push(code)
@@ -831,7 +834,7 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     }
     const now = converted.length ? await readNow() : first
     let amt = Math.floor(now.usdc * 100) / 100
-    if (amt < 0.25) return ok({ settled: 0, converted, left, ...(below.length ? { belowMinimum: below } : {}), ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : below.length ? 'below_minimum' : 'nothing_to_move' })
+    if (amt < 0.25) return ok({ settled: 0, converted, left, ...(below.length ? { belowMinimum: below } : {}), ...(converting ? { converting: true } : {}), ...(inReview ? { inReview: true } : {}), ...(actionNeeded ? { actionNeeded: true } : {}), reason: converted.length ? 'converting' : below.length ? 'below_minimum' : 'nothing_to_move' })
     // Money normally sits in the wallet, not here, so this is the moment an account's monthly fee that is due or unpaid can be taken: out of this money, before the rest goes on.
     // A fee that cannot be taken (or any failure) never stops the money from moving.
     if (amt >= 1) {
@@ -1551,6 +1554,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           totalUsd: n(r.totalUsd), totalNgn: n(r.totalNgn), usdToNgnRate: n(r.usdToNgnRate),
           onchain: { total: n(r.onchainUsdc) ?? n(r.totalUsdc), arcUsdc: usdc, baseUsdc: n(r.baseUsdc), gatewayUsdc: n(r.gatewayUsdc), solanaSplUsdc: n(r.solanaSplUsdc) },
           fiatHoldingUsd: n(r.fiatHoldingUsd), nairaVaBalanceNgn: n(r.nairaVaBalanceNgn), fiatBalances: fiatPockets, byAccount: plain(r.byAccount),
+          // Held money Proxim is converting to USDC right now (and any that waits for the person's answer to a compliance request).
+          pendingFiatToOnchainUsd: n(r.pendingFiatToOnchainUsd), pendingConversions: readPendingConversions(r.pendingConversions),
         }
         // An account read only through an email link (`scope: accounts_read`) can show balances but never be debited.
         const readOnly = r.linkedIdentity === true

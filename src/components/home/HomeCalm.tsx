@@ -74,6 +74,8 @@ interface Props {
   formatUsd?: (usd: number) => string
   /** One place for money held for the person (card withdrawals, refunds, bank deposits turned into USDC): the amount to show, and how to open it. */
   held?: { amount: string; onOpen: () => void }
+  /** The money held in other currencies, drawn under Held money. */
+  globals?: import('react').ReactNode
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -199,6 +201,8 @@ export function HomeCalm(p: Props) {
             <ChevronRight size={16} color={C.t3} />
           </button>
         )}
+
+        {p.globals}
 
         {p.business ? (
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />

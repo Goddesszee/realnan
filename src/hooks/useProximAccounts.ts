@@ -21,6 +21,9 @@ export interface Portfolio {
   onchain?: { total?: number; arcUsdc?: number; baseUsdc?: number; gatewayUsdc?: number; solanaSplUsdc?: number }
   fiatBalances?: Array<{ currency: string; available: number; pending: number; accountRail?: string; accountType?: string }>
   byAccount?: Record<string, unknown>
+  /** Held money Proxim is converting to USDC right now. */
+  pendingFiatToOnchainUsd?: number
+  pendingConversions?: Array<{ currency: string; amountMajor?: number; amountUsd?: number; status: string; inReview: boolean; actionNeeded: boolean; rfiId?: string; rfiDueAt?: string; rfiDescription?: string }>
 }
 
 export interface BankTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }
