@@ -124,7 +124,7 @@ export function SendAmountPage(p: SendAmountPageProps) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '6px 0 0', flexShrink: 0 }}>
           {[0.25, 0.5, 1].map(f => (
             <button key={f} type="button" className="nan-key" disabled={!(p.balance > 0)} onClick={() => p.onAmount(share(p.balance, f))}
-              style={{ height: 46, borderRadius: 23, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 16.5, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{f * 100}%</button>
+              style={{ height: 44, borderRadius: 22, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{f * 100}%</button>
           ))}
         </div>
 
@@ -132,8 +132,8 @@ export function SendAmountPage(p: SendAmountPageProps) {
         <div style={{ flex: '1.7 1 0', minHeight: 124, maxHeight: 264, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '2px 0 6px' }}>
           {KEYS.map(k => (
             <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(32px, 5.4dvh, 44px)', fontWeight: 400, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <ChevronLeft size={36} strokeWidth={1.6} /> : k}
+              style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <ChevronLeft size={26} strokeWidth={1.8} /> : k}
             </button>
           ))}
         </div>

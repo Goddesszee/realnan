@@ -84,7 +84,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
 
   const shown = value === '' ? '0' : group(value)
   const key = plain
-    ? ({ height: '100%', borderRadius: 16, border: 'none', background: 'transparent', color: 'var(--nan-text)', fontSize: 'clamp(32px, 5.4dvh, 44px)', fontWeight: 400, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' } as const)
+    ? ({ height: '100%', borderRadius: 16, border: 'none', background: 'transparent', color: 'var(--nan-text)', fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' } as const)
     : { height: compact ? 50 : 60, borderRadius: compact ? 16 : 20, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 22, fontWeight: 500, fontFamily: SANS, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' } as const
   const avail = available !== undefined || availableText ? <>Available Balance: <strong style={{ color: 'var(--nan-text)', fontWeight: 600 }}>{availableText ?? `${available} ${symbol}`}</strong>{onMax && <> · <button type="button" onClick={onMax} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 600, fontFamily: SANS, fontSize: 13, cursor: 'pointer' }}>Max</button></>}</> : null
 
@@ -120,7 +120,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: plain ? 0 : 8, marginTop: plain ? 4 : 0, ...(plain ? { flex: '1 1 0', minHeight: 132, gridTemplateRows: 'repeat(4, minmax(0, 1fr))' } : {}) }}>
         {DIGITS.map(k => (
           <button key={k} type="button" className="nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k} style={key}>
-            {k === 'back' ? (plain ? <ChevronLeft size={36} strokeWidth={1.6} /> : <Delete size={22} strokeWidth={1.8} />) : k}
+            {k === 'back' ? (plain ? <ChevronLeft size={26} strokeWidth={1.8} /> : <Delete size={22} strokeWidth={1.8} />) : k}
           </button>
         ))}
       </div>

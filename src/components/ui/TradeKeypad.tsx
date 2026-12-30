@@ -20,8 +20,8 @@ export function TradeKeypad({ value, onChange, disabled }: { value: string; onCh
     <div role="group" aria-label="Number pad" style={{ flex: '1 1 auto', minHeight: 132, maxHeight: 420, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '4px 0 0' }}>
       {KEYS.map(k => (
         <button key={k} type="button" className="nan-key" disabled={disabled} onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-          style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text, #090B10)', fontFamily: SANS, fontSize: 'clamp(32px, 5.4dvh, 46px)', fontWeight: 400, cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation', fontVariantNumeric: 'tabular-nums', opacity: disabled ? 0.5 : 1 }}>
-          {k === 'back' ? <ChevronLeft size={38} strokeWidth={1.6} /> : k}
+          style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text, #090B10)', fontFamily: SANS, fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation', fontVariantNumeric: 'tabular-nums', opacity: disabled ? 0.5 : 1 }}>
+          {k === 'back' ? <ChevronLeft size={26} strokeWidth={1.8} /> : k}
         </button>
       ))}
     </div>
