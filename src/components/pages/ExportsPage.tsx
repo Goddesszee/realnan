@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react'
 import { onlyActivity, onlyTasks } from '../../lib/scope'
 import {
-  Download, FileText, FileJson, Calendar, ChevronDown,
-  ArrowUpRight, ArrowDownLeft, Bot, ArrowLeftRight,
-  ShoppingBag, Repeat, Wallet, CheckCircle2, X, LayoutTemplate,
+  Download, FileText, FileJson, ChevronDown, ArrowUpRight, ArrowDownLeft,
+  CheckCircle2, Share2,
 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
@@ -16,7 +15,6 @@ import { buildStatementPdf } from '../../lib/statement-pdf'
 import { buildStatementData, type StatementRecord } from '../../lib/statement-data'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -53,10 +51,6 @@ function endOf(p: Period, customTo?: string): Date {
   return new Date()
 }
 
-function fmtDate(d: Date | string) {
-  return new Date(d).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
 function escCsv(v: unknown): string {
   const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? v.toString() : ''
   if (s.includes(',') || s.includes('"') || s.includes('\n')) return `"${s.replace(/"/g, '""')}"`
@@ -89,65 +83,16 @@ const CSV_HEADERS: (keyof ExportRecord)[] = [
 ]
 
 // ── Summary card ───────────────────────────────────────────────────────────────
-function SummaryCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
+function MetricCard({ label, value, sub, color, icon }: { label: string; value: string; sub?: string; color?: string; icon?: React.ReactNode }) {
   const C = useNanTheme()
   return (
-    <div style={{
-      background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14,
-      padding: '12px 10px', minWidth: 0,
-    }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 600, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: C.t3, marginTop: 3 }}>{sub}</div>}
-    </div>
-  )
-}
-
-// ── Row ────────────────────────────────────────────────────────────────────────
-function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
-  const C = useNanTheme()
-  const isIn = rec.sign === '+'
-  const color = isIn ? '#10B981' : rec.sign === '-' ? '#EF4444' : C.t2
-
-  let RowIcon = ArrowUpRight
-  if (rec.type === 'received') RowIcon = ArrowDownLeft
-  else if (rec.type === 'bridge') RowIcon = ArrowLeftRight
-  else if (rec.type === 'purchase' || rec.type === 'agent_purchase') RowIcon = ShoppingBag
-  else if (rec.agentInitiated === 'yes') RowIcon = Bot
-  else if (rec.source === 'Agent Wallet') RowIcon = Wallet
-  else if (rec.source === 'Recurring') RowIcon = Repeat
-
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12,
-      padding: '11px 16px',
-      borderBottom: last ? 'none' : `1px solid ${C.bdr}`,
-    }}>
-      <div style={{
-        width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-        background: isIn ? 'rgba(16,185,129,0.08)' : rec.sign === '-' ? 'rgba(239,68,68,0.08)' : 'rgba(18,89,245,0.08)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <RowIcon size={15} color={color} />
+    <div style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 20, padding: '14px 14px 13px', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: C.t2 }}>{label}</span>
+        {icon && <span style={{ width: 28, height: 28, borderRadius: 14, background: C.surf2, color: color ?? C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>}
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {rec.description || rec.type}
-        </div>
-        <div style={{ fontSize: 11, color: C.t3, marginTop: 2, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <span>{rec.source}</span>
-          {rec.counterparty && <span>· {rec.counterparty.length > 16 && rec.counterparty.startsWith('0x') ? `${rec.counterparty.slice(0,6)}…${rec.counterparty.slice(-4)}` : rec.counterparty}</span>}
-          <span>· {new Date(rec.date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
-        </div>
-      </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color, fontFamily: MONO }}>
-          {rec.sign}{rec.amount} {rec.currency}
-        </div>
-        <div style={{ fontSize: 10, color: rec.status === 'confirmed' || rec.status === 'complete' ? '#10B981' : C.t3, marginTop: 2 }}>
-          {rec.status}
-        </div>
-      </div>
+      <div style={{ marginTop: 8, fontSize: 22, fontWeight: 600, color: color ?? C.text, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: C.t3, marginTop: 3 }}>{sub}</div>}
     </div>
   )
 }
@@ -488,24 +433,29 @@ export function ExportsPage() {
     { value: 'gateway',   label: 'Gateway' },
   ]
 
+  const card = { background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 20 } as const
+  const money = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const flow = totalIn + totalOut
+  const inShare = flow > 0 ? Math.round((totalIn / flow) * 100) : 0
+  const chip = (on: boolean, ok: boolean) => ({
+    flex: 1, minWidth: 0, height: 40, borderRadius: 20, border: `1px solid ${on ? '#10B981' : C.bdr}`, background: on ? '#10B981' : (C.isDark ? C.surf : '#FFFFFF'),
+    color: on ? '#fff' : C.text, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: ok ? 'pointer' : 'not-allowed', opacity: ok ? 1 : 0.5,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'all 0.2s',
+  }) as const
+
   return (
     <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 0 16px', fontFamily: F }}>
 
       {/* Header */}
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
-          Generate Statement
-        </h1>
+      <div style={{ marginBottom: 14 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: 0 }}>Statement</h1>
+        <div style={{ fontSize: 13, color: C.t2, marginTop: 3 }}>{accountLabel} · {periodLabel(period)}</div>
       </div>
 
       {/* Filters */}
-      <div style={{
-        background: C.surf, border: `1px solid ${C.bdr}`,
-        borderRadius: 16, padding: '16px 16px 18px',
-        marginBottom: 16,
-      }}>
+      <div style={{ ...card, padding: '14px 14px 16px', marginBottom: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
- <Dropdown<string>  label="Account" value={account} options={accountOptions} onChange={setChosen} />
+          <Dropdown<string>  label="Account" value={account} options={accountOptions} onChange={setChosen} />
           <Dropdown<Period>  label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
           {account === 'wallet' && !business && <Dropdown<Source>  label="Source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />}
         </div>
@@ -520,12 +470,7 @@ export function ExportsPage() {
                   type="date"
                   value={i === 0 ? customFrom : customTo}
                   onChange={e => i === 0 ? setCustomFrom(e.target.value) : setCustomTo(e.target.value)}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 10,
-                    background: C.surf2, border: `1px solid ${C.bdr}`,
-                    color: C.text, fontSize: 13, fontFamily: F, outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 10, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text, fontSize: 13, fontFamily: F, outline: 'none', boxSizing: 'border-box' }}
                 />
               </div>
             ))}
@@ -533,93 +478,53 @@ export function ExportsPage() {
         )}
       </div>
 
-      {/* Summary cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 16 }}>
-        <SummaryCard label="Total In"  value={`+${totalIn.toFixed(2)}`}  sub={`${currency} received`} color="#10B981" />
-        <SummaryCard label="Total Out" value={`-${totalOut.toFixed(2)}`} sub={`${currency} sent`} color="#EF4444" />
-        <SummaryCard label="Net"       value={`${net >= 0 ? '+' : ''}${net.toFixed(2)}`} sub="Net flow" color={net >= 0 ? '#10B981' : '#EF4444'} />
+      {/* Overview: net flow, money in and out, and how the two compare */}
+      <div style={{ ...card, padding: '16px 16px 14px', marginBottom: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 500, color: C.t2 }}>Net flow</div>
+        <div style={{ marginTop: 6, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: net >= 0 ? C.text : '#EF4444' }}>{net >= 0 ? '' : '-'}{money(Math.abs(net))}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: C.t3 }}>{currency}</span>
+        </div>
+        <div aria-label={`${inShare}% in, ${100 - inShare}% out`} style={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', background: C.surf2, marginTop: 14, gap: flow > 0 && totalIn > 0 && totalOut > 0 ? 3 : 0 }}>
+          {totalIn > 0 && <div style={{ flex: totalIn, background: '#10B981', borderRadius: 5 }} />}
+          {totalOut > 0 && <div style={{ flex: totalOut, background: '#EF4444', borderRadius: 5 }} />}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.t3, marginTop: 6 }}>
+          <span>{flow > 0 ? `${inShare}% in` : 'No money moved'}</span>
+          <span>{flow > 0 ? `${100 - inShare}% out` : ''}</span>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+        <MetricCard label="Money in" value={`+${money(totalIn)}`} sub={`${currency} received`} color="#10B981" icon={<ArrowDownLeft size={15} />} />
+        <MetricCard label="Money out" value={`-${money(totalOut)}`} sub={`${currency} sent`} color="#EF4444" icon={<ArrowUpRight size={15} />} />
       </div>
 
-      {/* Download buttons */}
-      <div style={{
-        background: C.surf, border: `1px solid ${C.bdr}`,
-        borderRadius: 16, padding: '14px 16px',
-        marginBottom: 16,
-      }}>
-        {/* Record count label */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>
-            {filtered.length} record{filtered.length !== 1 ? 's' : ''}
-          </div>
-          <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>
-            {accountLabel} · {periodLabel(period)}{account === 'wallet' ? ` · ${SOURCE_OPTIONS.find(o => o.value === source)?.label}` : ''}
-          </div>
+      {/* Download and share the statement */}
+      <div style={{ ...card, padding: '14px' }}>
+        <div style={{ fontSize: 13, color: C.t2, marginBottom: 12 }}>
+          {filtered.length} record{filtered.length !== 1 ? 's' : ''} in this period
         </div>
-        {/* Buttons — 2-per-row grid so they never overflow on mobile */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <button
-            onClick={downloadCsv}
-            disabled={filtered.length === 0}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              padding: '11px 12px', borderRadius: 10,
-              background: downloaded === 'csv' ? '#10B981' : 'var(--nan-blue)',
-              border: 'none', color: '#fff',
-              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: filtered.length === 0 ? 0.5 : 1,
-              fontFamily: F, transition: 'background 0.2s',
-            }}
-          >
-            {downloaded === 'csv' ? <CheckCircle2 size={14} /> : <FileText size={14} />}
-            {downloaded === 'csv' ? 'Downloaded!' : 'CSV'}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <button onClick={downloadStatement} disabled={!canStatement} className="nan-key"
+            style={{ height: 50, borderRadius: 25, border: 'none', background: downloaded === 'statement' ? '#10B981' : 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 14.5, fontWeight: 600, cursor: canStatement ? 'pointer' : 'not-allowed', opacity: canStatement ? 1 : 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'background 0.2s' }}>
+            {downloaded === 'statement' ? <CheckCircle2 size={17} /> : <Download size={17} />}
+            {downloaded === 'statement' ? 'Downloaded' : 'Download'}
           </button>
-          <button
-            onClick={downloadJson}
-            disabled={filtered.length === 0}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              padding: '11px 12px', borderRadius: 10,
-              background: downloaded === 'json' ? '#10B981' : C.surf2,
-              border: `1px solid ${downloaded === 'json' ? '#10B981' : C.bdr}`,
-              color: downloaded === 'json' ? '#fff' : C.text,
-              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: filtered.length === 0 ? 0.5 : 1,
-              fontFamily: F, transition: 'all 0.2s',
-            }}
-          >
-            {downloaded === 'json' ? <CheckCircle2 size={14} /> : <FileJson size={14} />}
-            {downloaded === 'json' ? 'Downloaded!' : 'JSON'}
-          </button>
-          <button
-            onClick={downloadStatement}
-            disabled={!canStatement}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              padding: '11px 12px', borderRadius: 10,
-              background: downloaded === 'statement' ? '#10B981' : C.surf2,
-              border: `1px solid ${downloaded === 'statement' ? '#10B981' : C.bdr}`,
-              color: downloaded === 'statement' ? '#fff' : C.text,
-              fontSize: 13, fontWeight: 600, cursor: !canStatement ? 'not-allowed' : 'pointer',
-              opacity: !canStatement ? 0.5 : 1,
-              fontFamily: F, transition: 'all 0.2s',
-            }}
-          >
-            {downloaded === 'statement' ? <CheckCircle2 size={14} /> : <LayoutTemplate size={14} />}
-            {downloaded === 'statement' ? 'Downloaded!' : business ? 'Business Statement' : 'Account Statement'}
-          </button>
-          <button
-            onClick={() => { void shareExport() }}
-            disabled={!canStatement}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              padding: '11px 12px', borderRadius: 10,
-              background: C.surf2, border: `1px solid ${C.bdr}`,
-              color: C.t2, fontSize: 13, fontWeight: 600,
-              cursor: canStatement ? 'pointer' : 'not-allowed', opacity: canStatement ? 1 : 0.5, fontFamily: F,
-            }}
-          >
-            <Download size={14} />
+          <button onClick={() => { void shareExport() }} disabled={!canStatement} className="nan-key"
+            style={{ height: 50, borderRadius: 25, border: '1px solid var(--nan-blue)', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontFamily: F, fontSize: 14.5, fontWeight: 600, cursor: canStatement ? 'pointer' : 'not-allowed', opacity: canStatement ? 1 : 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+            <Share2 size={17} />
             Share
+          </button>
+        </div>
+        <div style={{ fontSize: 12, color: C.t3, margin: '12px 2px 8px' }}>
+          {business ? 'Business statement (PDF).' : 'Account statement (PDF).'} Need the data too?
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={downloadCsv} disabled={filtered.length === 0} style={chip(downloaded === 'csv', filtered.length > 0)}>
+            {downloaded === 'csv' ? <CheckCircle2 size={14} /> : <FileText size={14} />}{downloaded === 'csv' ? 'Downloaded' : 'CSV'}
+          </button>
+          <button onClick={downloadJson} disabled={filtered.length === 0} style={chip(downloaded === 'json', filtered.length > 0)}>
+            {downloaded === 'json' ? <CheckCircle2 size={14} /> : <FileJson size={14} />}{downloaded === 'json' ? 'Downloaded' : 'JSON'}
           </button>
         </div>
         {!canStatement && (
@@ -633,43 +538,6 @@ export function ExportsPage() {
           </div>
         )}
       </div>
-
-      {/* Records list */}
-      {filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '56px 20px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16 }}>
-          <div style={{ width: 48, height: 48, borderRadius: 12, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-            <Calendar size={22} color={C.t3} />
-          </div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 5 }}>No records in this period</div>
-          <div style={{ fontSize: 13, color: C.t3 }}>Try a different period or source filter.</div>
-        </div>
-      ) : (
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
-          {/* Table header */}
-          <div style={{
-            display: 'grid', gridTemplateColumns: '1fr auto',
-            padding: '10px 16px 8px',
-            borderBottom: `1px solid ${C.bdr}`,
-          }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Transaction</span>
-            <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Amount</span>
-          </div>
-          {filtered.map((rec, i) => (
-            <RecordRow key={`${rec.date}-${i}`} rec={rec} last={i === filtered.length - 1} />
-          ))}
-        </div>
-      )}
-
-      {/* Period info footer */}
-      {filtered.length > 0 && (
-        <div style={{ marginTop: 12, padding: '10px 14px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <X size={12} color={C.t3} />
-          <span style={{ fontSize: 11, color: C.t3 }}>
-            Showing {filtered.length} records from {fmtDate(from)} to {fmtDate(to)}.
-            Exported files use UTC timestamps.
-          </span>
-        </div>
-      )}
     </div>
   )
 }
