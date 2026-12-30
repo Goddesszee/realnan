@@ -12,7 +12,7 @@ import {
   cachedRampOrders, createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
-import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
+import { loadRecents, saveRecent, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
 import { NairaChip, NgFlag } from './NgFlag'
@@ -21,7 +21,7 @@ import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
 import { BankAmountPage } from './BankAmountPage'
 import { BankReviewSheet } from './BankReviewSheet'
-import { RecipientStep, phoneToAcct } from './RecipientStep'
+import { RecipientStep } from './RecipientStep'
 import { AccountGate } from './AccountGate'
 import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
@@ -88,25 +88,13 @@ type Mode = 'usdc' | 'ngn'
 /** Where the money comes from: the NAN dollar balance, or the naira held in the person's own naira account. */
 type Source = 'balance' | 'account'
 
-/** An account number or phone number typed on the Send page, as the ten-digit account number it stands for. */
-function typedAccount(raw: string): { acct: string; phone: boolean } {
-  const digits = raw.replace(/\D/g, '')
-  const ph = phoneToAcct(digits)
-  return ph ? { acct: ph, phone: true } : { acct: digits.slice(0, 10), phone: false }
+export function SendToBank() {
+  const goBack = useGoBack('cashout')
+  const frame = (node: ReactNode) => <PageShell title="Send to bank" onBack={goBack} hideInnerTitle>{node}</PageShell>
+  return <AccountGate wrap={frame} setupNote="Choose a PIN, then verify with your BVN or NIN.">{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
 }
 
-/**
- * Paying a bank account. It is part of the Send page: typing an account number there opens this in place (`initialAcct`, `onExit` to go back).
- * Opened on its own from the old Naira out entry it starts empty and leaves with the normal back.
- */
-export function SendToBank({ initialAcct, onExit }: { initialAcct?: string; onExit?: () => void } = {}) {
-  const back = useGoBack('cashout')
-  const goBack = onExit ?? back
-  const frame = (node: ReactNode) => <PageShell title="Send" onBack={goBack} hideInnerTitle>{node}</PageShell>
-  return <AccountGate wrap={frame} setupNote="Choose a PIN, then verify with your BVN or NIN.">{address => <NairaKycGate address={address}><SendFlow address={address} initialAcct={initialAcct} onExit={onExit} /></NairaKycGate>}</AccountGate>
-}
-
-function SendFlow({ address, initialAcct, onExit }: { address: string; initialAcct?: string; onExit?: () => void }) {
+function SendFlow({ address }: { address: string }) {
   const balance = useNanBalance(address)
   // The USDC the person pays with is the USDC in their own wallet on Arc: the personal wallet, or the business wallet while business is open.
   const { business, wallet: bizWallet } = useBusinessMode()
@@ -123,8 +111,7 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
   const circleTx = useCircleTransaction()
   const [progress, setProgress] = useState('')
   const logoOf = useBankLogos()
-  const backView = useGoBack('cashout')
-  const goBack = onExit ?? backView
+  const goBack = useGoBack('cashout')
   const setActiveView = useAppStore(s => s.setActiveView)
   const [saved, setRecents] = useState<BankRecent[]>(loadRecents)
 
@@ -135,8 +122,7 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
   const [source, setSource] = useState<Source>('balance')
   const [amount, setAmount] = useState('')
   const [bankCode, setBankCode] = useState('')
-  const [acct, setAcct] = useState(() => typedAccount(initialAcct ?? '').acct)
-  const [pickedName, setPickedName] = useState('')
+  const [acct, setAcct] = useState('')
   const [holder, setHolder] = useState<string | null>(null)
   const [typedName, setTypedName] = useState('')
   const [holderState, setHolderState] = useState<'idle' | 'checking' | 'ok' | 'manual' | 'bad'>('idle')
@@ -147,7 +133,7 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
   /** True while the chosen bank was found by the app (not picked by the person), so a different number starts the search again. */
   const autoBank = useRef(false)
   /** True while the number typed is a phone number: every bank is scanned for accounts linked to it, not just until the first hit. */
-  const [isPhone, setIsPhone] = useState(() => typedAccount(initialAcct ?? '').phone)
+  const [isPhone, setIsPhone] = useState(false)
   /** How often transfers to the chosen bank have gone through lately. */
   const [rate, setRate] = useState<BankTally | null>(null)
   const [memo, setMemo] = useState('')
@@ -407,7 +393,7 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('amount'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPickedName(''); setPin('')
+    setStage('amount'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPin('')
   }
   const shell = (title: string, onBack: () => void, node: ReactNode, action?: ReactNode) => (
     <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{title === 'Transfer' ? node : <><NairaChip />{node}</>}</PageShell>
@@ -426,7 +412,6 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
 
   // ── amount, then review (a sheet over the amount page) ─────────────────────
   if (stage === 'amount' || stage === 'review' || stage === 'paying') {
-    const named = holder ?? (typedName.trim() || pickedName)
     const symbol = mode === 'ngn' ? '₦' : '$'
     const balanceText = fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !walletReady ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`
     // The most that can be sent from the account that pays: all of the naira account, or the wallet less room for the fees.
@@ -450,19 +435,17 @@ function SendFlow({ address, initialAcct, onExit }: { address: string; initialAc
       <>
         <BankAmountPage
           onBack={goBack} onHistory={() => { loadHistory(); setStage('history') }}
-          recipient={{ name: named, line: `${spaced(acct)} | ${bank?.name ?? ''}`, bank: bank?.name, logo: bank ? logoOf(bank) : undefined }}
-          recipientReady={canNext && limits.configured}
           recipientEditor={(
             <>
               {!limits.configured && <div style={{ fontSize: 13.5, color: T2, fontFamily: F, marginBottom: 8 }}>Bank payouts are not available right now.</div>}
               <RecipientStep inline
                 banks={banks} acct={acct} bankCode={bankCode}
-                setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
+                setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
                 setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
                 matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
                 holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
                 canNext={canNext && limits.configured} onNext={() => undefined}
-                recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name) }}
+                recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account) }}
               />
             </>
           )}

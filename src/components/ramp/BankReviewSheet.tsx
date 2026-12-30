@@ -60,7 +60,7 @@ export function BankReviewSheet(p: BankReviewProps) {
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Review transaction" style={{ position: 'fixed', inset: 0, zIndex: 1400, fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       {/* The Send page behind, like the Swap page: paying side, a switch button, receiving side. */}
-      <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'var(--nan-bg, #fff)', display: 'flex', justifyContent: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
+      <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, background: 'var(--nan-bg, #fff)', display: 'flex', justifyContent: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
         <div style={{ width: '100%', maxWidth: 480, padding: '0 16px', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', height: 56 }}><span style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronLeft size={22} strokeWidth={2.2} /></span></div>
           <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', margin: '2px 2px 16px' }}>Send</div>
@@ -72,10 +72,10 @@ export function BankReviewSheet(p: BankReviewProps) {
           <Side left="Receiver" right="Est. receive" pill={<><BankLogo name={p.toBank || 'Bank'} src={p.logo} size={24} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.toBank}</span><ChevronDown size={16} color="var(--nan-text3)" /></>} amount={p.toAmount} />
         </div>
       </div>
-      <div onClick={() => { if (!p.paying) p.onClose() }} style={{ position: 'absolute', inset: 0, background: 'rgba(9,11,16,0.5)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }} />
+      <div onClick={() => { if (!p.paying) p.onClose() }} style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'rgba(9,11,16,0.5)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }} />
 
       {/* Review transaction */}
-      <div style={{ position: 'relative', marginTop: 'auto', width: '100%', maxWidth: 480, maxHeight: '86dvh', overflowY: 'auto', boxSizing: 'border-box', background: 'var(--nan-bg, #fff)', borderRadius: '28px 28px 0 0', padding: '16px 20px max(18px, env(safe-area-inset-bottom))', boxShadow: '0 -12px 40px rgba(0,0,0,0.25)' }}>
+      <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto', width: '100%', maxWidth: 480, maxHeight: '86dvh', overflowY: 'auto', boxSizing: 'border-box', background: 'var(--nan-bg, #fff)', borderRadius: '28px 28px 0 0', padding: '16px 20px max(18px, env(safe-area-inset-bottom))', boxShadow: '0 -12px 40px rgba(0,0,0,0.25)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 32 }}>
           <button type="button" onClick={p.onClose} disabled={p.paying} aria-label="Back" className="nan-key"
             style={{ width: 32, height: 32, minHeight: 0, padding: 0, border: 'none', background: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', cursor: 'pointer', opacity: p.paying ? 0.5 : 1 }}><ChevronLeft size={22} strokeWidth={2} /></button>
@@ -120,7 +120,7 @@ export function BankReviewSheet(p: BankReviewProps) {
         )}
 
         <button type="button" onClick={p.onPay} disabled={p.disabled} className="nan-key"
-          style={{ display: 'block', width: 'calc(100% - 12px)', height: 54, minHeight: 0, margin: '20px 6px 6px', borderRadius: 27, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.5 : 1, boxShadow: '0 0 0 3px var(--nan-bg, #fff), 0 0 0 5px var(--nan-blue)' }}>
+          style={{ display: 'block', width: '100%', height: 56, minHeight: 0, margin: '20px 0 4px', borderRadius: 28, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.5 : 1, boxShadow: p.disabled ? 'none' : '0 10px 22px rgba(18,89,245,0.26)' }}>
           {p.paying ? 'Sending…' : p.payLabel}
         </button>
       </div>

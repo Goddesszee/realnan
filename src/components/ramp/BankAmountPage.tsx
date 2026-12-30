@@ -4,19 +4,14 @@
  */
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronRight, Delete, History, PencilLine } from 'lucide-react'
+import { Delete, History, PencilLine } from 'lucide-react'
 import { RoundBack } from '../ui/RoundBack'
-import { BankLogo } from './BankLogo'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'swap'] as const
 
 export interface BankAmountProps {
   onBack: () => void
-  /** The person getting the money, once the account and bank are known. */
-  recipient: { name: string; line: string; bank?: string; logo?: string }
-  /** True when the account number, bank and holder name are all settled. */
-  recipientReady: boolean
   /** Where the account number and bank are entered (shown until they are settled, and again after Change). */
   recipientEditor: ReactNode
   /** Opens the list of past transfers. */
@@ -51,8 +46,6 @@ const group = (v: string): string => { const [i, d] = v.split('.'); return `${(i
 
 export function BankAmountPage(p: BankAmountProps) {
   const [noteOpen, setNoteOpen] = useState(!!p.note)
-  const [editing, setEditing] = useState(false)
-  const showEditor = !p.recipientReady || editing
   const del = () => p.onAmount(p.amount.slice(0, -1))
   const press = (k: string) => {
     const v = p.amount
@@ -71,32 +64,14 @@ export function BankAmountPage(p: BankAmountProps) {
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
-          <div style={{ flex: 1, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Send</div>
+          <div style={{ flex: 1, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Send to bank</div>
           {p.onHistory && <button type="button" className="nan-key" onClick={p.onHistory} aria-label="Transfer history" style={{ width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><History size={17} aria-hidden /></button>}
         </div>
 
         {/* Who gets it: a card holding the account number, the bank and the people paid before. Once settled it is one tidy row. */}
-        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 4, padding: showEditor ? '14px 14px 12px' : 6, borderRadius: 22, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
-          {showEditor ? (
-            <>
-              <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Recipient</div>
-              {p.recipientEditor}
-              {p.recipientReady && (
-                <button type="button" className="nan-key" onClick={() => setEditing(false)}
-                  style={{ width: '100%', height: 44, minHeight: 0, marginTop: 4, borderRadius: 22, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontFamily: SANS, fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>Use this account</button>
-              )}
-            </>
-          ) : (
-            <button type="button" onClick={() => setEditing(true)} aria-label={`Sending to ${p.recipient.name}. Tap to change`}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', borderRadius: 18, border: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
-              {p.recipient.bank && <BankLogo name={p.recipient.bank} src={p.recipient.logo} size={42} />}
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.recipient.name || 'Recipient'}</span>
-                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.recipient.line}</span>
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--nan-blue)', fontSize: 13.5, fontWeight: 600, flexShrink: 0 }}>Change<ChevronRight size={16} aria-hidden /></span>
-            </button>
-          )}
+        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 4, padding: '14px 14px 12px', borderRadius: 22, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Recipient</div>
+          {p.recipientEditor}
         </section>
 
         {/* The number, what it is worth, MAX and a note */}

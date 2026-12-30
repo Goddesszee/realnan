@@ -15,7 +15,7 @@ const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 
 /** A phone number as wallet apps (OPay, PalmPay and others) use it as an account number: without its leading 0. '' when it is not a phone number. */
-export const phoneToAcct = (digits: string): string => (digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits.length === 13 && digits.startsWith('234') ? digits.slice(3) : '')
+const phoneToAcct = (digits: string): string => (digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits.length === 13 && digits.startsWith('234') ? digits.slice(3) : '')
 
 export type HolderState = 'idle' | 'checking' | 'ok' | 'manual' | 'bad'
 
