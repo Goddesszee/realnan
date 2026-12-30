@@ -45,6 +45,7 @@ import { BalanceOverview, type OverviewRow } from '../home/BalanceOverview'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
+import { heldLines, valueHeld } from '../../lib/held-pockets'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
@@ -183,7 +184,7 @@ export function HomePage() {
   // What the bank accounts hold, in each account's own currency.
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const kesPerUsd = useFxRate('KES'), ghsPerUsd = useFxRate('GHS'), tzsPerUsd = useFxRate('TZS'), mxnPerUsd = useFxRate('MXN')
-  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
+  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd ?? prox.portfolio?.usdToNgnRate, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd }), [ngnPerUsd, prox.portfolio?.usdToNgnRate, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
   // The naira held in the person's naira account, as Proxim reports it. It is never made up from a dollar balance, so naira is only ever counted once.
   const vaNgn = prox.portfolio?.nairaVaBalanceNgn
   const nairaBalance = prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined
@@ -191,7 +192,9 @@ export function HomePage() {
   // balance, or the naira account's own figure), so a virtual account never goes missing from the Unified balance. Each currency is counted once.
   const proxFiat = useMemo(() => mergeProxFiat(prox.fiatHeld, prox.held, nairaBalance), [prox.fiatHeld, prox.held, nairaBalance])
   // Held in each currency, in dollars. USDC and EURC are shown from the wallet, never from this.
-  const bankUsd = Object.entries(proxFiat).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
+  // A currency with no exchange rate is named, never dropped from the total without saying so.
+  const heldValue = valueHeld(proxFiat, perUsd, prox.portfolio?.usdToNgnRate)
+  const bankUsd = heldValue.usd
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
   // One naira account per person: once someone has a naira account (either kind), the second kind is no longer offered. An account they already hold stays listed.
@@ -211,7 +214,9 @@ export function HomePage() {
   const convertingUsd = prox.portfolio?.pendingFiatToOnchainUsd ?? convs.reduce((n, c) => n + (c.amountUsd ?? 0), 0)
   const convActionNeeded = convs.some(c => c.actionNeeded)
   const arrivingUsd = Math.max(0, prox.pendingUsd || 0) + pendingFiatUsd + Math.max(0, convertingUsd)
-  const extraUsd = heldEurcUsd + arrivingUsd
+  // USDC Proxim holds for the person on other networks (Base, Gateway): theirs, counted in the total, but not spendable on Arc until it is moved.
+  const otherNetUsd = Math.max(0, Number(prox.portfolio?.onchain?.baseUsdc) || 0) + Math.max(0, Number(prox.portfolio?.onchain?.gatewayUsdc) || 0)
+  const extraUsd = heldEurcUsd + arrivingUsd + otherNetUsd
   const walletUsdNum = (isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd) + extraUsd
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
   const displayTotal = bankUsd > 0 || heldOnBankUsd > 0 || extraUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
@@ -436,7 +441,7 @@ export function HomePage() {
   const fiatRows = Object.entries(proxFiat).map(([code, amt]) => ({ code, usd: perUsd[code] ? amt / perUsd[code] : 0 })).filter(r => r.usd > 0)
   const knownUsd = walletUsdc + walletEurcUsd + heldOnBankUsd + extraUsd + fiatRows.reduce((n, r) => n + r.usd, 0)
   // When the bank side could not be read, the total is missing what it holds: say so instead of showing a lower figure as if it were complete.
-  const partialNote = prox.balanceFailed ? 'Some balances could not load. Pull to refresh.' : null
+  const partialNote = prox.balanceFailed ? 'Some balances could not load. Pull to refresh.' : heldValue.unpriced.length ? `${heldValue.unpriced.join(', ')} ${heldValue.unpriced.length === 1 ? 'is' : 'are'} waiting for an exchange rate, so the total is not complete yet.` : null
   const otherUsd = Math.max(0, (Number.isFinite(totalUsdNum) ? totalUsdNum : 0) - knownUsd)
   const dashboardData: DashboardData | undefined = dashboardHome ? {
     loading: homeLoading,
@@ -576,6 +581,7 @@ export function HomePage() {
 
       {accountsOpen && (() => {
         // Everything on its way to or from the accounts (already counted in the total as Arriving) and recent refunds, by account.
+        const pocketLines = (code: string) => heldLines(code, prox.portfolio?.fiatBalances ?? [], prox.portfolio?.nairaVaBalanceNgn)
         const fiatPending = (prox.portfolio?.fiatBalances ?? []).map(p => ({ currency: String(p.currency).toUpperCase(), pending: Number(p.pending) || 0 }))
         const pendingIn: Record<string, number> = {}
         for (const p of fiatPending) if (p.pending > 0) pendingIn[p.currency] = (pendingIn[p.currency] ?? 0) + p.pending
@@ -590,6 +596,8 @@ export function HomePage() {
             // Money still clearing into this account, and whether the person has the account at all (a missing one stays listed, so it is one tap to open).
             ...(pendingIn[code] > 0 ? { pendingText: `+${motionMoney(code, pendingIn[code])} clearing` } : {}),
             opened: !!banks[code] || bal > 0 || pendingIn[code] > 0 || (code === 'NGN' && nairaBalance !== undefined),
+            // Which account holds it, when more than one does (for example the dedicated naira account and a global naira account, or a company's pocket).
+            ...(pocketLines(code).length > 1 ? { held: pocketLines(code).map(l => ({ label: l.label, amountText: `${sym}${fmt2(l.amount)}`, ...(l.pending > 0 ? { pendingText: `+${sym}${fmt2(l.pending)} clearing` } : {}) })) } : {}),
           }
         }
         const leave = (fn: () => void) => () => { setAccountsOpen(false); fn() }
@@ -608,6 +616,7 @@ export function HomePage() {
             motion={motion}
             extras={[
               ...(isBiz && bw.canHaveWallet && bw.wallet === null ? [{ id: 'bizwallet', label: 'Business wallet', sub: bw.error || 'Create it to hold USDC and EURC', amountText: bw.creating ? 'Creating…' : 'Create', onClick: () => { void bw.create() } }] : []),
+              ...(otherNetUsd >= 0.01 ? [{ id: 'othernet', label: 'USDC on other networks', sub: 'Held for you on Base or Gateway. Not spendable on Arc until it is moved.', amountText: `$${fmt2(otherNetUsd)}`, onClick: () => undefined }] : []),
               ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Held money', sub: 'Waiting to move to your wallet', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
               ...(!isBiz && portfolio.nonArcNetworksWithBalance > 0 ? [{ id: 'chains', label: 'Other chains', sub: `${portfolio.nonArcNetworksWithBalance} ${portfolio.nonArcNetworksWithBalance === 1 ? 'network' : 'networks'}`, amountText: `$${portfolio.nonArcTotalUsd}`, onClick: leave(() => setTokenSheet('USDC')) }] : []),
             ]}

@@ -30,6 +30,7 @@ import { CARD_MIN_USD, CONVERT_MIN_USD } from '../src/lib/card-limits.js'
 import { INBOUND_FEES, isFeeAbsorbed, parseInboundFees, type InboundFee } from '../src/lib/inbound-fees.js'
 import { partnerFees } from './_proxim-fees.js'
 import { readRefunds } from './_proxim-refunds.js'
+import { ngnHeld } from '../src/lib/held-pockets.js'
 import { checkRecipient, type RiskTarget, type RiskVerdict } from './_proxim-risk.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
@@ -1549,8 +1550,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The naira held in the dedicated naira account is `nairaVaBalanceNgn`. Proxim's pockets can list a naira pocket of zero (for example a global naira account)
         // beside it, and a zero must never hide naira that is held: the larger of the two is the figure shown, and it counts in the held total.
         const vaNgn = known(r.nairaVaBalanceNgn) && Number(r.nairaVaBalanceNgn) >= 0 ? Number(r.nairaVaBalanceNgn) : undefined
-        if (vaNgn !== undefined && (byCurrency.NGN === undefined || vaNgn > byCurrency.NGN)) byCurrency.NGN = vaNgn
-        if (vaNgn !== undefined && vaNgn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = vaNgn
+        // The dedicated naira account (a naira-rail pocket, also reported as `nairaVaBalanceNgn`) counts once; a global naira account is a different account and adds to it.
+        const hasNgnPocket = fiatPockets.some(p => p.currency === 'NGN')
+        if (hasNgnPocket || vaNgn !== undefined) {
+          const ngn = ngnHeld(fiatPockets, vaNgn)
+          if (hasNgnPocket || ngn > (byCurrency.NGN ?? -1)) byCurrency.NGN = ngn
+          if (ngn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = ngn
+        }
         // Money held in the wallet's OWN Proxim account (when it is linked to the business account) is added: its held currencies and its naira account.
         if (own) {
           const ownHeld = readFiatBalances(own.fiatBalances)

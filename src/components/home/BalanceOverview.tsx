@@ -29,6 +29,8 @@ export interface OverviewRow {
   pendingText?: string
   /** False for a currency the person has no account in yet. It is still listed, so every account is one tap away. */
   opened?: boolean
+  /** Which account holds the money, one line each, when more than one does. */
+  held?: Array<{ label: string; amountText: string; pendingText?: string }>
 }
 export interface OverviewExtra { id: string; label: string; sub: string; amountText: string; onClick: () => void }
 
@@ -218,6 +220,21 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
                   style={{ flex: 1, height: 48, borderRadius: 24, border: 'none', background: i === 0 ? C.blue : C.isDark ? C.surf2 : '#F1F3F6', color: i === 0 ? '#fff' : C.text, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{a.label}</button>
               ))}
             </div>
+          )}
+          {r.held && r.held.length > 1 && (
+            <section aria-label="Where it is held" style={{ marginBottom: 14, borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', overflow: 'hidden' }}>
+              <div style={{ padding: '14px 16px 4px', fontSize: 14, fontWeight: 600, color: C.text }}>Where it is held</div>
+              {r.held.map((h, i) => (
+                <div key={h.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>{h.label}</span>
+                    {h.pendingText && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.blue }}>{mask(h.pendingText)}</span>}
+                  </span>
+                  <span style={{ fontSize: 14.5, fontWeight: 600, color: C.text, ...NUM }}>{mask(h.amountText)}</span>
+                </div>
+              ))}
+              <div style={{ height: 6 }} />
+            </section>
           )}
           {motionCards(motionFor(motion, r.id))}
           <div style={{ height: 14 }} />

@@ -30,3 +30,17 @@ Rules that keep it honest: never show pending as spendable; every pending line s
 ## Not done
 - `offramp.failed` carries no amount in Proxim's payload, so it is not turned into a refund line (the order still moves to failed as before).
 - The "On the way" list shows payouts in flight from the bank history Nαn already reads; it does not call Proxim for each payout.
+
+## Held fiat and global funds: what Proxim documents vs what Nαn did (30 Dec, second pass)
+
+Proxim: one call (`GET /wallets/:userId/balance`, or `GET /accounts/me` for our own account) returns every held pocket in `fiatBalances[]` (`currency`, `available`, `pending`, `accountRail`, `accountType`), the dedicated naira account in `nairaVaBalanceNgn`, the on-chain coins (`onchainUsdc`, `arcUsdc`, `baseUsdc`, `gatewayUsdc`, `solanaSplUsdc`), and Proxim's own totals (`totalUsd`, `totalNgn`, `fiatHoldingUsd`, `usdToNgnRate`).
+
+| Nαn did | Effect | Now |
+|---|---|---|
+| Naira: took the larger of the pockets and `nairaVaBalanceNgn` | A global naira account beside the dedicated one was hidden behind the larger figure | Dedicated naira account counted once, global naira account added (`ngnHeld`) |
+| One row per currency, rail and account type thrown away | No way to see the naira account vs a global one, or a company pocket | "Where it is held" list on the account page when more than one account holds a currency |
+| Total used Nαn's own exchange rates; a currency with no rate was skipped | Money could vanish from the total with no message | Currency named in a note; naira falls back to Proxim's `usdToNgnRate` |
+| `baseUsdc` and `gatewayUsdc` were read but never shown | USDC Proxim holds on Base or Gateway was missing from the total | Counted, listed as "USDC on other networks", marked not spendable on Arc |
+| Proxim's `totalUsd` never compared with Nαn's sum (an older note here said it was used) | A gap cannot be noticed | Not changed: `totalUsd` also covers business and personal for the owner account, so it is unsafe as a plain cross-check until tested with a live key |
+
+Best way forward: keep one balance call per account as the source of truth, show every pocket (never merge by currency alone), name anything that cannot be valued, and, once a live key is available, compare Nαn's sum with `totalUsd` for customer wallets and log the gap. `bun run proxim:check` with the live key prints the balance field names to confirm the rail values (`global`, `naira_only`, `naira_va`).
