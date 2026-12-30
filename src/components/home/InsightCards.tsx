@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpRight } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, NUM, ellipsis } from './shared'
@@ -30,6 +31,10 @@ interface Props {
   /** How much each changed against the period before, in percent. Null when there is nothing to compare with. */
   incomeChange?: number | null
   spendChange?: number | null
+  /** The money that came in, one point per day (week) or per week (month). */
+  incomeBars?: Bar[]
+  /** The money that went out, one point per day (week) or per week (month). */
+  spendBars?: Bar[]
 }
 
 const GOOD = (dark: boolean) => (dark ? '#3DD68C' : '#159B59')
@@ -72,79 +77,102 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
   )
 }
 
-const R = 40
-const SW = 12
-const CIRC = 2 * Math.PI * R
+const W = 300
+const H = 32
+const PAD = 5
+/** The two lines: the Nαn blue for what came in, a lighter blue for what went out. */
+const LIGHT_BLUE = '#6190F8'
 
-/** Financial overview: one card with a ring of what came in against what went out (two blues), and the two amounts beside it. Every figure comes from confirmed activity. */
-export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange }: Props) {
+/** A smooth line through the points (Catmull-Rom turned into curves), kept inside the box. */
+function curve(pts: Array<[number, number]>): string {
+  if (pts.length === 0) return ''
+  if (pts.length === 1) return `M${pts[0][0]},${pts[0][1]}`
+  let d = `M${pts[0][0]},${pts[0][1]}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2
+    const c1y = Math.min(H - 1, Math.max(1, p1[1] + (p2[1] - p0[1]) / 6))
+    const c2y = Math.min(H - 1, Math.max(1, p2[1] - (p3[1] - p1[1]) / 6))
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${c1y} ${p2[0] - (p3[0] - p1[0]) / 6},${c2y} ${p2[0]},${p2[1]}`
+  }
+  return d
+}
+
+/** One flow (money in, or money out): the total, how it changed, and a small chart with a point for each day (or week). */
+function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null; bars: Bar[]; caption: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const income = insight.tone === 'income'
+  const tone = income ? C.blue : LIGHT_BLUE
+  const Icon = income ? ArrowDownLeft : ArrowUpRight
+  const max = Math.max(...bars.map(b => b.value), 0)
+  const n = bars.length
+  const pts: Array<[number, number]> = bars.map((b, i) => [n > 1 ? (i / (n - 1)) * W : W / 2, max > 0 ? H - PAD - (b.value / max) * (H - PAD * 2) : H - PAD])
+  const line = curve(pts)
+  const area = pts.length > 1 ? `${line} L${W},${H} L0,${H} Z` : ''
+  const activeAt = bars.findIndex(b => b.active)
+  const active = activeAt >= 0 ? pts[activeAt] : null
+  const up = (pct ?? 0) >= 0
+  const pill = pct == null || hidden ? null : { text: `${up ? '+' : ''}${pct}%`, color: pct === 0 ? C.t3 : tone }
+  const soft = C.isDark ? C.surf : '#F5F6F8'
+  return (
+    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '10px 12px 8px', borderRadius: 20, background: soft, fontFamily: F, minWidth: 0, boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={15} strokeWidth={2.2} /></span>
+        <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
+      </div>
+      <div style={{ marginTop: 6, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div style={{ marginTop: 3, height: 20, display: 'flex', alignItems: 'center' }}>
+        {pill && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 20, padding: '0 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
+            {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
+          </span>
+        )}
+      </div>
+      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 4, height: H }}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
+          <defs>
+            <linearGradient id={`fo${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={tone} stopOpacity={C.isDark ? 0.32 : 0.28} />
+              <stop offset="100%" stopColor={tone} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {area && <path d={area} fill={`url(#fo${uid})`} />}
+          {line && <path d={line} fill="none" stroke={tone} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {active && max > 0 && (
+          <span aria-hidden style={{ position: 'absolute', left: `${(active[0] / W) * 100}%`, top: active[1], width: 8, height: 8, margin: '-4px 0 0 -4px', borderRadius: 4, background: tone }} />
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** Financial overview: money in and money out side by side, each with its total, change against the period before, and a small chart. Every figure comes from confirmed activity. */
+export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange, incomeBars = [], spendBars = [] }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   const soft = C.isDark ? C.surf : '#F5F6F8'
+  const caption = period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel
   const income = insights.find(i => i.tone === 'income')
   const spend = insights.find(i => i.tone === 'spend')
-  const inV = Math.max(0, income?.raw ?? 0), outV = Math.max(0, spend?.raw ?? 0)
-  const total = inV + outV
-  // Round ends need room: the two parts are drawn a little shorter so they do not run into each other.
-  const cap = SW
-  const gap = inV > 0 && outV > 0 ? 3 : 0
-  const inLen = total > 0 ? Math.max(0.01, (inV / total) * CIRC - cap - gap) : 0
-  const outLen = total > 0 ? Math.max(0.01, (outV / total) * CIRC - cap - gap) : 0
-  const inColor = C.blue
-  // Dark mode: one blue for what came in, a quiet grey for what went out.
-  const outColor = C.isDark ? '#566074' : '#7FA3FB'
-  const track = C.isDark ? C.bg : '#E6E9EF'
-  const pctOf = (v: number) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '0%')
-  const legend = [
-    { ins: income, color: inColor, v: inV, change: incomeChange, tone: 'in' as const },
-    { ins: spend, color: outColor, v: outV, change: spendChange, tone: 'out' as const },
-  ]
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
-      <div style={{ padding: C.isDark ? '16px 16px 18px' : '10px 12px 12px', borderRadius: 20, background: soft }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
-          <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 2, gap: 2, borderRadius: 15, background: C.isDark ? C.bg : '#FFFFFF', flexShrink: 0 }}>
-            {tabs.map(({ key, label }) => {
-              const active = period === key
-              return (
-                <button key={key} role="tab" aria-selected={active} onClick={() => onPeriod(key)} className="nan-home-hit"
-                  style={{ height: 24, minHeight: 24, padding: '0 10px', borderRadius: 12, border: 'none', fontFamily: F, fontSize: 11.5, fontWeight: 500, color: active ? (C.isDark ? C.text : '#fff') : C.t2, background: active ? (C.isDark ? C.surf2 : C.blue) : 'transparent' }}>
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+        <h2 title={caption} style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
+        <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 18, background: soft, flexShrink: 0 }}>
+          {tabs.map(({ key, label }) => {
+            const active = period === key
+            return (
+              <button key={key} role="tab" aria-selected={active} onClick={() => onPeriod(key)} className="nan-home-hit"
+                style={{ height: 30, minHeight: 30, padding: '0 14px', borderRadius: 15, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 500, color: active ? (C.isDark ? C.text : '#fff') : C.t2, background: active ? (C.isDark ? C.surf2 : C.blue) : 'transparent' }}>
+                {label}
+              </button>
+            )
+          })}
         </div>
+      </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: C.isDark ? 22 : 16, marginTop: C.isDark ? 16 : 8 }}>
-          <svg width={C.isDark ? 108 : 100} height={C.isDark ? 108 : 100} viewBox="0 0 100 100" role="img" aria-label={hidden ? 'Financial overview hidden' : `Received ${income?.value ?? ''}, spent ${spend?.value ?? ''}`} style={{ flexShrink: 0 }}>
-            <g transform="rotate(-90 50 50)" fill="none" strokeWidth={SW} strokeLinecap="round">
-              <circle cx="50" cy="50" r={R} stroke={track} strokeLinecap="butt" />
-              {inLen > 0 && <circle cx="50" cy="50" r={R} stroke={inColor} strokeDasharray={`${inLen} ${CIRC - inLen}`} strokeDashoffset={-(cap / 2)} />}
-              {outLen > 0 && <circle cx="50" cy="50" r={R} stroke={outColor} strokeDasharray={`${outLen} ${CIRC - outLen}`} strokeDashoffset={-(inLen + cap + gap + cap / 2)} />}
-            </g>
-          </svg>
-
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: C.isDark ? 16 : 10 }}>
-            {legend.map(({ ins, color, v, change, tone }) => ins && (
-              <div key={ins.id} style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span aria-hidden style={{ width: 18, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: C.text, whiteSpace: 'nowrap', ...ellipsis }}>{ins.label}</span>
-                  <span style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, ...NUM }}>{hidden ? '' : pctOf(v)}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 2, paddingLeft: 26 }}>
-                  <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: '19px', ...NUM, ...ellipsis }}>{hidden ? '••••' : ins.value}</span>
-                  {!hidden && change != null && (
-                    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 11, fontWeight: 500, color: change === 0 || tone === 'out' ? C.t2 : GOOD(C.isDark), ...NUM }}>
-                      {change >= 0 ? <ArrowUp size={10} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={10} strokeWidth={2.4} aria-hidden />}{change >= 0 ? '+' : ''}{change}%
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        {income && <FlowCard C={C} insight={income} hidden={hidden} pct={incomeChange} bars={incomeBars} caption={caption} />}
+        {spend && <FlowCard C={C} insight={spend} hidden={hidden} pct={spendChange} bars={spendBars} caption={caption} />}
       </div>
     </section>
   )

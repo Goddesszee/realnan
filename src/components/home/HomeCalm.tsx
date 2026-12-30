@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
-import { InsightCards, type Insight, type Period } from './InsightCards'
+import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
 import { ExchangeRates } from './ExchangeRates'
 import { BusinessHome } from './BusinessHome'
@@ -57,6 +57,8 @@ interface Props {
   incomeChange?: number | null
   spendChange?: number | null
   /** Formats a transaction amount in the same currency as the balance. */
+  incomeBars?: Bar[]
+  spendBars?: Bar[]
   formatTx?: (i: ActivityItem) => string
   /** The same amount in the currency of the balance, when the transaction was in another one. */
   equivTx?: (i: ActivityItem) => string | null
@@ -189,13 +191,12 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <div style={{ marginTop: 18 }}>
-              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} />
-            </div>
-
-            <div style={{ marginTop: 12 }} />
-
+            <div style={{ marginTop: 18 }} />
             <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+
+            <div style={{ marginTop: 18 }}>
+              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} />
+            </div>
 
             <ExchangeRates C={C} base={p.currencyCode} onAll={() => p.go('rates')} />
           </>
