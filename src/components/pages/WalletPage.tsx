@@ -23,7 +23,8 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
-import { AmountKeypad } from '../ui/AmountKeypad'
+import { BlueSheetPage } from '../ui/BlueSheetPage'
+import { NanMark } from '../NanMark'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
@@ -510,7 +511,7 @@ function useIsDesktop() {
   return isDesktop
 }
 
-type SendPrefill = { to: string; amount: string; note: string; currency: string }
+type SendPrefill = { to: string; amount: string; note: string; currency: string; /** Open the amount page with the recipient still to type. */ blank?: boolean }
 let lastPrefill: { v: SendPrefill; at: number } | null = null
 /**
  * The recipient typed or scanned on Home, handed over through storage. It is read once and removed, but kept in memory for a few
@@ -523,7 +524,7 @@ function takeSendPrefill(): SendPrefill | null {
     if (raw) {
       localStorage.removeItem('nan_send_prefill')
       const v = JSON.parse(raw) as SendPrefill
-      if (v && typeof v.to === 'string' && v.to) lastPrefill = { v, at: Date.now() }
+      if (v && typeof v.to === 'string' && (v.to || v.blank)) lastPrefill = { v, at: Date.now() }
     }
   } catch { /* storage unavailable */ }
   if (lastPrefill && Date.now() - lastPrefill.at > 8000) lastPrefill = null
@@ -553,7 +554,7 @@ function SendFlow({
   // Read send prefill written by App.tsx when the user arrives via the invoice ?send=1 deep-link
   const [initPrefill] = React.useState<SendPrefill | null>(takeSendPrefill)
 
-  const [step, setStep] = useState<SendStep>(initPrefill?.to ? 'amount' : 'recipient')
+  const [step, setStep] = useState<SendStep>(initPrefill?.to || initPrefill?.blank ? 'amount' : 'recipient')
   const [selectedToken, setSelectedToken] = useState<SendToken>(() => SEND_TOKENS.find(t => t.symbol === initPrefill?.currency) ?? SEND_TOKENS[0])
   const [recipient, setRecipient] = useState(initPrefill?.to ?? '')
   const [amount, setAmount] = useState(initPrefill?.amount ?? '')
@@ -562,7 +563,7 @@ function SendFlow({
   const [recipientError, setRecipientError] = useState('')
   const [amountError, setAmountError] = useState('')
   /** A calculation on the keypad is waiting for its second number: Continue waits until it is worked out. */
-  const [calcPending, setCalcPending] = useState(false)
+  const setActiveView = useAppStore(st => st.setActiveView)
   const [resolvedName, setResolvedName] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
@@ -1251,59 +1252,48 @@ function SendFlow({
         </div>
       )}
 
-      {/* ── Step: amount ── the clean send page: who, the amount, a note, the keypad, one button. */}
+      {/* ── Step: amount ── the Nαn money page: who, balance, amount, fees, keys, one slide. */}
       {displayStep === 'amount' && (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - 190px)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-            <button onClick={() => setStep('recipient')} aria-label="Back" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-              <ArrowLeft size={18} color="var(--nan-text)" />
-            </button>
-            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              {(recipientName || '?').trim()[0]?.toUpperCase()}
-            </span>
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: 'var(--nan-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{recipientName}</span>
-              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>{formatAddress(recipient)}</span>
-            </span>
-          </div>
-
-          <AmountKeypad
-            plain calc={false}
-            value={amount}
-            onChange={v => { setAmount(v); setAmountError('') }}
-            symbol={selectedToken.symbol}
-            availableText={`${formatBalance(rawNum)} ${selectedToken.symbol}`}
-            onMax={() => { setAmount(rawNum.toFixed(6).replace(/\.?0+$/, '')); setAmountError('') }}
-            error={amountError}
-            onPendingChange={setCalcPending}
-            caption={<>No Nαn fee · Sent on Arc{otherHint ? <><br /><span style={{ fontSize: 12, color: 'var(--nan-text3)' }}>{otherHint}</span></> : null}<RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} /></>}
-            between={(
-              <div style={{ display: 'flex', gap: 8, margin: '8px 0 4px' }}>
-                <button type="button" onClick={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }} aria-label={`Coin: ${selectedToken.symbol}. Tap to change`}
-                  style={{ flexShrink: 0, height: 48, padding: '0 12px 0 10px', borderRadius: 14, border: 'none', background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: SANS }}>
-                  <TokenLogo symbol={selectedToken.symbol} size={22} radius={11} />
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>{selectedToken.symbol}</span>
-                  <ChevronDown size={15} color="var(--nan-text3)" />
-                </button>
-                <label style={{ flex: 1, minWidth: 0, height: 48, padding: '0 14px', borderRadius: 14, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
-                    style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--nan-text)', fontFamily: SANS }} />
-                  <span style={{ fontSize: 12, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{note.length}/100</span>
-                </label>
+        <BlueSheetPage
+          strip={(
+            <>
+              <div style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.85, marginBottom: 8 }}>Send to</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, padding: '0 6px 0 6px', borderRadius: 14, background: 'rgba(255,255,255,0.2)', border: `1.5px solid ${recipientError ? '#FFB4B4' : 'transparent'}` }}>
+                <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 14, fontWeight: 600 }}>
+                  {recipient.startsWith('@') || resolvedName ? <NanMark height={13} bars={false} /> : (recipientName[0] ?? '?').toUpperCase()}
+                </span>
+                <input value={resolvedName ?? recipient} onChange={e => { setRecipient(e.target.value.trim().slice(0, 100)); setResolvedName(null); setRecipientError('') }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address"
+                  autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  style={{ flex: 1, minWidth: 0, height: 42, border: 'none', outline: 'none', background: 'transparent', color: '#fff', fontFamily: recipient.startsWith('@') || resolvedName ? SANS : 'var(--nan-mono)', fontSize: 14, textOverflow: 'ellipsis' }} />
               </div>
-            )}
-          />
-
-          <button
-            onClick={() => { if (!calcPending && validateAmount()) setStep('review') }}
-            disabled={calcPending || !(parseFloat(amount) > 0)}
-            style={{
-              opacity: calcPending || !(parseFloat(amount) > 0) ? 0.45 : 1, width: '100%', height: 54, borderRadius: 27, marginTop: 6,
-              background: 'var(--nan-blue)', border: 'none', color: '#fff', boxShadow: '0 10px 22px rgba(18,89,245,0.26)',
-              fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
-            }}
-          >Confirm</button>
-        </div>
+            </>
+          )}
+          balance={`${selectedToken.symbol === 'EURC' ? '€' : '$'}${formatBalance(rawNum)}`} onAdd={() => setActiveView('onramp')}
+          amountLabel="Send amount" amount={amount} onAmount={v => { setAmount(v); setAmountError('') }} prefix={selectedToken.symbol === 'EURC' ? '€' : '$'}
+          message={recipientError ? { text: recipientError, bad: true } : amountError ? { text: amountError, bad: true } : nameResolving ? { text: 'Finding that Nαn name…' } : null}
+          fees={[{ label: 'Nαn fee', value: 'None', strong: true }, { label: 'Network', value: 'Arc' }, { label: 'Arrives', value: 'Seconds' }]}
+          footnote={otherHint || undefined}
+          between={(
+            <div style={{ margin: '8px 0 0' }}>
+              <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
+              <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={() => { const i = SEND_TOKENS.findIndex(t => t.symbol === selectedToken.symbol); setSelectedToken(SEND_TOKENS[(i + 1) % SEND_TOKENS.length]); setAmountError('') }} aria-label={`Coin: ${selectedToken.symbol}. Tap to change`}
+                style={{ flexShrink: 0, height: 44, padding: '0 10px 0 8px', borderRadius: 14, border: 'none', background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: SANS }}>
+                <TokenLogo symbol={selectedToken.symbol} size={22} radius={11} />
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>{selectedToken.symbol}</span>
+                <ChevronDown size={15} color="var(--nan-text3)" />
+              </button>
+              <label style={{ flex: 1, minWidth: 0, height: 44, padding: '0 12px', borderRadius: 14, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input value={note} maxLength={100} onChange={e => setNote(e.target.value)} placeholder="What's this for?" aria-label="Note"
+                  style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 14.5, color: 'var(--nan-text)', fontFamily: SANS }} />
+                <span style={{ fontSize: 11.5, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{note.length}/100</span>
+              </label>
+              </div>
+            </div>
+          )}
+          swipeLabel="Swipe to continue" blocked={!(parseFloat(amount) > 0) || !recipient.trim()}
+          onSwipe={() => { void (async () => { if (!validateAmount() || !await validateRecipient()) return; setStep('review') })() }}
+        />
       )}
 
       {/* ── Step: note ── */}
