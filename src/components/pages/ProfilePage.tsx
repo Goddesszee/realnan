@@ -164,7 +164,8 @@ export function ProfilePage() {
     { key: 'name', icon: <AtSign />, label: biz ? 'Business Nαn name' : 'Nαn name', sub: biz ? (bizHandle ? bizHandle.replace(/^@/, '') : 'Get a pay link for your business') : nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
     ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
     ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
-    { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
+    // Personal statements live under More; the business keeps them here.
+    ...(biz ? [{ key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') } as RowOpts] : []),
     { key: 'email', icon: <Mail />, label: 'Email Nαn', sub: CONTACT_EMAIL, onClick: () => { window.location.href = CONTACT_MAILTO } },
     { key: 'x', icon: <ExternalLink />, label: 'Follow Nαn on X', sub: X_HANDLE, onClick: () => window.open(X_URL, '_blank', 'noopener') },
     ...(biz ? [] : [{ key: 'reset', icon: <RotateCcw />, label: 'Reset onboarding', onClick: () => { if (window.confirm('Reset onboarding? This will take you back to the welcome screen.')) { setOnboarding({ completed: false, step: 0 }); setActiveView('landing') } } } as RowOpts]),
