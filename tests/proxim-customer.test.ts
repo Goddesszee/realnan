@@ -903,6 +903,23 @@ test('a deposit webhook turns the held dollars into USDC and sends them to the p
   expect([...((store.get('proxim:sweepq') as Set<string> | undefined) ?? [])]).toEqual([])
 })
 
+test('a deposit received from a bank owes 3%, taken from the USDC after conversion and before the rest goes to the wallet', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const sent = heldProxim({ usd: 25 })
+  const { takeReceiveFee } = await import('../api/_proxim-customer')
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 25, reference: 'bank_25', senderName: 'A Sender', senderBank: 'A Bank' } }, 'dd1')
+  expect(sent.filter(c => c.url.endsWith('/transfers'))).toHaveLength(0)
+  await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  const transfers = sent.filter(c => c.url.endsWith('/transfers'))
+  const fee = transfers.find(c => (c.body as Record<string, unknown>)?.narration === 'NAN fee')
+  const toWallet = transfers.find(c => (c.body as Record<string, unknown>)?.narration === 'NAN to wallet')
+  // 3% of $25 is $0.75, taken first; the rest, $24.25, goes to the wallet
+  expect(Number(fee?.body?.amountUsdc)).toBeCloseTo(0.75, 6)
+  expect(Number(toWallet?.body?.amountUsdc)).toBeCloseTo(24.25, 6)
+  expect(transfers.indexOf(fee!)).toBeLessThan(transfers.indexOf(toWallet!))
+})
+
 test('held money under $5 is not converted (the banking partner refuses it) and is not retried forever; $5 and over is', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token })
@@ -1171,31 +1188,26 @@ test('an account that was open before the fees only starts paying the monthly fe
   expect((JSON.parse(String(store.get('acctsub:personal:-777:GBP'))) as { status: string }).status).toBe('active')
 })
 
-test('money received in another currency pays 3% of its dollar value, once per deposit, and naira and the owner pay none here', async () => {
+test('money received in another currency is written down as owing 3%, once per deposit, and nothing is charged at the deposit; naira and other events owe none here', async () => {
   const token = await activate()
   // any signed-in call tells the server whose Proxim id this is, so a deposit event can find the wallet
   await call({ action: 'cards', address: ME, token })
-  const was = globalThis.fetch
-  globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (String(url).includes('open.er-api.com')) return new Response(JSON.stringify({ rates: { EUR: 0.5, USD: 1 } }), { status: 200, headers: { 'content-type': 'application/json' } })
-    return was(url as never, init)
-  }) as unknown as typeof fetch
   const { takeReceiveFee } = await import('../api/_proxim-customer')
   const deposit = (currency: string, amount: number, reference: string) => ({ event: 'deposit.completed', data: { userId: -777, currency, amount, reference, senderName: 'Some Sender', senderBank: 'Some Bank' } })
   const feeCalls = () => calls.filter(c => c.url.endsWith('/transfers') && (c.body as Record<string, unknown>)?.narration === 'NAN fee')
+  const owedKeys = () => [...store.keys()].filter(k => k.startsWith('nanfee:owed:-777:'))
   await takeReceiveFee('deposit.completed', deposit('EUR', 100, 'dep_1'), 'd1')
-  expect(feeCalls()).toHaveLength(1)
-  // 100 EUR at 0.5 EUR per dollar is $200: 3% is $6
-  expect(Number((feeCalls()[0].body as Record<string, unknown>).amountUsdc)).toBeCloseTo(6, 6)
-  expect((feeCalls()[0].body as Record<string, unknown>).toAddress).toBe('0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2')
-  // the same deposit again charges nothing more
+  // nothing is taken at the deposit: the fee is taken from the USDC when the money is converted and moved on
+  expect(feeCalls()).toHaveLength(0)
+  expect(owedKeys()).toEqual(['nanfee:owed:-777:dep_1'])
+  // the same deposit again owes nothing more
   await takeReceiveFee('deposit.completed', deposit('EUR', 100, 'dep_1'), 'd1b')
-  expect(feeCalls()).toHaveLength(1)
+  expect(owedKeys()).toHaveLength(1)
   // naira has its own fee, and other events are left alone
   await takeReceiveFee('deposit.completed', deposit('NGN', 500_000, 'dep_2'), 'd2')
   await takeReceiveFee('payout.completed', deposit('EUR', 100, 'dep_3'), 'd3')
-  expect(feeCalls()).toHaveLength(1)
-  globalThis.fetch = was
+  expect(owedKeys()).toHaveLength(1)
+  expect(feeCalls()).toHaveLength(0)
 })
 
 test('money the person sends from their own wallet to fund a card is never charged the 3% received fee', async () => {

@@ -10,6 +10,7 @@ import { currencyFlag, useFxRates } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 import { AccountFeatures } from './AccountFeatures'
 import { Flag } from '../ui/Flag'
+import { ReceiveFeeNote, receiveFeeApplies, receiveFeeToast } from './ReceiveFeeNote'
 
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
 
@@ -38,7 +39,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
   /** True while a one-time naira transfer is open: nothing else on the naira page is shown beside it. */
   const [ordering, setOrdering] = useState(false)
   const hideRest = code === 'NGN' && !!address && ordering
-  const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(''), 1800) }).catch(() => toast.error('Could not copy')) }
+  const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(''), 1800); if (receiveFeeApplies(code)) toast.info(receiveFeeToast(cur)) }).catch(() => toast.error('Could not copy')) }
 
   return (
     <div style={{ fontFamily: F }}>
@@ -77,6 +78,8 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
           ))}
         </div>
       )}
+
+      {acct && !hideRest && <ReceiveFeeNote C={C} code={code} />}
 
       {acct && !hideRest && (
         <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"

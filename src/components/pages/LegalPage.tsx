@@ -31,7 +31,7 @@ export function TermsPage() {
         You must be at least 18 years old and legally permitted to use digital asset services in your jurisdiction. You are responsible for complying with all applicable laws.
       </Section>
       <Section title="4. Self-Custody and User Responsibility">
-        Nαn is non-custodial. You control your private keys and wallet. Nαn never has access to your funds. You are solely responsible for: (a) safeguarding your wallet credentials and recovery phrases; (b) all transactions you initiate or authorise; (c) any losses arising from lost credentials, sending to incorrect addresses, or smart contract interactions.
+        Nαn is non-custodial for your wallet: you control your private keys, and Nαn never has access to the funds in your wallet. Money held at our banking partner before it reaches your wallet is described in section 6A. You are solely responsible for: (a) safeguarding your wallet credentials and recovery phrases; (b) all transactions you initiate or authorise; (c) any losses arising from lost credentials, sending to incorrect addresses, or smart contract interactions.
       </Section>
       <Section title="5. Agent Wallet">
         The Agent Wallet feature allows an AI agent to submit payment transactions within limits you set. You acknowledge that: (a) you authorise all Agent Wallet transactions within the limits you configure; (b) Nαn is not liable for agent-initiated transactions that fall within your configured permissions; (c) you should set conservative spending limits.
@@ -45,10 +45,15 @@ export function TermsPage() {
         • Loading or topping up a card: 3%<br />
         • Safe payments (marketplace): 1%, taken from the seller's payout<br />
         • Naira deposits and bank payouts: 0.6%, at most ₦15,000<br />
-        • Receiving money in other currencies and converting it to USDC: free<br />
+        • Receiving money in another currency (a bank transfer into your USD, EUR, GBP, CAD, AED, MXN, KES, GHS or TZS account): 3% of its dollar value. It is taken from the money when it is converted to USDC and before it is sent to your wallet, so what reaches your wallet is the amount after the fee. If your balance in that currency is under $5 it stays where it is, and the fee is taken when it is converted or sent<br />
         • Sending money out in another currency (payouts): 3%, taken when you send<br />
+        • Opening an account outside Africa (USD, GBP, EUR, CAD, AED, MXN): $1 once, and a monthly fee for keeping it (our banking partner's monthly charge plus $0.50), shown before you agree. Naira, Kenyan shilling, Ghana cedi and Tanzanian shilling accounts have no account fees<br />
+        • Converting money held in another currency to USDC, and loading a card, need at least $5<br />
         • Nαn name: 2 USDC for 1 year, 3 USDC for 2 years, 8 USDC for 5 years<br />
         Network fees are paid in USDC on Arc. Our payment partners may add their own fees, which are shown at checkout. Fee rates may change with 30 days' notice.
+      </Section>
+      <Section title="6A. Money held at our banking partner">
+        Money you receive into a bank account in another currency is held for you by our banking partner until it is converted to USDC and sent to your own wallet. Until then it is not in your wallet. You authorise Nαn to instruct the partner to convert it, to take the fees in section 6 from it, and to send the rest to your wallet. Fees that could not be taken at that moment stay owed and are taken the next time money is moved. Once money is in your own wallet, Nαn cannot move it.
       </Section>
       <Section title="7. Prohibited Activities">
         You may not use Nαn for: money laundering, terrorist financing, sanctions evasion, fraud, or any activity prohibited under applicable law.

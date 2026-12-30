@@ -9,6 +9,7 @@ import { accountCurrencyOpen } from '../../lib/account-currencies'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 import { Flag } from '../ui/Flag'
+import { ReceiveFeeNote, receiveFeeApplies, receiveFeeToast } from './ReceiveFeeNote'
 
 interface Props { C: NanTheme; byCode: Record<string, Acct>; open?: string; /** Called after an account is created so the list can refresh. */ onChanged: () => void; /** Identity check for the global accounts is approved. */ verified?: boolean; /** When set, tapping a currency opens its own card instead of expanding in the list. */ onOpen?: (code: string) => void; /** Only these currencies, in this order. Without it every currency shows. */ codes?: readonly string[] }
 
@@ -18,7 +19,7 @@ const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBA
 export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen, codes }: Props) {
   const [expanded, setExpanded] = useState(open ?? '')
   const [copied, setCopied] = useState('')
-  const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(""), 1800) }).catch(() => toast.error("Could not copy")) }
+  const copy = (v: string, code: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(""), 1800); if (receiveFeeApplies(code)) toast.info(receiveFeeToast(displayCode(code))) }).catch(() => toast.error("Could not copy")) }
 
   return (
     <section aria-label="Bank accounts" style={{ fontFamily: F }}>
@@ -48,10 +49,11 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen,
                     <span style={{ color: C.t2 }}>{k}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: COPY_ROWS.has(k) ? MONO : F, fontWeight: 600, minWidth: 0, wordBreak: 'break-all', textAlign: 'right' }}>
                       {v}
-                      {COPY_ROWS.has(k) && <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ border: 'none', background: 'none', padding: 2, color: C.blue, display: 'flex', cursor: 'pointer' }}>{copied === v ? <Check size={14} /> : <Copy size={14} />}</button>}
+                      {COPY_ROWS.has(k) && <button onClick={() => copy(v, code)} aria-label={`Copy ${k}`} style={{ border: 'none', background: 'none', padding: 2, color: C.blue, display: 'flex', cursor: 'pointer' }}>{copied === v ? <Check size={14} /> : <Copy size={14} />}</button>}
                     </span>
                   </div>
                 ))}
+                <ReceiveFeeNote C={C} code={code} />
               </div>
             )}
           </div>

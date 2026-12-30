@@ -23,6 +23,7 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
+import { AmountKeypad } from '../ui/AmountKeypad'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
@@ -559,6 +560,8 @@ function SendFlow({
   const [note, setNote] = useState(initPrefill?.note ?? '')
   const [recipientError, setRecipientError] = useState('')
   const [amountError, setAmountError] = useState('')
+  /** A calculation on the keypad is waiting for its second number: Continue waits until it is worked out. */
+  const [calcPending, setCalcPending] = useState(false)
   const [resolvedName, setResolvedName] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
@@ -1264,36 +1267,15 @@ function SendFlow({
               )
             })}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Amount</div>
-          <div style={{ position: 'relative' }}>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={amount}
-              onChange={e => { setAmount(e.target.value); setAmountError('') }}
-              autoFocus
-              style={{
-                width: '100%', padding: '14px 72px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
-                background: 'var(--nan-surface2)', border: `1.5px solid ${amountError ? '#EF4444' : 'var(--nan-bdr)'}`,
-                color: 'var(--nan-text)', fontSize: 22, fontWeight: 600, fontFamily: 'var(--nan-mono)', outline: 'none',
-              }}
-            />
-            <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)' }}>
-              {selectedToken.symbol}
-            </span>
-          </div>
-          {amountError && <p style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>{amountError}</p>}
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 12 }}>
-            <span style={{ fontSize: 13, color: 'var(--nan-text3)' }}>
-              Available: <strong style={{ color: 'var(--nan-text)' }}>{formatBalance(rawNum)} {selectedToken.symbol}</strong>
-            </span>
-            <button onClick={() => { setAmount(rawNum.toFixed(6)); setAmountError('') }}
-              style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: SANS }}>
-              MAX
-            </button>
-          </div>
+          <AmountKeypad
+            value={amount}
+            onChange={v => { setAmount(v); setAmountError('') }}
+            symbol={selectedToken.symbol}
+            availableText={`${formatBalance(rawNum)} ${selectedToken.symbol}`}
+            onMax={() => { setAmount(rawNum.toFixed(6).replace(/\.?0+$/, '')); setAmountError('') }}
+            error={amountError}
+            onPendingChange={setCalcPending}
+          />
 
           <p style={{ fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45, margin: '0 0 12px' }}>{otherHint}</p>
           <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
@@ -1314,8 +1296,10 @@ function SendFlow({
           </div>
 
           <button
-            onClick={() => { if (validateAmount()) setStep('note') }}
+            onClick={() => { if (!calcPending && validateAmount()) setStep('note') }}
+            disabled={calcPending}
             style={{
+              opacity: calcPending ? 0.5 : 1,
               width: '100%', height: 50, borderRadius: 12,
               background: 'var(--nan-blue)', border: 'none', color: '#fff',
               fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,

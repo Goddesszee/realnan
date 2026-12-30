@@ -9,7 +9,7 @@
 | Money | NAN fee |
 |---|---|
 | Naira deposit and naira payout | 0.6%, at most ₦15,000 |
-| Money received in another currency | 3% of its dollar value, taken from the person's account when a bank deposit completes (`takeReceiveFee`, once per deposit reference). Dollars and euros are charged only when the deposit names a bank sender, so money the person moves themselves (funding a card, money off a card, refunds) is never charged |
+| Money received in another currency | 3% of its dollar value, written down as owed when a bank deposit completes (`takeReceiveFee`, once per deposit reference) and taken from the USDC after Proxim converts the held money (from $5 up) and before it goes to the person's wallet (`collectOwedReceiveFees` in `api/_receive-fee.ts`, called by `sweepHeld`). A fee that cannot be taken stays owed and is taken on the next move. Dollars and euros are charged only when the deposit names a bank sender, so money the person moves themselves (funding a card, money off a card, refunds) is never charged |
 | Payout in another currency | 3% |
 | Card creation and top-up | 3% of every load, at least $0.10 and at most $50 |
 | Opening an account outside Africa | $1, paid before the account is made: from the wallet (USDC, or EURC swapped to USDC), read from the chain (`acct-fee-quote`, `acct-fee-claim`), or from held money with the PIN (`fundFrom: 'held'`); then `global-account-open` with `agree: true` |

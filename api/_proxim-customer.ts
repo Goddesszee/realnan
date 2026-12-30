@@ -32,6 +32,7 @@ import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { collectDueFees } from './_acct-fee-collect.js'
+import { collectOwedReceiveFees, recordOwedReceiveFee } from './_receive-fee.js'
 import { accountFeesOff, isOpenFeeWaived } from './_acct-fee-waiver.js'
 import { normStatus, saveContact } from './_contacts.js'
 
@@ -834,10 +835,16 @@ export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o:
     // Money normally sits in the wallet, not here, so this is the moment an account's monthly fee that is due or unpaid can be taken: out of this money, before the rest goes on.
     // A fee that cannot be taken (or any failure) never stops the money from moving.
     if (amt >= 1) {
-      const dues = await collectDueFees(kv as never, { gid: uid, kind, availableMicro: Math.round(now.usdc * 1e6) }).catch(() => ({ takenMicro: 0, paid: [] as string[] }))
-      if (dues.takenMicro > 0) {
-        amt = Math.floor((now.usdc - dues.takenMicro / 1e6) * 100) / 100
-        if (amt < 0.25) return ok({ settled: 0, converted, left, reason: 'fees_taken', feesTakenUsd: dues.takenMicro / 1e6 })
+      let spendable = now.usdc
+      // Nαn's 3% on money received in another currency comes first, out of this USDC, before anything goes to the wallet.
+      const owed = await collectOwedReceiveFees(kv as never, (body, key) => post('/transfers', body, key), { gid: uid, availableMicro: Math.round(spendable * 1e6), rateOf: unitsPerUsd })
+      spendable -= owed.takenMicro / 1e6
+      const dues = await collectDueFees(kv as never, { gid: uid, kind, availableMicro: Math.round(spendable * 1e6) }).catch(() => ({ takenMicro: 0, paid: [] as string[] }))
+      spendable -= dues.takenMicro / 1e6
+      const taken = owed.takenMicro + dues.takenMicro
+      if (taken > 0) {
+        amt = Math.floor(spendable * 100) / 100
+        if (amt < 0.25) return ok({ settled: 0, converted, left, reason: 'fees_taken', feesTakenUsd: taken / 1e6 })
       }
     }
     try {
@@ -953,13 +960,11 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     if (typeof (await loadLinkedFor(who.address, who.kind).catch(() => null))?.ownerUserId === 'number') return
     // The app is funding a card, payout or network send from this person's wallet right now: dollars and euros arriving in that window are their own money.
     if ((code === 'USD' || code === 'EUR') && await kv.get(`proxim:settlehold:${c.userId}`).catch(() => null)) return
-    const rate = await unitsPerUsd(code)
-    if (!rate) { console.warn(`[receive-fee] no rate for ${code}: fee not taken`); return }
-    const feeMicro = intlFeeMicro(amount / rate)
-    if (!(feeMicro > 0)) return
     const ref = String(data.reference ?? data.id ?? deliveryId ?? '').replace(/[^A-Za-z0-9]/g, '_').slice(0, 80)
     if (!ref) return
-    await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid: c.userId, attempt: `recv_${ref}`, feeMicro, kind: 'receive' })
+    // Nothing is taken now. The deposit is written down as owing 3%, and the fee is taken from the USDC when the held money is converted and moved on
+    // (see sweepHeld). The partner converts only $5 and over, so a fee taken at this moment from a small balance could not be paid at all.
+    await recordOwedReceiveFee(kv as never, c.userId, ref, { code, amount })
   } catch (e) { console.warn(`[receive-fee] not taken: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
 }
 
