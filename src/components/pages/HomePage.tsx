@@ -582,16 +582,16 @@ export function HomePage() {
         const leave = (fn: () => void) => () => { setAccountsOpen(false); fn() }
         const eurcAmt = isBiz ? (bizWallet ? bw.eurc : 0) : Number(portfolio.byToken.EURC.quantity) || 0
         const stableActions = [{ label: 'Add money', onClick: leave(addMoney) }, { label: 'Send', onClick: leave(() => setSendOpen(true)) }]
-        const codes = strip.filter(x => x.id !== 'wallet').map(x => x.id)
-        const hasNaira = codes.includes('NGN') || nairaBalance !== undefined
+        // Every currency, the ones holding money first and Naira ahead of the rest.
+        const currencyRows = [...BANK_CURRENCIES].map(fiatRow)
+          .map((r, i) => ({ r, i })).sort((a, b) => (b.r.usd > 0 ? 1 : 0) - (a.r.usd > 0 ? 1 : 0) || b.r.usd - a.r.usd || (a.r.id === 'NGN' ? -1 : 0) - (b.r.id === 'NGN' ? -1 : 0) || a.i - b.i).map(x => x.r)
         return (
           <BalanceOverview C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0}
             stables={[
               { id: 'USDC', label: 'USDC', sub: 'USD Coin · Arc', token: 'USDC', usd: walletUsdc, amountText: `$${fmt2(walletUsdc)}`, fmt: n => `$${fmt2(n)}`, actions: stableActions },
               { id: 'EURC', label: 'EURC', sub: 'Euro Coin · Arc', token: 'EURC', usd: walletEurcUsd, amountText: `€${fmt2(eurcAmt)}`, fmt: n => `€${fmt2(n)}`, actions: stableActions },
             ]}
-            currencies={codes.filter(c => c !== 'NGN' && c !== 'NGN2').map(fiatRow)}
-            naira={hasNaira ? fiatRow('NGN') : undefined}
+            currencies={currencyRows}
             extras={[
               ...(isBiz && bw.canHaveWallet && bw.wallet === null ? [{ id: 'bizwallet', label: 'Business wallet', sub: bw.error || 'Create it to hold USDC and EURC', amountText: bw.creating ? 'Creating…' : 'Create', onClick: () => { void bw.create() } }] : []),
               ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Held money', sub: 'Waiting to move to your wallet', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
@@ -611,7 +611,6 @@ export function HomePage() {
                 </div>
               </>
             )}
-            onRefresh={() => { prox.reload(); portfolio.refetch() }}
             onReport={leave(() => setActiveView('exports'))}
             onClose={() => setAccountsOpen(false)} />
         )

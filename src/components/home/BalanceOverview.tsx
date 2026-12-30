@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Banknote, ChevronRight, Coins, Gift, Globe, RefreshCw } from 'lucide-react'
+import { ChevronRight, Gift } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { RoundBack } from '../ui/RoundBack'
@@ -33,20 +33,17 @@ type Level = { t: 'home' } | { t: 'group'; g: 'stables' | 'currencies' } | { t: 
  * The full-page balance. The top shows the unified balance, then a row of boxes (stablecoins, currencies, naira, rewards), then every asset down the page.
  * Tapping a box or an asset opens its own full page with the balance in that currency and its chart, and back steps up one page at a time.
  */
-export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencies, naira, extras, rewards, footer, onRefresh, onReport, onClose }: {
+export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencies, extras, rewards, footer, onReport, onClose }: {
   C: NanTheme
   hidden: boolean
   money: (usd: number) => string
   totalUsd: number
   stables: OverviewRow[]
   currencies: OverviewRow[]
-  naira?: OverviewRow
   extras: OverviewExtra[]
   /** Omitted for a business, which has no rewards. */
   rewards?: { onOpen: () => void; uses?: number }
   footer?: ReactNode
-  /** Reloads every balance; the circle arrow beside "Your assets". */
-  onRefresh?: () => void
   /** Opens the statement download. */
   onReport?: () => void
   onClose: () => void
@@ -63,7 +60,7 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
   })
 
   const mask = (s: string) => (hidden ? '••••' : s)
-  const all: OverviewRow[] = [...stables, ...currencies, ...(naira ? [naira] : [])]
+  const all: OverviewRow[] = [...stables, ...currencies]
   const sum = (rows: OverviewRow[]) => rows.reduce((n, r) => n + r.usd, 0)
   const byId = (id: string) => all.find(r => r.id === id)
   const icon = (r: Pick<OverviewRow, 'token' | 'flagCode' | 'id'>, size: number) => r.token ? <TokenLogo symbol={r.token} size={size} /> : <FlagBadge code={r.flagCode ?? r.id} size={size} />
@@ -91,16 +88,23 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
     </button>
   )
 
-  const box = (key: string, Icon: typeof Coins, label: string, value: string, onClick: () => void) => (
+  const ringBg = C.isDark ? C.surf : '#FFFFFF'
+  const overlap = (items: ReactNode[]) => (
+    <span aria-hidden style={{ display: 'flex', height: 36, alignItems: 'center' }}>
+      {items.map((it, i) => <span key={i} style={{ marginLeft: i ? -9 : 0, display: 'flex', borderRadius: '50%', boxShadow: `0 0 0 2.5px ${ringBg}` }}>{it}</span>)}
+    </span>
+  )
+  const box = (key: string, art: ReactNode, label: string, value: string, onClick: () => void) => (
     <button key={key} onClick={onClick} className="nan-home-hit" aria-label={`${label} ${value}`}
-      style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14, padding: 14, borderRadius: 22, border: `1px solid ${C.bdr}`, background: C.isDark ? C.surf : '#FFFFFF', fontFamily: F, color: C.text, textAlign: 'left', cursor: 'pointer' }}>
-      <span style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-blue-dim)', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={2} /></span>
+      style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, padding: '14px 12px 12px', borderRadius: 22, border: `1px solid ${C.bdr}`, background: C.isDark ? C.surf : '#FFFFFF', fontFamily: F, color: C.text, textAlign: 'left', cursor: 'pointer' }}>
+      {art}
       <span style={{ minWidth: 0, maxWidth: '100%' }}>
-        <span style={{ display: 'block', fontSize: 13.5, color: C.t3 }}>{label}</span>
-        <span style={{ display: 'block', fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...NUM }}>{mask(value)}</span>
+        <span style={{ display: 'block', fontSize: 13.5, fontWeight: 500, lineHeight: 1.25 }}>{label}</span>
+        <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...NUM }}>{mask(value)}</span>
       </span>
     </button>
   )
+  const flagCodes = currencies.slice(0, 3).map(c => c.flagCode ?? c.id)
 
   let title = 'Balance'
   let content: ReactNode = null
@@ -110,26 +114,20 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
         <BalanceHeroCard C={C} hidden={hidden} label="Unified balance" big={money(totalUsd)} money={money} />
 
         <h2 style={{ margin: '22px 2px 10px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Quick access</h2>
-        <div role="group" aria-label="Balance groups" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          {box('stables', Coins, 'Stablecoins', money(sum(stables)), () => open({ t: 'group', g: 'stables' }))}
-          {box('currencies', Globe, 'Currencies', money(sum(currencies)), () => open({ t: 'group', g: 'currencies' }))}
-          {naira && box('naira', Banknote, 'Naira', naira.amountText, () => open({ t: 'asset', id: naira.id }))}
-          {rewards && box('rewards', Gift, 'Rewards', 'View', () => open({ t: 'rewards' }))}
+        <div role="group" aria-label="Balance groups" style={{ display: 'grid', gridTemplateColumns: `repeat(${rewards ? 3 : 2}, minmax(0, 1fr))`, gap: 10 }}>
+          {box('stables', overlap([<TokenLogo key="u" symbol="USDC" size={30} />, <TokenLogo key="e" symbol="EURC" size={30} />]), 'Stablecoins', money(sum(stables)), () => open({ t: 'group', g: 'stables' }))}
+          {box('currencies', overlap(flagCodes.map(c => <FlagBadge key={c} code={c} size={30} />)), 'Currencies', money(sum(currencies)), () => open({ t: 'group', g: 'currencies' }))}
+          {rewards && box('rewards', <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-blue-dim)', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Gift size={18} strokeWidth={2} /></span>, 'Rewards', 'View', () => open({ t: 'rewards' }))}
         </div>
 
         <div style={{ marginTop: 14 }}>
           <AllocationDonut C={C} hidden={hidden} slices={[
             { label: 'Stablecoins', usd: sum(stables) },
             { label: 'Currencies', usd: sum(currencies) },
-            ...(naira ? [{ label: 'Naira', usd: naira.usd }] : []),
           ]} />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '22px 2px 4px' }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your assets</h2>
-          {onRefresh && <button onClick={onRefresh} aria-label="Refresh balances" style={{ width: 32, height: 32, borderRadius: 16, border: 'none', background: C.isDark ? C.surf2 : '#F1F3F6', color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><RefreshCw size={15} /></button>}
-        </div>
-        {all.map(row)}
+        <div style={{ height: 8 }} />
         {extras.map(x => (
           <button key={x.id} onClick={x.onClick} className="nan-home-hit"
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 64, padding: '8px 0', border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text, cursor: 'pointer' }}>
