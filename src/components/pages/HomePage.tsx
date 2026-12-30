@@ -38,10 +38,11 @@ import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
-import { BANK_CURRENCIES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
+import { BANK_CURRENCIES, BANK_TITLES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyChooser } from '../home/AddMoneyChooser'
-import { GlobalBalances, UnifiedBreakdown } from '../home/GlobalBalances'
+import { GlobalBalances } from '../home/GlobalBalances'
+import { AccountsBalance } from '../home/AccountsBalance'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { callCustomer } from '../../lib/proxim-customer'
@@ -574,12 +575,24 @@ export function HomePage() {
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
           <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Accounts</div>
           <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>Your money, in every currency.</div>
-          <UnifiedBreakdown C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0} parts={[
-            { label: isBiz ? 'Business wallet' : 'Wallet', hint: 'USDC, EURC and other coins you hold', usd: isBiz ? bizWalletUsd : Math.max(0, Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) || 0) },
-            { label: 'Held at the bank', hint: 'USDC and EURC waiting to move to your wallet', usd: heldOnBankUsd + heldEurcUsd },
-            { label: 'Other currencies', hint: 'Money in your euro, pound and other accounts', usd: bankUsd },
-            { label: 'Arriving', hint: 'Being converted to USDC', usd: arrivingUsd },
-          ]} />
+          <AccountsBalance C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0}
+            options={[
+              { id: 'unified', label: 'Unified', headline: money(Number.isFinite(totalUsdNum) ? totalUsdNum : 0), fmt: n => money(n) },
+              { id: 'USDC', label: 'USDC', token: 'USDC', headline: `$${fmt2(walletUsdc)}`, sub: 'Arc network', fmt: n => `$${fmt2(n)}` },
+              { id: 'EURC', label: 'EURC', token: 'EURC', headline: `€${fmt2(isBiz ? (bizWallet ? bw.eurc : 0) : Number(portfolio.byToken.EURC.quantity) || 0)}`, sub: 'Arc network', fmt: n => `€${fmt2(n)}` },
+              ...strip.filter(x => x.id !== 'wallet').map(x => ({
+                id: x.id, label: x.label, flagCode: x.id,
+                headline: `${currencySymbol(x.id) || `${x.id} `}${fmt2(banks[x.id]?.balance ?? prox.held[x.id] ?? (x.id === 'NGN' ? nairaBalance : undefined) ?? 0)}`,
+                sub: BANK_TITLES[x.id] ?? undefined,
+                fmt: (n: number) => `${currencySymbol(x.id) || `${x.id} `}${fmt2(n)}`,
+              })),
+            ]}
+            parts={[
+              { label: isBiz ? 'Business wallet' : 'Wallet', hint: 'USDC, EURC and other coins you hold', usd: isBiz ? bizWalletUsd : Math.max(0, Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) || 0) },
+              { label: 'Held at the bank', hint: 'USDC and EURC waiting to move to your wallet', usd: heldOnBankUsd + heldEurcUsd },
+              { label: 'Other currencies', hint: 'Money in your euro, pound and other accounts', usd: bankUsd },
+              { label: 'Arriving', hint: 'Being converted to USDC', usd: arrivingUsd },
+            ]} />
           <CreditStatus C={C} reasons={creditReasons({
             held: Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.code !== 'NGN2'),
             pending: (prox.portfolio?.fiatBalances ?? []).map(p => ({ code: p.currency, pending: p.pending })),

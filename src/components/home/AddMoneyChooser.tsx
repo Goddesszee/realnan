@@ -72,7 +72,6 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
           <RoundBack onClick={() => setStep('choose')} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
-            <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.3 }}>You get USDC in your wallet</div>
           </div>
         </div>
         <AmountKeypad plain calc compact value={amount} onChange={setAmount} symbol="USD" onPendingChange={setPending}
