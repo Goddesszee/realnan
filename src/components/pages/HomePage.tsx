@@ -612,6 +612,7 @@ export function HomePage() {
               </>
             )}
             onRefresh={() => { prox.reload(); portfolio.refetch() }}
+            onReport={leave(() => setActiveView('exports'))}
             onClose={() => setAccountsOpen(false)} />
         )
       })()}
