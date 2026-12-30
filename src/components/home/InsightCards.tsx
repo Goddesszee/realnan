@@ -78,7 +78,7 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
 }
 
 const W = 300
-const H = 84
+const H = 44
 const PAD = 6
 
 /** A smooth line through the points (Catmull-Rom turned into curves), kept inside the box. */
@@ -113,21 +113,18 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
   const good = up === income
   const pill = pct == null || hidden ? null : { text: `${up ? '+' : ''}${pct}%`, color: pct === 0 ? C.t3 : good ? GOOD(C.isDark) : BAD(C.isDark) }
   const soft = C.isDark ? C.surf2 : '#F5F6F8'
+  const tint = income ? (C.isDark ? 'rgba(18,89,245,0.16)' : '#E8EFFD') : soft
+  const first = bars[0]?.label, last = bars[n - 1]?.label
   return (
-    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '14px 14px 10px', borderRadius: 22, background: soft, fontFamily: F, minWidth: 0 }}>
+    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '12px 14px 10px', borderRadius: 22, background: tint, fontFamily: F, minWidth: 0, boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={2.2} /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 500, color: C.text, lineHeight: '17px' }}>{insight.label}</div>
-          <div style={{ fontSize: 11.5, color: C.t3, lineHeight: '15px', ...ellipsis }}>{caption}</div>
-        </div>
-        {pill && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 24, padding: '0 9px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: pill.color, background: C.isDark ? C.bg : '#FFFFFF', ...NUM }}>
-            {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
-          </span>
-        )}
+        <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
-      <div style={{ marginTop: 10, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div style={{ marginTop: 2, height: 16, display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color: pill?.color ?? C.t3, ...NUM }}>
+        {pill && (<>{up ? <ArrowUp size={13} strokeWidth={2.2} aria-hidden /> : <ArrowDown size={13} strokeWidth={2.2} aria-hidden />}{pill.text}</>)}
+      </div>
       <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 6, height: H }}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
           <defs>
@@ -137,15 +134,17 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
             </linearGradient>
           </defs>
           {area && <path d={area} fill={`url(#fo${uid})`} />}
-          {line && <path d={line} fill="none" stroke={tone} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+          {line && <path d={line} fill="none" stroke={tone} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
         </svg>
         {active && max > 0 && (
-          <span aria-hidden style={{ position: 'absolute', left: `${(active[0] / W) * 100}%`, top: active[1], width: 10, height: 10, margin: '-5px 0 0 -5px', borderRadius: 5, background: tone, border: `2px solid ${soft}`, boxSizing: 'border-box' }} />
+          <span aria-hidden style={{ position: 'absolute', left: `${(active[0] / W) * 100}%`, top: active[1], width: 8, height: 8, margin: '-4px 0 0 -4px', borderRadius: 4, background: tone }} />
         )}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4, marginTop: 4 }}>
-        {bars.map(b => <span key={b.label} style={{ flex: 1, minWidth: 0, textAlign: n > 1 ? 'center' : 'left', fontSize: 11, fontWeight: b.active ? 600 : 400, color: b.active ? C.text : C.t3 }}>{b.label}</span>)}
-      </div>
+      {n > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, fontSize: 10.5, color: C.t3 }}>
+          <span>{first}</span><span style={{ fontWeight: 600, color: C.text }}>{last}</span>
+        </div>
+      )}
     </article>
   )
 }
@@ -160,7 +159,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
+        <h2 title={caption} style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 18, background: soft, flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {
             const active = period === key
@@ -174,7 +173,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         {income && <FlowCard C={C} insight={income} hidden={hidden} pct={incomeChange} bars={incomeBars} caption={caption} />}
         {spend && <FlowCard C={C} insight={spend} hidden={hidden} pct={spendChange} bars={spendBars} caption={caption} />}
       </div>
