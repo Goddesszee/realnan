@@ -39,6 +39,7 @@ import { usePresence } from './hooks/usePresence'
 // initialises sub-kit module-level code. Loading them lazily ensures React's
 // internal dispatcher is fully set up before any kit code runs.
 // TradePage wraps both Swap and Bridge in a unified card with tab switching
+const WithdrawCryptoPage = lazyWithReload('withdraw-crypto', () => import('./components/pages/NetworksPage').then(m => ({ default: m.WithdrawCryptoPage })))
 const TradePage  = lazyWithReload('trade', () => import('./components/pages/TradePage').then(m => ({ default: m.TradePage })))
 
 // Pages people open less often load on demand, so the first screen opens faster.
@@ -379,6 +380,7 @@ export default function App() {
         {activeView === 'trade'  && <Suspense fallback={<PageLoading />}><TradePage /></Suspense>}
         {activeView === 'bridge' && <Suspense fallback={<PageLoading />}><TradePage initialTab="bridge" /></Suspense>}
         {activeView === 'swap'   && <Suspense fallback={<PageLoading />}><TradePage initialTab="swap" /></Suspense>}
+        {activeView === 'withdraw-crypto' && <Suspense fallback={<PageLoading />}><WithdrawCryptoPage /></Suspense>}
         {activeView === 'onramp' && <OnrampPage />}
         {activeView === 'naira-in' && nairaRampVisible() && <NairaRampPage mode="in" />}
         {activeView === 'cards' && <BusinessVerifyGate><CardsPage /></BusinessVerifyGate>}

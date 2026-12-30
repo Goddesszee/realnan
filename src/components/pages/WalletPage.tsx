@@ -189,7 +189,7 @@ function useTokenBalance(tokenAddress: `0x${string}`, decimals: number, address:
   return { balance, rawNum, isLoading, refetch, loaded: rawBalance !== undefined }
 }
 
-function useWalletBalance(address: string) {
+export function useWalletBalance(address: string) {
   const usdcFact = getUsdc(ARC_ID)
   const { data: rawBalance, isLoading, refetch } = useReadContract({
     address: usdcFact?.address as `0x${string}`,

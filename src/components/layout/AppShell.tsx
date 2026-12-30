@@ -358,7 +358,7 @@ const VIEW_TITLES: Record<string, string> = {
   'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
   trade: 'Trade', swap: 'Trade', bridge: 'Trade', 'business-report': 'Reports', 'business-customers': 'Customers', 'business-account': 'Business account',
   'safe-sale': 'Sell safely', payroll: 'Batch Payroll', recurring: 'Recurring payments', exports: 'Statement', more: 'More',
-  accounts: 'Bank accounts', onramp: 'Buy USDC', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
+  accounts: 'Bank accounts', 'withdraw-crypto': 'Withdraw crypto', onramp: 'Buy USDC', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
 }
 
 // ── Sidebar sections (desktop sidebar only — mobile drawer uses MOBILE_SECTIONS) ──

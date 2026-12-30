@@ -6,12 +6,15 @@
  * from the wallet just before the withdrawal, so nothing is held on the partner's side in advance.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useAppStore } from '../../store/appStore'
+import { useWalletBalance } from './WalletPage'
+import { WithdrawCrypto } from './WithdrawCrypto'
 import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
-import { bridgeFee, nanBridgeFee, partnerBridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
-import { Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, BLUE, BDR, GREEN, errText, field, label } from '../cards/ui'
+import { bridgeFee, nanBridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
+import { Btn, Card, Err, F, MONO, T2, T3, TEXT, BLUE, BDR, errText } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
 import { NetworkLogo } from '../ui/NetworkLogo'
 import { Setup } from '../cards/Setup'
@@ -21,12 +24,6 @@ import { useWalletFunding } from '../cards/useWalletFunding'
 
 const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} aria-pressed={on} style={{ minHeight: 38, padding: '0 14px', borderRadius: 19, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(18,89,245,0.10)' : 'transparent', color: on ? BLUE : T2 }}>{children}</button>
-  )
-}
 
 export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw'; fixedChain?: string }) {
   const { address, state, arc, error: setupError, ready } = useCustomer()
@@ -47,6 +44,9 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pinOpen, setPinOpen] = useState(false)
+  const setActiveView = useAppStore(st => st.setActiveView)
+  const { rawNum: walletUsdc } = useWalletBalance(address)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ ref: string; chain: string; amount: number } | null>(null)
   const attempt = useRef(newAttempt())
@@ -92,7 +92,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
       await ensureFunded(amt, m => setProgress(m))
       setProgress('')
       const r = await callCustomer(address, 'net-withdraw', { chain, destinationAddress: to.trim(), amountUsdc: amount, pin, attemptId: attempt.current })
-      setDone({ ref: withdrawRef(r), chain, amount: amt }); setPin(''); refreshBalance()
+      setDone({ ref: withdrawRef(r), chain, amount: amt }); setPin(''); setPinOpen(false); refreshBalance()
     } catch (e) {
       if (e instanceof CustomerError && e.code === 'wrong_pin') attempt.current = newAttempt()
       setProgress('')
@@ -194,52 +194,22 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   if (proximGate) return proximGate
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
-      <Card>
-        <div style={label}>Paid from your Nαn wallet</div>
-        <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.arc > 0 ? ` · $${fmt(bal.arc)} already waiting here is used first` : ''}{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
-      </Card>
-
-      {!done && (
-        <>
-          <Card>
-            <div style={label}>{fixedChain ? `Send to ${chain}` : 'Send to network'}</div>
-            {!fixedChain && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-              {chains.map(c => <Chip key={c} on={chain === c} onClick={() => { setChain(c); setError('') }}>{c}</Chip>)}
-            </div>}
-            <input value={to} onChange={e => setTo(e.target.value.trim().slice(0, 100))} placeholder={`${chain} address`} aria-label="Destination address" autoComplete="off" style={{ ...field, fontFamily: MONO, fontSize: 13 }} />
-            {to && !addrOk && <div style={{ fontSize: 12, color: '#EF4444', margin: '-4px 0 10px' }}>That is not a valid {chain} address.</div>}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount in USDC" style={{ ...field, flex: 1 }} />
-              
-            </div>
-            {amountOk && (
-              <div style={{ marginBottom: 10 }}>
-                <Line k="Amount" v={`$${fmt(amt)}`} />
-                <Line k="Network fee" v={fee ? `$${fmt(partnerBridgeFee(chain, amt))} (taken from the amount)` : 'None'} />
-                {nanBridgeFee(chain, amt) > 0 && <Line k="Nαn fee (0.5%)" v={`$${fmt(nanBridgeFee(chain, amt))} (taken from the amount)`} />}
-                <Line k="Arrives" v={`about $${fmt(Math.max(0, amt - fee))} on ${chain}`} />
-              </div>
-            )}
-            {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
-            {progress && <div style={{ fontSize: 12.5, color: T2, marginBottom: 10 }}>{progress}</div>}
-            <PinInput value={pin} onChange={setPin} label="Payments PIN" />
-            {error && <Err text={error} />}
-            <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
-          </Card>
-          <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5 }}>Check the address. This cannot be undone.</p>
-        </>
-      )}
-
-      {done && (
-        <Card>
-          <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,185,129,0.12)' }}><Check size={28} color={GREEN} /></div>
-            <div style={{ fontSize: 20, fontWeight: 600 }}>${fmt(done.amount)} on its way</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>To {done.chain}. It can take a few minutes to arrive.</div>
-          </div>
-          {done.ref && <Line k="Reference" v={done.ref} mono copy />}
-          <div style={{ marginTop: 12 }}><Btn onClick={again}>Make another withdrawal</Btn></div>
-        </Card>
+      <WithdrawCrypto
+        chains={chains} chain={chain} fixedChain={!!fixedChain} onChain={c => { setChain(c); setError('') }}
+        to={to} onTo={setTo} addrOk={addrOk} amount={amount} onAmount={v => { setAmount(v); setError('') }} amountOk={amountOk}
+        balance={Math.max(0, walletUsdc + (bal?.arc ?? 0))} fee={fee} nanFee={nanBridgeFee(chain, amt)}
+        onAddMoney={() => setActiveView('onramp')} onSwipe={() => { setError(''); setPinOpen(true) }}
+        busy={busy} done={done} onAgain={again}
+      />
+      {pinOpen && !done && (
+        <Sheet title="Confirm withdrawal" onClose={() => { if (!busy) { setPinOpen(false); setPin('') } }}>
+          <div style={{ fontSize: 14, color: T2, margin: '-4px 0 12px' }}>${fmt(amt)} USDC to {chain}. Arrives about ${fmt(Math.max(0, amt - fee))}.</div>
+          <PinInput value={pin} onChange={setPin} label="Payments PIN" autoFocus />
+          {progress && <div style={{ fontSize: 12.5, color: T2, marginBottom: 10 }}>{progress}</div>}
+          {error && <Err text={error} />}
+          <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : 'Withdraw'}</Btn>
+          <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5, margin: '10px 0 0' }}>Check the address. This cannot be undone.</p>
+        </Sheet>
       )}
     </div>
   )

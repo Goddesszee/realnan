@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, AtSign, Check, ChevronRight, Coins, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, AtSign, Check, ChevronRight, Coins, Copy, Globe, Landmark, Loader2, MapPin, QrCode, ScanLine, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
@@ -92,6 +92,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
   const ways = [
     { id: 'scan', Icon: ScanLine, title: 'Scan to pay', sub: 'Point your camera at a Nαn code', tag: 'No fee', run: onScan },
     { id: 'crypto', Icon: Coins, title: 'Send crypto', sub: 'USDC or EURC to a Nαn name or wallet', tag: 'No fee', run: () => setStep('crypto') },
+    { id: 'withdraw', Icon: ArrowUpRight, title: 'Withdraw to crypto', sub: 'USDC to a wallet on another network', tag: 'Fee first', run: () => onGo('withdraw-crypto') },
     ...(address ? [{ id: 'nearby', Icon: MapPin, title: 'Nearby', sub: 'Pay someone standing next to you', tag: 'No fee', run: () => setNearbyOpen(true) }] : []),
     { id: 'abroad', Icon: Globe, title: 'Send abroad', sub: 'A bank account in another country', tag: 'Fee first', run: () => onGo('send-abroad') },
     ...(nairaRampVisible() ? [{ id: 'bank', Icon: Landmark, title: 'Send to bank', sub: 'Any Nigerian bank account', tag: 'Fee first', run: () => onGo('cashout') }] : []),
