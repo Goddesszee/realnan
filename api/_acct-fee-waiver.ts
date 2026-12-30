@@ -14,8 +14,8 @@ export function waivedEmails(env: string | undefined = process.env.ACCT_OPEN_FEE
   return (env ?? '').split(/[,\s;]+/).map(e => e.trim().toLowerCase()).filter(e => /^\S+@\S+\.\S+$/.test(e))
 }
 
-/** Account fees are off until this moment (30 December 2026, 10:52 UTC, 12 hours after they were switched off), then they come back on by themselves. */
-export const DEFAULT_FEES_OFF_UNTIL = '2026-12-30T10:52:20Z'
+/** Account fees are ON. This is a time that has already passed; they were off until it was moved forward (see ACCT_FEES_OFF_UNTIL to pause them again). */
+export const DEFAULT_FEES_OFF_UNTIL = '2026-12-29T00:00:00Z'
 
 /**
  * Whether account fees (the $1 opening fee and the monthly fee) are off right now.

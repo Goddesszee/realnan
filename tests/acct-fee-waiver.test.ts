@@ -38,9 +38,10 @@ test('a failed lookup never waives', async () => {
 })
 
 test('fees are off until the set time and come back on their own, and the setting can override both ways', async () => {
-  const before = Date.parse('2026-12-30T10:00:00Z'), after = Date.parse('2026-12-30T11:00:00Z')
+  const before = Date.parse('2026-12-28T10:00:00Z'), after = Date.parse('2026-12-30T11:00:00Z')
   expect(accountFeesOff(before, {})).toBe(true)
   expect(accountFeesOff(after, {})).toBe(false)
+  expect(accountFeesOff(Date.now(), {})).toBe(false)
   expect(accountFeesOff(before, { off: 'false' })).toBe(false)
   expect(accountFeesOff(after, { until: '2027-01-05T09:00:00Z' })).toBe(true)
   expect(accountFeesOff(after, { until: 'garbage' })).toBe(false)
