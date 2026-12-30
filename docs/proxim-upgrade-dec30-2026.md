@@ -20,3 +20,14 @@ Read: full.md (10-step guide), llms.txt, webhooks.md, openapi.json (114 paths). 
 ## Notes
 - The webhook page lists 32 events (not 24). Events that touch an account (`deposit.*`, `withdrawal.updated`, `payout.*`, `offramp.*`, `kyc.*`, `kyb.*`, `rfi.*`, `account.ready`, `card.*`, `checkout.*`, `invoice.*`, `capital.*`) all mark the account as changed so screens refresh; `deposit.completed`, `deposit.conversion_updated` and `payout.failed` also start the move to the wallet.
 - Partner minimum (30 Dec): converting held money to USDC needs $5 or more.
+
+## Partner fees check and "why am I not credited" (30 Dec, second pass)
+
+Compared with the live `GET /fees` schedule and the guide:
+- Bridge (crypto withdrawal): $0.35 + 0.15%. Matches `partnerBridgeFee`.
+- Monthly account fee: read live from `monthlyGlobalVaBilling.rates` (USD $2, EUR €2, GBP £2, CAD CA$2, AED 10, NGN 0). Matches. The schedule lists no rate for KES, GHS, TZS or MXN; the built-in fallbacks for GHS (5) and MXN (35) are not confirmed by Proxim.
+- Virtual cards: $1.25 reusable issue, 0.75% load (min $0.25), paid to Proxim; Nαn's own fee is on top. Matches the notes in `api/_card-fee.ts`.
+- Naira payout: Proxim 0.50% (₦50 to ₦500); global payouts: partner rail fee + 0.60% (min $0.50). Nαn's own fees are separate and unchanged.
+- **Missing before:** the receiving bank's fee on every inbound transfer (USD $2, EUR €5, GBP £5, CAD CA$2, AED 10, MXN 20, NGN 0.20% min ₦50, KES/GHS/TZS 0.5% with a minimum). A transfer that is not more than the fee is absorbed whole: Proxim sends `deposit.completed` with `status: "fee_absorbed"`, `netAmount: 0`. This is why a €2 deposit was never credited.
+
+Added: `src/lib/inbound-fees.ts` (table, parser, absorbed check), a live read of the table (`inbound-fees` action, six-hour cache), the receiving-fee warning under account details and in the copy message, a recorded and pushed "was not credited" alert for absorbed deposits, `credit-notes`, and a "Why isn't my money here?" card on Accounts (`creditReasons`) that also explains the $5 conversion minimum, conversions in review or waiting for an answer, pending bank clearing, Nαn's waiting fee and view-only accounts.

@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/appStore'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useWalletBalance } from './WalletPage'
 import { WithdrawCrypto } from './WithdrawCrypto'
 import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
@@ -46,6 +47,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   const [busy, setBusy] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const setActiveView = useAppStore(st => st.setActiveView)
+  const goBack = useGoBack('withdraw-crypto')
   const { rawNum: walletUsdc } = useWalletBalance(address)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ ref: string; chain: string; amount: number } | null>(null)
@@ -194,7 +196,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   if (proximGate) return proximGate
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
-      <WithdrawCrypto
+      <WithdrawCrypto onBack={goBack}
         chains={chains} chain={chain} fixedChain={!!fixedChain} onChain={c => { setChain(c); setError('') }}
         to={to} onTo={setTo} addrOk={addrOk} amount={amount} onAmount={v => { setAmount(v); setError('') }} amountOk={amountOk}
         balance={Math.max(0, walletUsdc + (bal?.arc ?? 0))} fee={fee} nanFee={nanBridgeFee(chain, amt)}

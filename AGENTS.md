@@ -230,3 +230,4 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 
 - Add money uses the card chooser (`CardChooser`, slim cards with the Nαn pouch); Send money is a different screen on purpose (name field, recent people, list of other ways). Held currencies and the Unified balance breakdown live in the Accounts page (`UnifiedBreakdown`, `GlobalBalances` in `src/components/home/GlobalBalances.tsx`), not on Home.
 - Withdraw to crypto (USDC to another network) now has its own view `withdraw-crypto`, opened from Send money: Nαn-blue page with a white sheet, round keys and a slide-to-withdraw button (`WithdrawCrypto.tsx`, `SwipeToConfirm.tsx`); the PIN is asked in a sheet after the slide.
+- Receiving-bank fees and why money is not credited: `src/lib/inbound-fees.ts`, `src/lib/credit-reasons.ts`, `CreditStatus.tsx` on Accounts; an absorbed deposit (`status: fee_absorbed`) is recorded and pushed as 'was not credited'.

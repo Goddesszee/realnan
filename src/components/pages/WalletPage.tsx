@@ -1254,7 +1254,7 @@ function SendFlow({
 
       {/* ── Step: amount ── the Nαn money page: who, balance, amount, fees, keys, one slide. */}
       {displayStep === 'amount' && (
-        <BlueSheetPage
+        <BlueSheetPage title="Send money" onBack={() => setStep('recipient')}
           strip={(
             <>
               <div style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.85, marginBottom: 8 }}>Send to</div>
@@ -1262,9 +1262,9 @@ function SendFlow({
                 <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 14, fontWeight: 600 }}>
                   {recipient.startsWith('@') || resolvedName ? <NanMark height={13} bars={false} /> : (recipientName[0] ?? '?').toUpperCase()}
                 </span>
-                <input value={resolvedName ?? recipient} onChange={e => { setRecipient(e.target.value.trim().slice(0, 100)); setResolvedName(null); setRecipientError('') }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address"
-                  autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                  style={{ flex: 1, minWidth: 0, height: 42, border: 'none', outline: 'none', background: 'transparent', color: '#fff', fontFamily: recipient.startsWith('@') || resolvedName ? SANS : 'var(--nan-mono)', fontSize: 14, textOverflow: 'ellipsis' }} />
+                <input value={resolvedName ?? recipient} onChange={e => { const raw = e.target.value.trim().slice(0, 100); setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }} placeholder="@name or wallet address" aria-label="Nαn name or wallet address"
+                  autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  style={{ flex: 1, minWidth: 0, height: 42, border: 'none', outline: 'none', background: 'transparent', color: '#fff', fontFamily: /^0x/i.test(recipient) ? 'var(--nan-mono)' : SANS, fontSize: 15, fontWeight: 500, textOverflow: 'ellipsis' }} />
               </div>
             </>
           )}

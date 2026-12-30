@@ -14,6 +14,7 @@ import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
 import { autoSweepForEvent, issueNairaAccountFor, openAfricanAccountsFor, SWEEP_EVENTS, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
+import { INBOUND_FEES, inboundFeeOf, isFeeAbsorbed } from '../src/lib/inbound-fees.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
 async function readStream(req: VercelRequest): Promise<Buffer | null> {
@@ -84,12 +85,34 @@ export async function touchUser(event: string, payload: unknown): Promise<void> 
 
 /** The text of a deposit alert: the amount in its own currency, who sent it, and which account it reached. */
 export function depositAlert(data: Record<string, unknown>, kind: 'personal' | 'business'): { title: string; body: string; amount: number } | null {
-  const amount = Number(data.amount ?? data.grossAmount), code = String(data.currency ?? '').toUpperCase()
+  const absorbed = isFeeAbsorbed(data)
+  const amount = absorbed ? Number(data.grossAmount) : Number(data.amount ?? data.grossAmount), code = String(data.currency ?? '').toUpperCase()
   if (!(amount > 0) || !/^[A-Z]{3}$/.test(code)) return null
   let shown: string
   try { shown = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(amount) } catch { shown = `${amount.toFixed(2)} ${code}` }
+  if (absorbed) {
+    const fee = Number(data.partnerFee) > 0 ? Number(data.partnerFee) : inboundFeeOf(INBOUND_FEES, code, amount)
+    let feeShown: string
+    try { feeShown = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(fee) } catch { feeShown = `${fee.toFixed(2)} ${code}` }
+    return { title: `${shown} was not credited`, body: `The bank's receiving fee (${feeShown}) is more than this transfer, so it took all of it. Send more than ${feeShown} next time.`, amount }
+  }
   const from = [data.senderName, data.senderBank].filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map(x => x.trim().slice(0, 60))
   return { title: `${kind === 'business' ? 'Business: ' : ''}You received ${shown}`, body: `Deposit into your ${code === 'NGN' ? 'naira' : code} account${from.length ? `\nFrom ${from.join(', ')}` : ''}`, amount }
+}
+
+/** Deposits the bank's receiving fee swallowed, kept per account so the app can say why nothing was credited. */
+export const ABSORBED_KEY = (userId: unknown) => `proxim:nocredit:${String(userId)}`
+export interface AbsorbedDeposit { code: string; gross: number; fee: number; at: string; ref: string; sender?: string }
+export async function recordAbsorbed(data: Record<string, unknown>): Promise<void> {
+  const kv = getRedis(); if (!kv) return
+  const code = String(data.currency ?? '').toUpperCase(), gross = Number(data.grossAmount)
+  if (!/^[A-Z]{3}$/.test(code) || !(gross > 0) || !/^-?\d{1,20}$/.test(String(data.userId))) return
+  const fee = Number(data.partnerFee) > 0 ? Number(data.partnerFee) : inboundFeeOf(INBOUND_FEES, code, gross)
+  const ref = String(data.reference ?? data.id ?? `${Date.now()}`).replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 80)
+  const cur = (await kv.get<AbsorbedDeposit[]>(ABSORBED_KEY(data.userId)).catch(() => null)) ?? []
+  if (!Array.isArray(cur) || cur.some(x => x.ref === ref)) return
+  const sender = typeof data.senderName === 'string' && data.senderName.trim() ? data.senderName.trim().slice(0, 60) : undefined
+  await kv.set(ABSORBED_KEY(data.userId), [{ code, gross, fee, at: new Date().toISOString(), ref, ...(sender ? { sender } : {}) }, ...cur].slice(0, 10), { ex: 60 * 60 * 24 * 90 })
 }
 
 /** A bank deposit reaches the person's phone even when the app is closed (the app shows it in Notifications and History when it opens). Never throws. */
@@ -99,6 +122,7 @@ export async function pushDeposit(event: string, payload: unknown, deliveryId: s
   if (!data) return
   const who = await walletOfProximUser(data.userId).catch(() => null)
   if (!who) return
+  if (isFeeAbsorbed(data)) await recordAbsorbed(data).catch(() => undefined)
   const msg = depositAlert(data, who.kind)
   if (!msg) return
   await pushToWallet(who.address, { ...msg, workspace: who.kind }, `dep:${String(data.reference ?? deliveryId ?? Date.now())}`)

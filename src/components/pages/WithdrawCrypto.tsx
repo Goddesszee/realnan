@@ -7,6 +7,7 @@ const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export interface WithdrawCryptoProps {
+  onBack: () => void
   chains: string[]
   chain: string
   fixedChain?: boolean
@@ -39,7 +40,7 @@ export function WithdrawCrypto(p: WithdrawCryptoProps) {
     : null
 
   return (
-    <BlueSheetPage
+    <BlueSheetPage title="Withdraw to crypto" onBack={p.onBack}
       strip={(
         <>
           <div style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.85, marginBottom: 8 }}>{p.done ? 'Sent to' : 'Send to'}</div>

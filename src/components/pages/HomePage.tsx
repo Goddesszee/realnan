@@ -42,6 +42,10 @@ import { BANK_CURRENCIES, displayCode, useProximAccounts } from '../../hooks/use
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyChooser } from '../home/AddMoneyChooser'
 import { GlobalBalances, UnifiedBreakdown } from '../home/GlobalBalances'
+import { CreditStatus } from '../home/CreditStatus'
+import { creditReasons } from '../../lib/credit-reasons'
+import { callCustomer } from '../../lib/proxim-customer'
+import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
@@ -226,6 +230,16 @@ export function HomePage() {
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  // Deposits the receiving bank's fee swallowed, and Nαn's own waiting fee: read when Accounts opens, to explain why money is not here.
+  const [creditNotes, setCreditNotes] = useState<{ absorbed: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount: number } | null>(null)
+  useEffect(() => { loadInboundFees(proxAddress) }, [proxAddress])
+  useEffect(() => {
+    if (!accountsOpen || !proxAddress) return
+    let on = true
+    callCustomer<{ absorbed?: Array<{ code: string; gross: number; fee: number; at?: string; sender?: string }>; owedFeeCount?: number }>(proxAddress, 'credit-notes')
+      .then(r => { if (on) setCreditNotes({ absorbed: r.absorbed ?? [], owedFeeCount: r.owedFeeCount ?? 0 }) }).catch(() => undefined)
+    return () => { on = false }
+  }, [accountsOpen, proxAddress])
   const [addStep, setAddStep] = useState<'choose' | 'amount'>('choose')
   // Bank accounts (naira, USD, EUR, GBP, CAD, AED): a strip above the balance, 'wallet' being the NAN wallet total.
   const [bank, setBank] = useState('wallet')
@@ -566,6 +580,11 @@ export function HomePage() {
             { label: 'Other currencies', hint: 'Money in your euro, pound and other accounts', usd: bankUsd },
             { label: 'Arriving', hint: 'Being converted to USDC', usd: arrivingUsd },
           ]} />
+          <CreditStatus C={C} reasons={creditReasons({
+            held: Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.code !== 'NGN2'),
+            pending: (prox.portfolio?.fiatBalances ?? []).map(p => ({ code: p.currency, pending: p.pending })),
+            conversions: convs, absorbed: creditNotes?.absorbed ?? [], owedFeeCount: creditNotes?.owedFeeCount ?? 0, readOnly: prox.readOnly,
+          })} />
           <GlobalBalances C={C} hidden={hidden} money={money} homeCode={localCcy.code} arrivingUsd={0} actionNeeded={convActionNeeded} onOpen={undefined}
             rows={Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.amount > 0 && r.code !== 'NGN2').sort((a, b) => b.usd - a.usd)} />
           {convActionNeeded && <div role="status" style={{ margin: '10px 4px 0', fontSize: 13, color: C.blue, fontWeight: 500 }}>A conversion needs your reply. Open the account below to answer the request.</div>}

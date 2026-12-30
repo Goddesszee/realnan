@@ -27,6 +27,7 @@ import { watchAccountFailed, watchAccountOpened, type AcctWatchCtx } from './_ac
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD, CONVERT_MIN_USD } from '../src/lib/card-limits.js'
+import { INBOUND_FEES, isFeeAbsorbed, parseInboundFees, type InboundFee } from '../src/lib/inbound-fees.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
@@ -240,6 +241,18 @@ const nairaConvertPaused = async (gid: string | number): Promise<boolean> => { c
  * POST /wallets/:id/convert. When the partner refuses a naira account conversion ("not in the account holder's name": its payout step wants the
  * holder's own bank account), that account is left alone for a short while, so the same refusal is not asked for again on every sweep or tap.
  */
+let inboundCache: { at: number; table: Record<string, InboundFee> } | null = null
+/** Proxim's receiving-bank fee table, read at most every six hours; the built-in copy when it cannot be read. */
+async function inboundFeeTable(): Promise<Record<string, InboundFee>> {
+  if (inboundCache && Date.now() - inboundCache.at < 6 * 3600_000) return inboundCache.table
+  try {
+    const r = await get<{ schedule?: { globalAccountInboundFees?: { byCurrency?: unknown } } }>('/fees')
+    const table = parseInboundFees(r.schedule?.globalAccountInboundFees?.byCurrency)
+    inboundCache = { at: Date.now(), table }
+    return table
+  } catch { return INBOUND_FEES }
+}
+
 async function postConvert<T>(gid: string | number, body: Record<string, unknown>, key: string): Promise<T> {
   try { return await post<T>(`/wallets/${gid}/convert`, body, key) } catch (e) {
     if (body.accountRail === 'naira_va' && e instanceof ProximError && e.status === 400 && HOLDER_NAME_RE.test(e.message)) {
@@ -948,6 +961,8 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     const code = String(data.currency ?? '').toUpperCase(), amount = Number(data.amount ?? data.grossAmount)
     // Naira is charged its own way (0.6%). Anything that is not a plain currency code is left alone.
     if (!/^[A-Z]{3}$/.test(code) || code === 'NGN' || !(amount > 0)) return
+    // The bank's receiving fee swallowed it: nothing was credited, so there is nothing to charge on.
+    if (isFeeAbsorbed(data)) return
     if (isOnchainDeposit(data)) return
     // Proxim names the rail of every deposit event. Only a bank deposit into a global account ("global_fiat") is money received from someone else:
     // a sweep into the account ("global_fiat_sweep", for example USDC sent over from the person's own wallet to fund a card), the naira account and a naira on-ramp are not.
@@ -2202,6 +2217,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'net-sweep': {
         if (!(await allow(`sw:${uid}`, 12, 3600))) return fail(res, 429, 'rate_limited', 'Please wait a little before checking again.')
         return res.status(200).json(await post('/deposits/crypto/sweep', { userId: uid }))
+      }
+      // What the receiving bank takes from a transfer into each global account (Proxim's own table, else the built-in copy), so the app warns before a deposit.
+      case 'inbound-fees': return res.status(200).json({ success: true, fees: await inboundFeeTable() })
+      // Deposits the receiving bank's fee swallowed (nothing was credited), and whether Nαn's own fee is waiting, so the app can say why money is not here.
+      case 'credit-notes': {
+        const kv = getRedis()
+        const absorbed = kv ? ((await kv.get<unknown[]>(`proxim:nocredit:${gid}`).catch(() => null)) ?? []) : []
+        const owed = kv && (await kv.smembers?.(`nanfee:owedset:${gid}`).catch(() => [] as string[]))
+        return res.status(200).json({ success: true, absorbed: Array.isArray(absorbed) ? absorbed.slice(0, 10) : [], owedFeeCount: Array.isArray(owed) ? owed.length : 0 })
       }
       case 'net-supported': return res.status(200).json(await get('/bridge/supported').catch(() => ({})))
       case 'net-withdraw': {
