@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
-import { ArrowRight, CheckCircle2, Plus, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Delete, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, type GroupPaymentRequest, type GroupPaymentSplit } from '../../store/appStore'
 import { syncGprCreate } from '../../hooks/useBackendSync'
@@ -12,6 +12,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { NanDatePicker } from '../ui/NanSelect'
 import { TokenLogo } from '../ui/TokenLogo'
+import { RoundBack as NavBack } from '../ui/RoundBack'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -41,32 +42,45 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
   const [title, setTitle]       = useState('')
   const [currency, setCurrency] = useState('USDC')
   const [dueDate, setDueDate]   = useState('')
-  const [splits, setSplits]     = useState([
-    { id: '1', name: '', email: '', amount: '' },
-    { id: '2', name: '', email: '', amount: '' },
-  ])
+  const [totalStr, setTotalStr] = useState('')
+  const [draft, setDraft]       = useState('')
+  const [people, setPeople]     = useState<{ id: string; name: string }[]>([])
   const [created, setCreated]   = useState<GroupPaymentRequest | null>(null)
 
-  const addSplit    = () => setSplits(s => [...s, { id: Date.now().toString(), name: '', email: '', amount: '' }])
-  const removeSplit = (id: string) => setSplits(s => s.filter(sp => sp.id !== id))
-  const updateSplit = (id: string, patch: Partial<typeof splits[0]>) =>
-    setSplits(s => s.map(sp => sp.id === id ? { ...sp, ...patch } : sp))
+  const total = parseFloat(totalStr) || 0
+  // Everyone, including you, pays the same. You take what is left after rounding the others down to the cent.
+  const count = people.length + 1
+  const each = Math.floor((total / count) * 100) / 100
+  const mine = Math.max(0, Math.round((total - each * people.length) * 100) / 100)
 
-  const total = splits.reduce((s, sp) => s + (parseFloat(sp.amount) || 0), 0)
+  const addPerson = () => {
+    const name = draft.trim()
+    if (!name) return
+    setPeople(list => [...list, { id: `${Date.now()}`, name }])
+    setDraft('')
+  }
+  const removePerson = (id: string) => setPeople(list => list.filter(x => x.id !== id))
+  const press = (k: string) => {
+    const v = totalStr
+    if (k === 'back') return setTotalStr(v.slice(0, -1))
+    if (k === '.') return v.includes('.') ? undefined : setTotalStr(v === '' ? '0.' : `${v}.`)
+    if ((v.split('.')[1]?.length ?? 0) >= 2 || v.replace('.', '').length >= 10) return
+    setTotalStr(v === '0' ? k : `${v}${k}`)
+  }
+  const shortName = (n: string) => (/^0x[0-9a-fA-F]{20,}$/.test(n) ? `${n.slice(0, 6)}…${n.slice(-4)}` : n)
 
   const buildPayLink = (sp: { id: string; amount: string }, token: string) =>
     `${window.location.origin}?split=${token}&to=${encodeURIComponent(walletAddress)}&amount=${sp.amount}&note=${encodeURIComponent(title)}`
 
   const handleCreate = () => {
-    if (!title.trim()) { toast.error('Add a title'); return }
-    const valid = splits.filter(sp => sp.name.trim() && parseFloat(sp.amount) > 0)
-    if (valid.length < 2) { toast.error('Add at least 2 people with amounts'); return }
+    if (!(total > 0)) { toast.error('Enter the total'); return }
+    if (people.length < 1) { toast.error('Add at least one person'); return }
     const g = addGroupPaymentRequest({
-      title: title.trim(), currency, dueDate,
+      title: title.trim() || 'Split bill', currency, dueDate,
       creatorAddress: walletAddress,
-      splits: valid.map(sp => ({
-        id: sp.id, name: sp.name.trim(), email: sp.email.trim() || undefined,
-        amount: parseFloat(sp.amount), status: 'pending' as GroupPaymentSplit['status'],
+      splits: people.map(sp => ({
+        id: sp.id, name: sp.name, email: undefined,
+        amount: each, status: 'pending' as GroupPaymentSplit['status'],
         uniqueToken: `${sp.id}-${Date.now()}`,
       })),
     })
@@ -84,7 +98,6 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
   const look = cardLook(C.DARK, C.BDR)
   const fill = fieldFill(C.DARK, C.SURF2)
   const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 15, color: C.TEXT, background: fill, outline: 'none' }
-  const caption: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 500, color: C.T2, marginBottom: 8 }
   const header = (text: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
@@ -123,61 +136,76 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
     </div>
   )
 
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
+  const [int, dec] = totalStr.split('.')
+  const shown = `${(int || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${totalStr.includes('.') ? '.' : ''}${dec ?? ''}`
+  const big = shown.length <= 5 ? 64 : shown.length <= 8 ? 52 : shown.length <= 11 ? 40 : 32
+  const ready = total > 0 && people.length >= 1
+  const label = !(total > 0) ? 'Enter the total' : people.length < 1 ? 'Add a person' : 'Create split bill'
+  const row = (key: string, name: string, amount: number, onRemove?: () => void) => (
+    <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50 }}>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-blue-dim)', color: C.BLUE, fontWeight: 600, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(name[0] ?? '?').toUpperCase()}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortName(name)}</span>
+      {onRemove && <button onClick={onRemove} aria-label={`Remove ${name}`} style={{ width: 32, height: 32, minHeight: 0, borderRadius: 16, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><X size={16} color={C.T3} /></button>}
+      <span style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums' }}>{amount.toFixed(2)}</span>
+    </div>
+  )
+
   return (
-    <div style={{ fontFamily: F, paddingBottom: 16 }}>
-      {header('Split bill')}
-
-      <div style={{ background: C.SURF, ...look, padding: 18, marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <label htmlFor="split-title" style={caption}>What's it for?</label>
-          <input id="split-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Dinner, trip, rent..." style={fieldStyle} />
+    <div style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: 'var(--nan-bg, #fff)', color: C.TEXT, fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'max(0px, calc(env(safe-area-inset-top, 0px) - 20px))' }}>
+      <style>{`.nan-split-key:active { background: var(--nan-surface2); } .nan-split input::placeholder { color: var(--nan-text3); }`}</style>
+      <div className="nan-split" style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0 16px 10px' }}>
+        {/* Back, the title, and which coin the bill is in */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
+          <NavBack onClick={onBack} />
+          <div style={{ flex: 1, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Split bill</div>
+          <button type="button" onClick={() => setCurrency(c => (c === 'USDC' ? 'EURC' : 'USDC'))} aria-label={`Coin: ${currency}. Tap to switch`}
+            style={{ height: 36, minHeight: 0, padding: '0 12px 0 8px', borderRadius: 18, border: 'none', background: 'var(--nan-surface2)', color: C.TEXT, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <TokenLogo symbol={currency} size={20} />{currency}
+          </button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <div>
-            <span style={caption}>Currency</span>
-            <div role="radiogroup" aria-label="Currency" style={{ display: 'flex', gap: 8 }}>
-              {['USDC', 'EURC'].map(c => (
-                <button key={c} type="button" role="radio" aria-checked={currency === c} onClick={() => setCurrency(c)}
-                  style={{ flex: 1, minHeight: 48, borderRadius: 14, border: `1px solid ${currency === c ? C.BLUE : 'transparent'}`, background: currency === c ? 'rgba(18,89,245,0.10)' : fill, color: currency === c ? C.BLUE : C.TEXT, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  <TokenLogo symbol={c} size={18} />{c}
-                </button>
-              ))}
-            </div>
+
+        {/* The total, big, with what each person pays */}
+        <div style={{ flexShrink: 0, textAlign: 'center', padding: '6px 0 12px' }}>
+          <div aria-live="polite" style={{ fontSize: `min(${big}px, 9dvh)`, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: totalStr ? C.TEXT : C.T3, overflowWrap: 'anywhere' }}>{totalStr ? shown : '0'}</div>
+          <div style={{ fontSize: 13, color: C.T2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{currency} total · {each.toFixed(2)} each</div>
+        </div>
+
+        {/* Add someone by Nαn name or wallet */}
+        <div style={{ display: 'flex', gap: 10, flexShrink: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, height: 48, display: 'flex', alignItems: 'center', padding: '0 14px', border: '1.5px solid var(--nan-bdr)', borderRadius: 16, background: 'var(--nan-bg, #fff)', boxSizing: 'border-box' }}>
+            <input className="nan-bare-input" value={draft} onChange={e => setDraft(e.target.value.trim().slice(0, 100))} onKeyDown={e => { if (e.key === 'Enter') addPerson() }}
+              placeholder="name.nan or wallet" aria-label="Add a person" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              style={{ width: '100%', height: 44, padding: 0, border: 'none', outline: 'none', background: 'transparent', boxShadow: 'none', color: C.TEXT, fontFamily: F, fontSize: 15 }} />
           </div>
-          <div>
-            <span style={caption}>Due date</span>
-            <NanDatePicker value={dueDate} onChange={setDueDate} placeholder="Optional" />
+          <button type="button" onClick={addPerson} disabled={!draft.trim()}
+            style={{ height: 48, minHeight: 0, padding: '0 22px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim)', color: C.BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: draft.trim() ? 'pointer' : 'default', opacity: draft.trim() ? 1 : 0.7 }}>Add</button>
+        </div>
+
+        {/* Who is in, and what each pays. The rest scrolls here, never the page. */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '10px 0' }}>
+          {row('you', 'You', mine)}
+          {people.map(x => row(x.id, x.name, each, () => removePerson(x.id)))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 128px', gap: 10, marginTop: 12 }}>
+            <input value={title} onChange={e => setTitle(e.target.value.slice(0, 60))} placeholder="What is it for? (optional)" aria-label="What is it for" style={{ ...fieldStyle, minHeight: 44, fontSize: 14 }} />
+            <NanDatePicker value={dueDate} onChange={setDueDate} placeholder="Due date" />
           </div>
         </div>
-      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
-        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13.5, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
-          <Plus size={14} /> Add person
+        {/* A plain number pad, and the one button */}
+        <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(34px, 5.2dvh, 48px))', margin: '2px 0 6px' }}>
+          {keys.map(k => (
+            <button key={k} type="button" className="nan-split-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
+              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: C.TEXT, fontFamily: F, fontSize: 'clamp(21px, 3.1dvh, 26px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <Delete size={24} strokeWidth={1.7} aria-hidden /> : k}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={handleCreate} disabled={!ready}
+          style={{ flexShrink: 0, width: '100%', height: 54, minHeight: 0, borderRadius: 20, border: 'none', background: ready ? C.BLUE : 'var(--nan-surface2)', color: ready ? '#fff' : C.T2, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: ready ? 'pointer' : 'default' }}>
+          {label}
         </button>
       </div>
-      {splits.map((sp, idx) => (
-        <div key={sp.id} style={{ background: C.SURF, ...look, padding: 16, marginBottom: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>Person {idx + 1}</span>
-            {splits.length > 2 && <button onClick={() => removeSplit(sp.id)} aria-label={`Remove person ${idx + 1}`} style={{ width: 32, height: 32, borderRadius: 16, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} color={C.T3} /></button>}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 104px', gap: 10 }}>
-            <input value={sp.name} onChange={e => updateSplit(sp.id, { name: e.target.value })} placeholder="Name" aria-label={`Name of person ${idx + 1}`} style={fieldStyle} />
-            <input value={sp.amount} onChange={e => updateSplit(sp.id, { amount: e.target.value })} placeholder="0.00" type="number" inputMode="decimal" min="0" aria-label={`Amount for person ${idx + 1}`} style={{ ...fieldStyle, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }} />
-          </div>
-        </div>
-      ))}
-
-      <div style={{ background: C.SURF, ...look, padding: '14px 18px', margin: '4px 0 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontSize: 14, color: C.T2 }}>Total</span>
-        <span style={{ fontSize: 20, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>{currency}</span></span>
-      </div>
-
-      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
-        Create split bill
-      </button>
     </div>
   )
 }

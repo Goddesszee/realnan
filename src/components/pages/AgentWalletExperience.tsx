@@ -1022,6 +1022,8 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
   const [newWalletId, setNewWalletId] = useState('')
 
   const emailRef    = useRef('')
+  // The spending cap chosen on the first screen. It becomes the monthly limit once the wallet exists.
+  const capRef      = useRef(0)
   // loginRes is also persisted in sessionStorage so a screen re-mount (e.g.
   // navigating away then back during the edu→setup→create flow) does not wipe
   // the userToken and force the user to re-enter their email.
@@ -1073,6 +1075,14 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
             }
             setAgentWallet(provisionPatch)
             void syncAgentWallet(d.address, provisionPatch)
+            const cap = capRef.current
+            if (cap > 0) {
+              const limits = { perTxLimit: 0, dailyLimit: 0, weeklyLimit: 0, monthlyLimit: cap }
+              useAppStore.getState().setAgentPermissions(limits)
+              void saveServerLimits(loginRes.userToken, limits)
+              try { localStorage.setItem(`nan_agent_limits_${(d.walletId ?? d.address).toLowerCase()}`, '1') } catch { /* storage blocked */ }
+              capRef.current = 0
+            }
             setNewAddress(d.address)
             setNewWalletId(d.walletId ?? '')
             awLoginRes = null
@@ -1364,7 +1374,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
           </div>
         )}
 
-        {screen === 'welcome'      && <WelcomeScreen    onStart={() => setScreen('email')} C={C} />}
+        {screen === 'welcome'      && <WelcomeScreen    onStart={cap => { capRef.current = cap; setScreen('email') }} C={C} />}
         {screen === 'email'        && <EmailScreen      onBack={() => setActiveView(backView)} onSend={handleSendOtp} C={C} />}
         {screen === 'otp_sent'     && <OtpSentScreen    email={emailRef.current} onVerify={handleVerify} onResend={() => handleSendOtp(emailRef.current)} onChangeEmail={() => setScreen('email')} C={C} />}
         {(screen === 'verifying' || screen === 'wallet_setup') && <VerifyingScreen msg={statusMsg || (screen === 'verifying' ? 'Waiting for verification…' : 'Setting up your wallet…')} C={C} />}

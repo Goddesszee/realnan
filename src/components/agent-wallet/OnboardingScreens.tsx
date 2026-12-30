@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef, useContext } from 'react'
 import {
-  ArrowLeft, ArrowRight, Shield, Zap, BarChart3, HandCoins, Repeat, Gauge, ReceiptText,
+  ArrowLeft, ArrowRight, Shield, Zap, BarChart3,
   Check,
   AlertTriangle, Clock,
   Mail, Loader,
@@ -293,36 +293,58 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 
 // ── SCREEN: Welcome (what it does, one tap to start) ─────────────────────────
 
-export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnType<typeof useNanTheme> }) {
-  const tiles = [
-    { Icon: HandCoins, title: 'Pays for things', body: 'Services and APIs, in USDC' },
-    { Icon: Repeat, title: 'Runs on autopilot', body: 'Recurring payments and swaps' },
-    { Icon: Gauge, title: 'Stays in your limits', body: 'You set the spending cap' },
-    { Icon: ReceiptText, title: 'Shows everything', body: 'Every payment, tracked' },
-  ]
+export const CAP_MIN = 5
+export const CAP_MAX = 500
+export const CAP_STEP = 5
+export const CAP_DEFAULT = 50
+
+/** The first step: how much the AI may spend. The cap is saved as the wallet's spending limit once it is created. */
+export function WelcomeScreen({ onStart, C }: { onStart: (cap: number) => void; C: ReturnType<typeof useNanTheme> }) {
+  const [cap, setCap] = useState(CAP_DEFAULT)
+  const pct = ((cap - CAP_MIN) / (CAP_MAX - CAP_MIN)) * 100
+  const track = C.isDark ? 'rgba(255,255,255,0.18)' : '#EAEEF6'
   return (
-    <div style={{ fontFamily: F }}>
-      {/* The agent in a Nαn blue badge, then the promise */}
-      <section aria-label="Welcome to your Agent Wallet" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '4px 0 6px' }}>
-        <span style={{ width: 92, height: 92, borderRadius: 30, background: 'linear-gradient(145deg, #3B7BFF 0%, #1259F5 55%, #0B3FC4 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.30)' }}>
-          <AgentRobot size={72} mood="wave" label="Nαn AI robot waving hello" />
-        </span>
-        <h2 style={{ margin: '14px 0 0', fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: C.text }}>Meet your Agent Wallet</h2>
-        <p style={{ margin: '6px auto 0', maxWidth: 300, fontSize: 14.5, lineHeight: 1.45, color: C.t2 }}>A separate wallet your AI can pay from, up to your limit.</p>
+    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 520 }}>
+      <style>{`
+        .nan-cap { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 7px; outline: none; cursor: pointer; margin: 0; }
+        .nan-cap::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
+        .nan-cap::-moz-range-thumb { width: 22px; height: 22px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
+      `}</style>
+      <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 4.4dvh, 34px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text }}>How much can your AI spend?</h1>
+      <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.4, color: C.t2 }}>It pays from its own separate wallet, up to the cap you set.</p>
+
+      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 0, margin: '14px 0', borderRadius: 32, overflow: 'hidden', background: C.isDark ? C.surf2 : '#EEF3FE', display: 'flex', flexDirection: 'column' }}>
+        {/* The line the robot sits on, with the lighter blue below it */}
+        <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 54, bottom: 0, background: C.isDark ? 'rgba(18,89,245,0.28)' : '#C0D3FD', borderTop: '4px solid #1259F5' }} />
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', paddingTop: 0, marginTop: 10 }}>
+          <span style={{ width: 88, height: 88, borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 22px rgba(18,89,245,0.3)' }}>
+            <AgentRobot size={64} mood="wave" label="Nαn AI robot" />
+          </span>
+        </div>
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+          <div aria-live="polite" style={{ fontSize: 'min(84px, 11dvh)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: C.text }}>${cap.toLocaleString('en')}</div>
+          <div style={{ marginTop: 4, fontSize: 16, fontWeight: 600, color: C.text }}>USDC spending cap</div>
+        </div>
+        <div style={{ position: 'relative', padding: '0 22px 26px' }}>
+          <input className="nan-cap" type="range" min={CAP_MIN} max={CAP_MAX} step={CAP_STEP} value={cap} onChange={e => setCap(Number(e.target.value))} aria-label="Spending cap in USDC"
+            style={{ background: `linear-gradient(to right, #1259F5 ${pct}%, ${track} ${pct}%)` }} />
+        </div>
       </section>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 14px' }}>
-        {tiles.map(({ Icon, title, body }) => (
-          <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>
-            <span aria-hidden style={{ width: 36, height: 36, borderRadius: 12, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8, boxShadow: '0 6px 14px rgba(18,89,245,0.25)' }}>
-              <Icon size={19} color="#fff" strokeWidth={1.9} />
-            </span>
-            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.25 }}>{title}</div>
-            <div style={{ fontSize: 12.5, color: C.t3, lineHeight: 1.4, marginTop: 2 }}>{body}</div>
-          </div>
-        ))}
+
+      <div style={{ flexShrink: 0 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', color: C.t2, marginBottom: 8 }}>Your AI can</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          {['Pay for APIs', 'Pay on repeat', 'Swap'].map(t => (
+            <span key={t} style={{ minHeight: 48, padding: '0 6px', borderRadius: 16, background: C.isDark ? C.surf2 : '#EEF1F8', color: C.text, fontSize: 14.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>{t}</span>
+          ))}
+        </div>
+        <div style={{ marginTop: 8, textAlign: 'center', fontSize: 14, color: C.t2 }}>Every payment is tracked.</div>
+        <button onClick={() => onStart(cap)}
+          style={{ width: '100%', height: 56, marginTop: 10, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 700, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          Create wallet with ${cap.toLocaleString('en')} cap
+        </button>
+        <div style={{ marginTop: 8, textAlign: 'center', fontSize: 13, color: C.t3 }}>About a minute: email, code, PIN.</div>
       </div>
-      <PrimaryBtn label="Create my Agent Wallet" onClick={onStart} C={C} />
-      <div style={{ marginTop: 10, textAlign: 'center', fontSize: 12, color: C.t3 }}>Takes about a minute: your email, a code, then a PIN.</div>
     </div>
   )
 }
