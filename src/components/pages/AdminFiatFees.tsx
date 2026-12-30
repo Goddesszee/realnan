@@ -101,9 +101,6 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
   return (
     <div style={{ marginBottom: 28 }}>
       <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>{view === 'summary' ? 'Fiat, card and international fees' : view === 'withdraw' ? 'Withdraw your fees' : 'Rates, history and billing'}</div>
-      <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 14, lineHeight: 1.5 }}>
-        {view === 'summary' ? 'What Nαn has earned on naira, other currencies, cards and international payouts.' : view === 'withdraw' ? 'Fees are kept apart from any other money the partner account holds. Only fees can be withdrawn.' : 'The rate for each fee, every fee as it was taken, and what the partner bills each month.'}
-      </div>
       {err && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{err} <button onClick={() => { setErr(''); void load() }} style={{ border: 'none', background: 'none', color: 'var(--nan-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Try again</button></div>}
       {!d && !err && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
       {d && (
@@ -119,7 +116,6 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
             <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Fiat, card and account fees · {RANGES.find(r => r[0] === range)?.[1]}</div>
             <div style={{ fontSize: 28, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{usd(sum(range))}</div>
             {rate > 0 && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{ngnText(sum(range) * rate)} <span style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>at ₦{Math.round(rate).toLocaleString('en')} per $1</span></div>}
-            <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 8, lineHeight: 1.5 }}>Each fee below is counted on its own. Tap one to see its rate, where the money lands and its latest fees.</div>
           </div>
 
           {FEE_GROUPS.map(g => {
@@ -174,15 +170,13 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
               )}
               {w?.earnings.canWithdraw && Object.entries(w?.earnings.partnerHeld ?? {}).some(([, v]) => v > 0) && (
                 <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12, marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Naira (and other money) the partner holds for you is converted to USDC first, then withdrawn to the fee wallet below. Enter the partner account PIN to convert it all.</div>
                   <input type="password" inputMode="numeric" autoComplete="off" placeholder="Partner account PIN" value={cpin} onChange={e => setCpin(e.target.value.replace(/\D/g, '').slice(0, 8))} style={{ width: '100%', boxSizing: 'border-box', minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14, marginBottom: 8 }} />
                   <button disabled={busy || cpin.length < 4} onClick={() => { void convertHeld() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{busy ? 'Working…' : 'Convert held money to USDC'}</button>
                 </div>
               )}
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>{w?.earnings.autoSweep ? 'Automatic: every night the fees waiting at the partner are converted to USDC and sent to the fee wallet (from $10). Other money there is left alone.' : 'Automatic withdrawal is off. Set FEES_SWEEP_PIN (the partner account PIN) on the server to send everything to the fee wallet every night.'}</div>
+              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>{w?.earnings.autoSweep ? 'Nightly auto sweep is on (from $10).' : 'Nightly auto sweep is off. Set FEES_SWEEP_PIN to turn it on.'}</div>
               {w?.earnings.canWithdraw && (
                 <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12 }}>
-                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Move your fees (USDC) from the partner account to the fee wallet above. Only fees can be withdrawn, never the other money in the partner account. It always goes to that wallet. You confirm with the partner account PIN.</div>
                   <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                     <input inputMode="decimal" placeholder="Amount (USDC)" value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, minWidth: 0, minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14 }} />
                     {(w?.earnings.partnerFees?.withdrawableUsd ?? 0) > 0 ? <button onClick={() => setAmount(String(w.earnings!.partnerFees!.withdrawableUsd))} style={{ minHeight: 42, padding: '0 12px', borderRadius: 12, border: `1px solid ${B}`, background: S, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Max</button> : null}
@@ -191,20 +185,18 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
                   <button disabled={busy || !(Number(amount) >= 1) || pin.length < 4} onClick={() => { void withdraw() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: busy || !(Number(amount) >= 1) || pin.length < 4 ? 0.5 : 1 }}>{busy ? 'Working…' : 'Withdraw to fee wallet'}</button>
                 </div>
               )}
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 10, lineHeight: 1.5 }}>From the fee wallet on Arc you can send the USDC to your own wallet or exchange with any wallet app.</div>
             </div>
           )}
           {w?.earnings && (
             <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Other money in the partner account · not fees</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 6 }}>
-                <div><div style={{ fontWeight: 600 }}>Everything else held there</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Withdraw and the nightly run never move this.</div></div>
+                <div><div style={{ fontWeight: 600 }}>Everything else held there</div></div>
                 <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{w?.earnings.otherUsd == null ? 'Unavailable' : usd(w?.earnings.otherUsd)}</div>
               </div>
               <div style={{ fontSize: 11, color: 'var(--nan-text2)', lineHeight: 1.5 }}>
                 The whole partner account holds {w?.earnings.partnerUsdc === null ? 'an unknown amount' : `${usd(w?.earnings.partnerUsdc)} USDC`}
                 {Object.entries(w?.earnings.partnerHeld ?? {}).filter(([, v]) => v > 0).length > 0 ? `, plus ${Object.entries(w?.earnings.partnerHeld).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toLocaleString('en')}`).join(', ')}` : ''}.
-                {' '}Fees earned before counting began are not in the fee figure above, so they show here until you count them (Count earlier naira payments).
               </div>
             </div>
           )}
@@ -216,13 +208,11 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
             <>
               {!w && !wErr && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 12 }}>Loading partner billing…</div>}
               <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '14px 16px', marginBottom: 14 }}>
-                <div style={{ fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.5 }}>Counting started with the fee update. Naira orders paid before it can be added to the count.</div>
             <button disabled={busy} onClick={() => { void backfill() }} style={{ marginTop: 8, minHeight: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>Count earlier naira payments</button>
               </div>
           {w?.acctBilling && (
             <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Monthly account billing from Proxim</div>
-              <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.5 }}>Proxim bills the partner account every month for each non-naira account (its own rate for the currency). Each person pays that same amount plus $0.50 to Nαn, charged on the 1st. Counts accounts opened through Nαn since these fees began.</div>
               {w?.acctBilling.rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>No accounts yet.</div>}
               {w?.acctBilling.rows.map(r => (
                 <div key={r.currency} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '6px 0', borderTop: `1px solid ${B}` }}>
@@ -275,14 +265,12 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
                     <span style={{ fontWeight: 600 }}>{r.label}</span><span style={{ color: 'var(--nan-blue)', fontWeight: 600, textAlign: 'right' }}>{r.rate}</span>
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2, lineHeight: 1.5 }}>{r.how}</div>
                 </div>
               ))}
             </div>
           ))}
 
           <div style={{ fontSize: 11, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
-            {d.proximOwn}
             {d.markupRefusedToday > 0 && <span style={{ color: '#ef4444', fontWeight: 600 }}> Proxim refused the fee on {d.markupRefusedToday} payment(s) today. Check the key's markup setting in the Proxim portal.</span>}
           </div>
             </>

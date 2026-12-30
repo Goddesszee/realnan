@@ -8,7 +8,7 @@ import { AdminKycPanel } from './AdminKycPanel'
 import { AdminProxim } from './AdminProxim'
 import { FEE_WALLET } from '../../lib/fees'
 import { AdminFiatFees, type FeesView } from './AdminFiatFees'
-import { Shield, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Shield, ArrowLeft, Send, Save, ChevronRight, ChevronLeft, Search, LogOut } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
 // The password is checked on the server (ADMIN_PASSWORD env var in Vercel). The server returns a signed, expiring token.
@@ -885,7 +885,7 @@ function AdminTxPanel() {
         <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
       ) : visible.length === 0 ? (
         <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
-          No transactions tracked yet. They appear here as users make transfers.
+          No transactions yet.
         </div>
       ) : (
         <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden' }}>
@@ -955,7 +955,6 @@ function AdminFeesPanel() {
   return (
     <div>
       <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>Everything Nαn earns, and how to take it out</div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
         {([['summary', 'Earned'], ['withdraw', 'Withdraw'], ['details', 'Details']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setView(id)} style={{ flex: 1, minHeight: 40, borderRadius: 20, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${view === id ? 'var(--nan-blue)' : B}`, background: view === id ? 'var(--nan-blue)' : S, color: view === id ? '#fff' : 'var(--nan-text2)' }}>{label}</button>
@@ -966,7 +965,7 @@ function AdminFeesPanel() {
         <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Total earned · all fees</div>
           <div style={{ fontSize: 30, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>${(fiatTotal + totalEst).toFixed(2)}</div>
-          <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 4, lineHeight: 1.5 }}>Fiat, card and international fees ${fiatTotal.toFixed(2)} + swaps, bridges and names ${totalEst.toFixed(2)} (an estimate).</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 4 }}>${fiatTotal.toFixed(2)} partner fees + ${totalEst.toFixed(2)} swaps, bridges and names</div>
         </div>
       )}
 
@@ -1010,9 +1009,6 @@ function AdminFeesPanel() {
                 View on explorer ↗
               </a>
             </div>
-            <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
-              Swap (0.3%) and bridge (0.5%) fees are sent here by Circle App Kit on every transaction. Card (3%, at most $10), buy-USDC (1%) and agent payments are paid here by the customer and checked on the chain by the server, and the marketplace escrow (1%) pays its fee here from the contract. Check the balance on the Arc explorer above.
-            </div>
           </div>
         )}
       </div>
@@ -1021,9 +1017,6 @@ function AdminFeesPanel() {
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Nαn Name registration fees</div>
         <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
-          Name registration fees (2–8 USDC) go to the NANNameRegistry contract. The contract owner can call <code style={{ background: 'var(--nan-surface2)', padding: '1px 5px', borderRadius: 4 }}>withdrawFees()</code> to pull all accumulated USDC to the owner address.
-        </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => { void navigator.clipboard.writeText(nameRegistry) }}
             style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.22)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
@@ -1057,65 +1050,84 @@ const TAB_GROUPS: Array<{ id: string; label: string; tabs: Array<{ id: TabId; la
   { id: 'system', label: 'System', tabs: [{ id: 'audit', label: 'Audit Log' }] },
 ]
 
+const NAVY = '#0B1424'
+const ALL_TABS = TAB_GROUPS.flatMap(g => g.tabs.map(t => ({ ...t, group: g.label })))
+
 function AdminDashboardInner() {
   const { setActiveView } = useAppStore()
   const [tab, setTab] = useState<TabId>('overview')
+  const [q, setQ] = useState('')
   const group = TAB_GROUPS.find(g => g.tabs.some(t => t.id === tab)) ?? TAB_GROUPS[0]
+  const hits = q.trim() ? ALL_TABS.filter(t => `${t.label} ${t.group}`.toLowerCase().includes(q.trim().toLowerCase())) : []
+  const go = (id: TabId) => { setTab(id); setQ('') }
 
   return (
     <div style={{ height: '100dvh', background: 'var(--nan-bg)', fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      {/* Header */}
-      <div style={{ background: S, borderBottom: `1px solid ${B}`, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, position: 'sticky', top: 0, zIndex: 50, flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          <button
-            onClick={() => setActiveView('home')}
-            aria-label="Back to app"
-            style={{ background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 12, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
-          >
-            <ArrowLeft size={17} color='var(--nan-text)' />
+      {/* Dark top: back, search across every admin page, sign out, and the sections */}
+      <div style={{ background: NAVY, color: '#fff', flexShrink: 0, position: 'relative', zIndex: 50 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 8px' }}>
+          <button onClick={() => setActiveView('home')} aria-label="Back to app"
+            style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <ArrowLeft size={17} color="#fff" />
           </button>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 17, lineHeight: 1.2, letterSpacing: '-0.02em', color: 'var(--nan-text)', whiteSpace: 'nowrap' }}>Nαn Admin</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.3 }}>
-              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: 'var(--nan-green)', flexShrink: 0 }} />
-              <span style={{ whiteSpace: 'nowrap' }}>Live dashboard</span>
-            </div>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}>
+              <Search size={16} color="rgba(255,255,255,0.6)" aria-hidden />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search pages" aria-label="Search admin pages"
+                onKeyDown={e => { if (e.key === 'Enter' && hits[0]) go(hits[0].id) }}
+                style={{ flex: 1, minWidth: 0, height: 38, background: 'transparent', border: 'none', outline: 'none', boxShadow: 'none', padding: 0, color: '#fff', fontSize: 14, fontFamily: SANS }} />
+            </label>
+            {q.trim() && (
+              <div role="listbox" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, background: S, color: 'var(--nan-text)', border: `1px solid ${B}`, borderRadius: 16, boxShadow: '0 14px 34px rgba(9,11,16,0.28)', overflow: 'hidden', zIndex: 60 }}>
+                {hits.length === 0 ? <div style={{ padding: '12px 14px', fontSize: 13, color: 'var(--nan-text2)' }}>No page found</div> : hits.map(t => (
+                  <button key={t.id} role="option" aria-selected={t.id === tab} onClick={() => go(t.id)}
+                    style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '11px 14px', minHeight: 44, background: 'none', border: 'none', borderTop: `1px solid ${B}`, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}>
+                    {t.label}<span style={{ fontSize: 11.5, color: 'var(--nan-text3)', fontWeight: 500 }}>{t.group}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+          <button onClick={adminLogout} aria-label="Sign out"
+            style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <LogOut size={16} color="#fff" />
+          </button>
         </div>
-        <button onClick={adminLogout} style={{ flexShrink: 0, minHeight: 38, fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 12, padding: '0 14px', cursor: 'pointer', fontFamily: SANS, whiteSpace: 'nowrap' }}>Sign out</button>
-      </div>
 
-      {/* Navigation: five sections, and the pages inside the open one */}
-      <div role="tablist" aria-label="Admin sections" style={{ background: 'var(--nan-bg)', borderBottom: group.tabs.length > 1 ? 'none' : `1px solid ${B}`, display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
-        {TAB_GROUPS.map(g => {
-          const on = g.id === group.id
-          return (
-            <button key={g.id} role="tab" aria-selected={on}
-              onClick={e => { setTab(g.tabs[0].id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
-              style={{
-                flexShrink: 0, minHeight: 38, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                borderRadius: 19, fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent',
-                border: `1px solid ${on ? 'var(--nan-blue)' : B}`,
-                background: on ? 'var(--nan-blue)' : S,
-                color: on ? '#fff' : 'var(--nan-text2)',
-              }}>{g.label}</button>
-          )
-        })}
-      </div>
-      {group.tabs.length > 1 && (
-        <div role="tablist" aria-label={`${group.label} pages`} style={{ background: 'var(--nan-bg)', borderBottom: `1px solid ${B}`, display: 'flex', gap: 20, overflowX: 'auto', padding: '0 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
-          {group.tabs.map(t => {
-            const on = tab === t.id
+        {/* Sections, and the pages inside the open one */}
+        <div role="tablist" aria-label="Admin sections" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '6px 16px 10px', scrollbarWidth: 'none' }}>
+          {TAB_GROUPS.map(g => {
+            const on = g.id === group.id
             return (
-              <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                style={{ flexShrink: 0, minHeight: 42, padding: '0 2px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none', border: 'none', borderBottom: `2px solid ${on ? 'var(--nan-blue)' : 'transparent'}`, color: on ? 'var(--nan-blue)' : 'var(--nan-text2)', fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{t.label}</button>
+              <button key={g.id} role="tab" aria-selected={on}
+                onClick={e => { setTab(g.tabs[0].id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
+                style={{
+                  flexShrink: 0, minHeight: 36, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  borderRadius: 18, fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent',
+                  border: `1px solid ${on ? '#fff' : 'rgba(255,255,255,0.16)'}`,
+                  background: on ? '#fff' : 'transparent',
+                  color: on ? NAVY : 'rgba(255,255,255,0.78)',
+                }}>{g.label}</button>
             )
           })}
         </div>
-      )}
+        {group.tabs.length > 1 && (
+          <div role="tablist" aria-label={`${group.label} pages`} style={{ display: 'flex', gap: 22, overflowX: 'auto', padding: '0 16px', scrollbarWidth: 'none', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            {group.tabs.map(t => {
+              const on = tab === t.id
+              return (
+                <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                  style={{ flexShrink: 0, minHeight: 42, padding: '0 2px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none', border: 'none', borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, color: on ? '#fff' : 'rgba(255,255,255,0.6)', fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{t.label}</button>
+              )
+            })}
+          </div>
+        )}
+      </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-      <div style={{ padding: '16px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
+      {/* The dark band carries on under the headline cards on Overview, so they sit half on it */}
+      {tab === 'overview' && <div aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 132, background: NAVY }} />}
+      <div style={{ position: 'relative', padding: tab === 'overview' ? '6px 16px 40px' : '18px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
 
         {/* ── OVERVIEW ── */}
         {tab === 'overview' && <AdminOverviewPanel goTo={(t) => setTab(t as typeof tab)} />}

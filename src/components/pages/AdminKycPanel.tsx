@@ -61,9 +61,6 @@ export function AdminKycPanel() {
           <button style={btn} onClick={() => void load()}>Refresh</button>
         </div>
       </div>
-      <div style={{ ...card, fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
-        These checks are for naira payout limits and you decide them here. The full identity check with a photo ID (needed for USD, EUR, GBP, CAD and AED accounts) is sent to our banking partner, who approves it. Use <b>Verify my own account</b> to send yours.
-      </div>
       {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 13 }}>{error}</div>}
       {items.length === 0 && !error && <div style={{ ...card, color: 'var(--nan-text3)', fontSize: 14 }}>No identity checks yet.</div>}
       {items.map(i => {

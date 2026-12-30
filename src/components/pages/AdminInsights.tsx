@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { adminJson } from '../../lib/admin-api'
 import { AdminTreasury } from './AdminTreasury'
-import { AdminCommandCentre } from './AdminCommandCentre'
-import { Fingerprint, Mail, Wallet as WalletIcon } from 'lucide-react'
+import { AdminCommandCentre, AdminAttentionAndFees } from './AdminCommandCentre'
+import { AreaChart, Donut } from './AdminCharts'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronRight, Fingerprint, Mail, Wallet as WalletIcon } from 'lucide-react'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
@@ -48,29 +49,16 @@ interface Overview {
   recentTx: Tx[]
 }
 
-const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }
-const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
+const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 20, padding: '16px 18px' }
+const label: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)', letterSpacing: '-0.005em' }
 const btn: React.CSSProperties = { padding: '7px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
 
 function Stat({ title, value, sub, accent }: { title: string; value: string; sub?: string; accent?: string }) {
   return (
     <div style={card}>
-      <div style={label}>{title}</div>
-      <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
-      {sub && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
-    </div>
-  )
-}
-
-function Bars({ data, color, fmt }: { data: { label: string; value: number }[]; color: string; fmt: (n: number) => string }) {
-  const max = Math.max(1, ...data.map(d => d.value))
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 90 }}>
-      {data.map(d => (
-        <div key={d.label} title={`${d.label}: ${fmt(d.value)}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}>
-          <div style={{ height: `${Math.max(d.value > 0 ? 4 : 1, (d.value / max) * 100)}%`, background: d.value > 0 ? color : B, borderRadius: 3 }} />
-        </div>
-      ))}
+      <div style={{ fontSize: 12.5, color: 'var(--nan-text2)' }}>{title}</div>
+      <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 4, color: accent ?? 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      {sub && <div style={{ fontSize: 11.5, color: 'var(--nan-text3)', marginTop: 3 }}>{sub}</div>}
     </div>
   )
 }
@@ -78,7 +66,7 @@ function Bars({ data, color, fmt }: { data: { label: string; value: number }[]; 
 function Grid({ cols, children }: { cols: number; children: React.ReactNode }) {
   return <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${cols}px, 1fr))`, gap: 12, marginBottom: 20 }}>{children}</div>
 }
-const H = ({ children }: { children: React.ReactNode }) => <div style={{ ...label, margin: '4px 0 10px' }}>{children}</div>
+const H = ({ children }: { children: React.ReactNode }) => <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em', margin: '6px 2px 10px' }}>{children}</div>
 
 // ── Overview ─────────────────────────────────────────────────────────────────
 
@@ -110,22 +98,51 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
   if (!d) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
 
   const s14 = d.series
+  const LOGIN_COLORS = ['#1259F5', '#10B981', '#F59E0B', '#7C3AED', '#8A92A3']
+  const logins = Object.entries(d.users.byLogin).map(([k, v], i) => ({ label: loginName(k), value: v, color: LOGIN_COLORS[i % LOGIN_COLORS.length] }))
+  const dayLabels = s14.map(x => new Date(x.date).toLocaleDateString('en', { month: 'short', day: 'numeric' }))
+  const kind = (t: string) => t === 'received' ? ArrowDownLeft : t === 'swap' || t === 'bridge' ? ArrowLeftRight : ArrowUpRight
   return (
     <div>
       <AdminCommandCentre d={d} busy={busy} onRefresh={() => void load()} goTo={goTo} />
 
       {d.registryEmpty && (
-        <div style={{ ...card, marginBottom: 16, borderColor: '#F59E0B' }}>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>User registry is empty</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.5 }}>
-            Users are recorded as they open the app after this update. To bring in people who signed in earlier, import them from stored sessions and the transaction ledger. This can only be run once.
-          </div>
+        <div style={{ ...card, marginBottom: 16, borderColor: '#F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>User registry is empty{msg && <span style={{ fontWeight: 500, color: 'var(--nan-text2)', marginLeft: 8 }}>{msg}</span>}</div>
           <button style={btn} onClick={() => void backfill()}>Import existing users</button>
-          {msg && <span style={{ fontSize: 12, marginLeft: 10 }}>{msg}</span>}
         </div>
       )}
 
-      <H>Details · all users, not just this device</H>
+      <Grid cols={280}>
+        <div style={card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+            <span style={label}>Volume · 14 days</span>
+            <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{usd(s14.reduce((a, x) => a + x.volume, 0))}</span>
+          </div>
+          <AreaChart points={s14.map(x => x.volume)} format={usd} labels={dayLabels} />
+        </div>
+        <div style={card}>
+          <div style={{ ...label, marginBottom: 6 }}>Sign-in methods</div>
+          <Donut parts={logins} centre={String(d.users.total)} />
+        </div>
+        <div style={card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+            <span style={label}>New users · 14 days</span>
+            <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{s14.reduce((a, x) => a + x.newUsers, 0)}</span>
+          </div>
+          <AreaChart points={s14.map(x => x.newUsers)} color="#10B981" format={n => `${n} new`} labels={dayLabels} />
+        </div>
+        <div style={card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+            <span style={label}>Daily active users</span>
+            <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>Peak {Math.max(0, ...s14.map(x => x.activeUsers))}</span>
+          </div>
+          <AreaChart points={s14.map(x => x.activeUsers)} color="#F59E0B" format={n => `${n} active`} labels={dayLabels} />
+        </div>
+      </Grid>
+
+      <AdminAttentionAndFees goTo={goTo} />
+
       <H>Users &amp; wallets</H>
       <Grid cols={150}>
         <Stat title="Total users" value={String(d.users.total)} sub={`${d.users.new7d} new this week`} />
@@ -148,50 +165,29 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
         <>
           <H>Platform fees</H>
           <Grid cols={150}>
-            <Stat title="Total fees" value={usd(d.fees.total)} sub="swap + bridge + names" accent="#10B981" />
-            <Stat title="Swap fees" value={usd(d.fees.swap.fees)} sub={`${d.fees.swap.count} swaps · ${usd(d.fees.swap.volume)} volume`} />
-            <Stat title="Bridge fees" value={usd(d.fees.bridge.fees)} sub={`${d.fees.bridge.count} bridges · ${usd(d.fees.bridge.volume)} volume`} />
+            <Stat title="Total fees" value={usd(d.fees.total)} accent="#10B981" />
+            <Stat title="Swap fees" value={usd(d.fees.swap.fees)} sub={`${d.fees.swap.count} swaps · ${usd(d.fees.swap.volume)}`} />
+            <Stat title="Bridge fees" value={usd(d.fees.bridge.fees)} sub={`${d.fees.bridge.count} bridges · ${usd(d.fees.bridge.volume)}`} />
             <Stat title="Nαn names" value={usd(d.fees.names.revenue)} sub={`${d.fees.names.count} registered`} />
           </Grid>
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 6 }}>
-            Swap and bridge fees are estimated from reported volume (0.3% and 0.5%, min $0.10 per bridge). Nαn name revenue is the registration price paid. Names registered before this update are not counted.
-          </div>
         </>
       )}
 
       <AdminTreasury />
-
-      <Grid cols={280}>
-        <div style={card}>
-          <div style={{ ...label, marginBottom: 10 }}>Volume · last 14 days</div>
-          <Bars data={s14.map(x => ({ label: x.date, value: x.volume }))} color="var(--nan-blue)" fmt={usd} />
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 6 }}>{usd(s14.reduce((a, x) => a + x.volume, 0))} in period</div>
-        </div>
-        <div style={card}>
-          <div style={{ ...label, marginBottom: 10 }}>New users · last 14 days</div>
-          <Bars data={s14.map(x => ({ label: x.date, value: x.newUsers }))} color="#10B981" fmt={n => `${n} new`} />
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 6 }}>{s14.reduce((a, x) => a + x.newUsers, 0)} signed up in period</div>
-        </div>
-        <div style={card}>
-          <div style={{ ...label, marginBottom: 10 }}>Daily active users</div>
-          <Bars data={s14.map(x => ({ label: x.date, value: x.activeUsers }))} color="#F59E0B" fmt={n => `${n} active`} />
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 6 }}>Peak {Math.max(0, ...s14.map(x => x.activeUsers))}</div>
-        </div>
-      </Grid>
 
       <H>Support, feedback &amp; ideas</H>
       <Grid cols={150}>
         <div onClick={() => goTo('support')} style={{ cursor: 'pointer' }}><Stat title="Support tickets" value={String(d.support.total)} sub={`${d.support.open} open · ${d.support.inProgress} in progress · ${d.support.unread} unread`} accent={d.support.unread ? '#EF4444' : undefined} /></div>
         <div onClick={() => goTo('feedback')} style={{ cursor: 'pointer' }}><Stat title="Feedback" value={String(d.feedback.total)} sub={`${d.feedback.avgRating || '0'}/5 avg · ${d.feedback.unreviewed} to review`} /></div>
         <div onClick={() => goTo('suggestions')} style={{ cursor: 'pointer' }}><Stat title="Suggestions" value={String(d.suggestions.total)} sub={`${d.suggestions.open} open · ${d.suggestions.planned} planned · ${d.suggestions.implemented} shipped`} /></div>
-        <div onClick={() => goTo('audit')} style={{ cursor: 'pointer' }}><Stat title="Admin actions" value={String(d.auditEntries)} sub="Logged in audit trail" /></div>
+        <div onClick={() => goTo('audit')} style={{ cursor: 'pointer' }}><Stat title="Admin actions" value={String(d.auditEntries)} sub="In the audit log" /></div>
       </Grid>
 
       <Grid cols={320}>
         <div style={card}>
           <div style={{ ...label, marginBottom: 10 }}>Newest users</div>
           {d.users.recent.length === 0 ? <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>None yet</div> : d.users.recent.map(u => (
-            <div key={u.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '7px 0', borderTop: `1px solid ${B}`, fontSize: 12 }}>
+            <div key={u.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 0', borderTop: `1px solid ${B}`, fontSize: 12.5 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.mainWallet || u.key)}</span>
               <span style={{ color: 'var(--nan-text3)', flexShrink: 0 }}>{when(u.firstSeen)}</span>
             </div>
@@ -200,7 +196,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
         <div style={card}>
           <div style={{ ...label, marginBottom: 10 }}>Top users by volume</div>
           {d.users.top.length === 0 ? <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>No volume yet</div> : d.users.top.map(u => (
-            <div key={u.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '7px 0', borderTop: `1px solid ${B}`, fontSize: 12 }}>
+            <div key={u.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '9px 0', borderTop: `1px solid ${B}`, fontSize: 12.5 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.mainWallet || u.key)}</span>
               <span style={{ fontWeight: 600, flexShrink: 0 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></span>
             </div>
@@ -208,21 +204,31 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
         </div>
       </Grid>
 
-      <H>Latest transactions</H>
-      <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
-        {d.recentTx.length === 0 ? <div style={{ padding: 20, fontSize: 12, color: 'var(--nan-text2)', textAlign: 'center' }}>No transactions tracked yet</div> : d.recentTx.map((t, i) => (
-          <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '10px 16px', borderTop: i ? `1px solid ${B}` : 'none', fontSize: 12 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, textTransform: 'capitalize' }}>{t.type.replace('_', ' ')} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {t.walletType}</span></div>
-              <div style={{ color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.userEmail === 'anonymous' ? short(t.walletAddress) : t.userEmail} · {t.description}</div>
-            </div>
-            <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontWeight: 600 }}>{usd(t.amount)}</div><div style={{ color: 'var(--nan-text3)' }}>{when(t.timestamp)}</div></div>
-          </div>
-        ))}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '6px 2px 10px' }}>
+        <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>Recent activity</div>
+        <button style={btn} onClick={() => goTo('transactions')}>View all</button>
       </div>
-      <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 12, lineHeight: 1.5 }}>
-        Volume and transaction counts are reported by the app when a user sends, receives, swaps or the agent spends. They are not independently verified on-chain.
-      </div>
+      {d.recentTx.length === 0 ? <div style={{ ...card, fontSize: 12.5, color: 'var(--nan-text2)', textAlign: 'center' }}>No transactions yet</div> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {d.recentTx.map(t => {
+            const Icon = kind(t.type)
+            return (
+              <button key={t.id} type="button" onClick={() => goTo('transactions')} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', minHeight: 60, textAlign: 'left', cursor: 'pointer', fontFamily: SANS, color: 'var(--nan-text)' }}>
+                <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'var(--nan-surface2)', color: t.type === 'received' ? '#10B981' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={17} /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, textTransform: 'capitalize' }}>{t.type.replace('_', ' ')} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {t.walletType}</span></span>
+                  <span style={{ display: 'block', fontSize: 11.5, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.userEmail === 'anonymous' ? short(t.walletAddress) : t.userEmail} · {t.description}</span>
+                </span>
+                <span style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{usd(t.amount)}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--nan-text3)' }}>{when(t.timestamp)}</span>
+                </span>
+                <ChevronRight size={15} color="var(--nan-text3)" />
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -249,7 +255,7 @@ function AdminBusinessList() {
   }, [])
   return (
     <div style={{ marginTop: 28 }}>
-      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Business accounts</div>
+      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>Business accounts</div>
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12 }}>{rows ? `${rows.length} opened · ${approved} company check approved` : 'Loading…'}</div>
       {err && <div style={{ ...card, color: '#EF4444', fontSize: 13 }}>{err}</div>}
       {rows && rows.length === 0 && <div style={{ ...card, textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No business accounts yet.</div>}
@@ -352,7 +358,7 @@ export function AdminUsersPanel() {
         <button style={{ ...btn, marginBottom: 14 }} onClick={() => setSel(null)}>← All users</button>
         <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 2 }}>{u.email || short(u.key)}</div>
         <div style={{ marginBottom: 6 }}><Tag color={TYPE_COLOR[typeOf(picked ?? {})]}>{TYPE_LABEL[typeOf(picked ?? {})]}</Tag><Tag color="#1259F5"><LoginIcon t={u.loginType} /> {loginName(u.loginType)}</Tag></div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16 }}>{u.loginType} login · joined {when(u.firstSeen)} · last seen {when(u.lastSeen)}</div>
+        <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16 }}>Joined {when(u.firstSeen)} · last seen {when(u.lastSeen)}</div>
         <Grid cols={140}>
           <Stat title="Volume" value={usd(u.volume)} />
           <Stat title="Transactions" value={String(u.txCount)} />
@@ -450,7 +456,7 @@ export function AdminUsersPanel() {
       {err && <div style={{ ...card, color: '#EF4444', fontSize: 13, marginBottom: 12 }}>{err}</div>}
       {loading ? <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
         : rows.length === 0 ? <div style={{ ...card, textAlign: 'center', padding: '40px 20px', color: 'var(--nan-text2)', fontSize: 13 }}>
-          {users.length ? 'No users match that search.' : 'No users registered yet. Open Overview to import existing ones.'}</div>
+          {users.length ? 'No users match.' : 'No users yet.'}</div>
         : (
           <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
             {rows.slice(0, 300).map((u, i) => (

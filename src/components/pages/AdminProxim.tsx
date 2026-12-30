@@ -103,9 +103,6 @@ export function AdminProxim() {
 
       <div style={card}>
         <div style={h}>Use the business account as my Nαn account</div>
-        <div style={{ ...muted, marginBottom: 10, lineHeight: 1.5 }}>
-          For the wallet you are signed in with: Nαn uses the Proxim account that owns this API key, and counts you as verified when Proxim's own record of that account shows it. Everyone else still verifies normally. Sending money out of that account still needs its Proxim PIN.
-        </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input style={{ ...input, width: 190 }} value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d.-]/g, ''))} placeholder="Proxim user id (optional)" />
           <button style={btn} disabled={busy === 'owner'} onClick={() => void run('owner', async () => {

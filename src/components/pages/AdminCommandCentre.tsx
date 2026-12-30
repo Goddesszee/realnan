@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useReadContract } from 'wagmi'
 import { erc20Abi, formatUnits } from 'viem'
-import { Activity, ArrowUpRight, BadgeCheck, Banknote, CircleDollarSign, Headset, Landmark, LayoutDashboard, RefreshCw, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowUpRight, BadgeCheck, Banknote, ChevronRight, CircleDollarSign, Headset, Landmark, RefreshCw, Users, Wallet } from 'lucide-react'
 import { adminJson } from '../../lib/admin-api'
 import { NAME_REGISTRY } from '../../hooks/useNanName'
 import { ESCROW_ADDRESS } from '../../lib/escrow'
@@ -34,20 +34,19 @@ interface Earnings {
   feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; canWithdraw: boolean; autoSweep?: boolean
 }
 
-const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 16, padding: '18px 20px' }
-const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em' }
-const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', minHeight: 36, borderRadius: 10, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
+const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 20, padding: '16px 16px' }
+const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 12px', minHeight: 34, borderRadius: 10, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
 
+/** One headline number: a tinted icon, the label, a big value and a short line under it. Sits half over the dark band at the top. */
 function Kpi({ icon, title, value, sub, accent, onClick }: { icon: React.ReactNode; title: string; value: string; sub?: string; accent?: string; onClick?: () => void }) {
+  const tone = accent ?? 'var(--nan-blue)'
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
-      style={{ ...card, textAlign: 'left', cursor: onClick ? 'pointer' : 'default', fontFamily: SANS, color: 'var(--nan-text)', display: 'block', width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={eyebrow}>{title}</span>
-        <span style={{ width: 28, height: 28, borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(18,89,245,0.10)', color: accent ?? 'var(--nan-blue)' }}>{icon}</span>
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 10, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
-      {sub && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
+      style={{ ...card, padding: '14px 14px 13px', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', fontFamily: SANS, color: 'var(--nan-text)', display: 'block', width: '100%', boxShadow: '0 10px 26px rgba(9,11,16,0.10)', scrollSnapAlign: 'start' }}>
+      <span style={{ width: 32, height: 32, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nan-surface2)', color: tone }}>{icon}</span>
+      <div style={{ fontSize: 12.5, color: 'var(--nan-text2)', marginTop: 10 }}>{title}</div>
+      <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 2, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      {sub && <div style={{ fontSize: 11.5, color: accent ?? 'var(--nan-text3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</div>}
     </button>
   )
 }
@@ -72,39 +71,39 @@ function NeedsAttention({ goTo }: { goTo: (tab: string) => void }) {
   const waiting = (tickets ?? []).filter(t => t.status !== 'resolved')
     .sort((a, b) => Number(b.hasUnreadCustomer) - Number(a.hasUnreadCustomer) || new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   return (
-    <div style={card}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <div>
-          <div style={eyebrow}>Support tickets waiting</div>
-          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', marginTop: 4 }}>{tickets ? waiting.length : '...'} <span style={{ fontSize: 13, color: 'var(--nan-text2)', fontWeight: 500 }}>open or in progress</span></div>
-        </div>
-        <button type="button" style={ghost} onClick={() => goTo('support')}>Open support <ArrowUpRight size={14} /></button>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 10px' }}>
+        <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>Tickets waiting <span style={{ fontSize: 13, color: 'var(--nan-text3)', fontWeight: 500 }}>{tickets ? waiting.length : '...'}</span></div>
+        <button type="button" style={ghost} onClick={() => goTo('support')}>View all</button>
       </div>
-      {err && <div style={{ fontSize: 12, color: '#EF4444' }}>{err}</div>}
-      {tickets && waiting.length === 0 && <div style={{ fontSize: 13, color: 'var(--nan-text2)', padding: '14px 0' }}>Nothing waiting. Every ticket is resolved.</div>}
-      {waiting.slice(0, 6).map((t, i) => (
-        <button key={t.id} type="button" onClick={() => goTo('support')}
-          style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', padding: '11px 0', minHeight: 44, border: 'none', borderTop: i ? `1px solid ${B}` : `1px solid ${B}`, background: 'none', cursor: 'pointer', fontFamily: SANS, color: 'var(--nan-text)' }}>
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {t.hasUnreadCustomer && <span aria-label="New customer message" style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: '#EF4444', marginRight: 6 }} />}{t.subject}
+      {err && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 8 }}>{err}</div>}
+      {tickets && waiting.length === 0 && <div style={{ ...card, fontSize: 13, color: 'var(--nan-text2)' }}>Nothing waiting.</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {waiting.slice(0, 6).map(t => (
+          <button key={t.id} type="button" onClick={() => goTo('support')}
+            style={{ ...card, display: 'flex', width: '100%', gap: 12, alignItems: 'center', textAlign: 'left', padding: '12px 14px', minHeight: 60, cursor: 'pointer', fontFamily: SANS, color: 'var(--nan-text)' }}>
+            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'var(--nan-surface2)', color: STATUS[t.status].color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Headset size={17} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {t.hasUnreadCustomer && <span aria-label="New customer message" style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: '#EF4444', marginRight: 6 }} />}{t.subject}
+              </span>
+              <span style={{ display: 'block', fontSize: 11.5, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.userEmail || 'Unknown'} · {ago(t.updatedAt)}</span>
             </span>
-            <span style={{ display: 'block', fontSize: 11, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.userEmail || 'Unknown'} · {ago(t.updatedAt)}</span>
-          </span>
-          <span style={{ fontSize: 11, fontWeight: 600, color: STATUS[t.status].color, flexShrink: 0 }}>{STATUS[t.status].label}</span>
-        </button>
-      ))}
+            <span style={{ fontSize: 11, fontWeight: 600, color: STATUS[t.status].color, flexShrink: 0 }}>{STATUS[t.status].label}</span>
+            <ChevronRight size={15} color="var(--nan-text3)" />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
 
-interface Source { id: string; icon: React.ReactNode; title: string; where: string; amount: string; steps: string[]; action?: { label: string; tab: string } }
+interface Source { id: string; icon: React.ReactNode; title: string; where: string; amount: string; action?: { label: string; tab: string } }
 
-/** Where every kind of fee ends up, how much is there now, and the steps to take it out. Read only: no money moves from this card. */
+/** Where every kind of fee ends up and how much is there now. Read only: no money moves from this card. */
 function FeesAndWithdraw({ goTo }: { goTo: (tab: string) => void }) {
   const [earn, setEarn] = useState<Earnings | null>(null)
   const [err, setErr] = useState('')
-  const [open, setOpen] = useState('wallet')
   const load = useCallback(async () => {
     setErr('')
     try {
@@ -135,97 +134,70 @@ function FeesAndWithdraw({ goTo }: { goTo: (tab: string) => void }) {
   const fmt = (v: number | null) => v === null ? 'Not readable' : usd(v)
 
   const sources: Source[] = [
-    {
-      id: 'wallet', icon: <Wallet size={16} />, title: 'Fee wallet on Arc', where: `${short(feeWallet)} · USDC fees from swaps, bridges, cards, names and payments`, amount: fmt(walletUsdc),
-      steps: ['Open the wallet app that holds the key for this address.', 'Choose Send, pick USDC on the Arc network.', 'Paste your exchange or bank-linked address and confirm. NAN never holds this key, so nothing here can move it for you.'],
-    },
-    {
-      id: 'partner', icon: <Banknote size={16} />, title: 'Partner account (naira, cards, international)', where: partnerWaiting !== null ? `${usd(partnerWaiting)} waiting to be converted${earn?.autoSweep ? ' · automatic nightly sweep is on' : ''}` : 'Fees Proxim settles to your account', amount: fmt(partnerNow),
-      steps: ['Open Fees & Revenue, then the Withdraw view.', 'Convert what is held in naira and other currencies to USDC (needs the partner account PIN).', 'Withdraw: the USDC goes to the fee wallet above. Then follow the fee wallet steps to send it on.'],
-      action: { label: 'Open withdraw', tab: 'fees' },
-    },
-    {
-      id: 'names', icon: <Landmark size={16} />, title: 'Nαn name treasury', where: registry ? `${short(registry)} · name registration payments` : 'Registry address is not set', amount: fmt(registryUsdc),
-      steps: ['Open Treasury and connect the contract owner wallet.', 'Enter the amount (or Max) and a destination, then Withdraw.', 'Only the owner wallet can sign it. The transaction is recorded in the audit log.'],
-      action: { label: 'Open treasury', tab: 'treasury' },
-    },
-    {
-      id: 'escrow', icon: <BadgeCheck size={16} />, title: 'Sell safely (escrow) fee', where: escrowTo ? `${escrowIsFeeWallet ? 'Paid straight to your fee wallet' : `Paid to ${short(escrowTo)}, not your fee wallet`}` : 'Fee recipient could not be read', amount: escrowIsFeeWallet ? 'In fee wallet' : 'See recipient',
-      steps: [escrowIsFeeWallet ? 'Nothing to withdraw here: the 1% fee is already counted in the fee wallet.' : 'The 1% fee goes to the address shown. Check it is a wallet you control.', 'To change who receives it, the contract owner calls setFeeRecipient from the owner wallet.'],
-    },
+    { id: 'wallet', icon: <Wallet size={17} />, title: 'Fee wallet on Arc', where: short(feeWallet), amount: fmt(walletUsdc) },
+    { id: 'partner', icon: <Banknote size={17} />, title: 'Partner account', where: partnerWaiting !== null ? `${usd(partnerWaiting)} waiting${earn?.autoSweep ? ' · auto sweep on' : ''}` : 'Naira, cards, international', amount: fmt(partnerNow), action: { label: 'Withdraw', tab: 'fees' } },
+    { id: 'names', icon: <Landmark size={17} />, title: 'Nαn name treasury', where: registry ? short(registry) : 'Registry address is not set', amount: fmt(registryUsdc), action: { label: 'Treasury', tab: 'treasury' } },
+    { id: 'escrow', icon: <BadgeCheck size={17} />, title: 'Sell safely (escrow) fee', where: escrowTo ? (escrowIsFeeWallet ? 'Paid to your fee wallet' : `Paid to ${short(escrowTo)}, not your fee wallet`) : 'Fee recipient could not be read', amount: escrowIsFeeWallet ? 'In fee wallet' : 'See recipient' },
   ]
 
   return (
-    <div style={card}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-        <div>
-          <div style={eyebrow}>Fees and how to withdraw them</div>
-          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{earn ? usd(total) : '...'} <span style={{ fontSize: 13, color: 'var(--nan-text2)', fontWeight: 500 }}>ready to take out</span></div>
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 2 }}>Live balances. The fee wallet, partner account and name treasury are added together.</div>
-        </div>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 10px' }}>
+        <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>Fees <span style={{ fontSize: 13, color: 'var(--nan-text3)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{earn ? usd(total) : '...'} to take out</span></div>
         <button type="button" style={ghost} onClick={() => { void load(); void regBal.refetch(); void recipient.refetch() }}><RefreshCw size={13} /> Refresh</button>
       </div>
       {err && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 8 }}>{err}</div>}
-      {sources.map(s => {
-        const on = open === s.id
-        return (
-          <div key={s.id} style={{ borderTop: `1px solid ${B}` }}>
-            <button type="button" aria-expanded={on} onClick={() => setOpen(on ? '' : s.id)}
-              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '12px 0', minHeight: 56, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: SANS, color: 'var(--nan-text)' }}>
-              <span style={{ width: 32, height: 32, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', flexShrink: 0 }}>{s.icon}</span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>{s.title}</span>
-                <span style={{ display: 'block', fontSize: 11, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.where}</span>
-              </span>
-              <span style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{s.amount}</span>
-            </button>
-            {on && (
-              <div style={{ padding: '0 0 14px 44px' }}>
-                <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.7, color: 'var(--nan-text2)' }}>{s.steps.map(t => <li key={t}>{t}</li>)}</ol>
-                {s.action && <button type="button" style={{ ...ghost, marginTop: 10 }} onClick={() => goTo(s.action!.tab)}>{s.action.label} <ArrowUpRight size={14} /></button>}
-              </div>
-            )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {sources.map(s => (
+          <div key={s.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', minHeight: 60 }}>
+            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nan-surface2)', color: 'var(--nan-blue)', flexShrink: 0 }}>{s.icon}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
+              <span style={{ display: 'block', fontSize: 11.5, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.where}</span>
+            </span>
+            <span style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{s.amount}</span>
+            {s.action && <button type="button" style={ghost} onClick={() => goTo(s.action!.tab)}>{s.action.label} <ArrowUpRight size={13} /></button>}
           </div>
-        )
-      })}
+        ))}
+      </div>
     </div>
   )
 }
 
-/** The top of the admin overview: what matters today, what needs you, and where the money is. */
+/** The top of the admin overview: the headline numbers on one row, then what needs you and where the fees are. */
 export function AdminCommandCentre({ d, busy, onRefresh, goTo }: { d: CommandData; busy: boolean; onRefresh: () => void; goTo: (tab: string) => void }) {
   const waiting = d.support.open + d.support.inProgress
   return (
-    <div style={{ marginBottom: 24 }}>
-      <div style={{ borderRadius: 20, padding: '22px 24px', marginBottom: 14, color: '#fff', background: 'linear-gradient(135deg, #0A1428 0%, #102B66 58%, #1259F5 130%)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ width: 46, height: 46, borderRadius: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.18)' }}><LayoutDashboard size={22} /></span>
-          <div>
-            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Command centre</div>
-            <div style={{ fontSize: 12, opacity: 0.75, marginTop: 2 }}>People, money, fees and support in one place · updated {new Date(d.generatedAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</div>
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, color: '#fff' }}>
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Dashboard</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, opacity: 0.75, marginTop: 2 }}>
+            <span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: '#34D399' }} />
+            Live · {new Date(d.generatedAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, padding: '6px 10px', borderRadius: 999, background: 'rgba(16,185,129,0.18)', color: '#6EE7B7' }}>
-            <span style={{ width: 7, height: 7, borderRadius: 4, background: '#34D399' }} /> Live
-          </span>
-          <button type="button" onClick={onRefresh} disabled={busy} style={{ ...ghost, background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}><RefreshCw size={13} /> {busy ? 'Refreshing' : 'Refresh'}</button>
-        </div>
+        <button type="button" onClick={onRefresh} disabled={busy} style={{ ...ghost, background: 'rgba(255,255,255,0.10)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}><RefreshCw size={13} /> {busy ? 'Refreshing' : 'Refresh'}</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 14 }}>
-        <Kpi icon={<Users size={15} />} title="People" value={String(d.users.total)} sub={`${d.users.new7d} new this week`} onClick={() => goTo('users')} />
-        <Kpi icon={<Activity size={15} />} title="Active today" value={String(d.users.active24h)} sub="last 24 hours" onClick={() => goTo('users')} />
-        <Kpi icon={<CircleDollarSign size={15} />} title="Volume" value={usd(d.volume.total)} sub={`${d.volume.txCount} transactions`} onClick={() => goTo('transactions')} />
-        <Kpi icon={<Banknote size={15} />} title="Fees earned" value={d.fees ? usd(d.fees.total) : 'N/A'} sub="swap, bridge and names" accent="#10B981" onClick={() => goTo('fees')} />
-        <Kpi icon={<Headset size={15} />} title="Tickets waiting" value={String(waiting)} sub={d.support.unread ? `${d.support.unread} with a new customer message` : `${d.support.total} in total`} accent={waiting ? '#F59E0B' : '#10B981'} onClick={() => goTo('support')} />
-        <Kpi icon={<Wallet size={15} />} title="Card holders" value={d.cards ? String(d.cards.holders) : 'N/A'} sub="cards made through NAN" onClick={() => goTo('users')} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(150px, 1fr))', gap: 10, overflowX: 'auto', scrollSnapType: 'x proximity', padding: '2px 2px 14px', margin: '0 -2px 6px', scrollbarWidth: 'none' }}>
+        <Kpi icon={<CircleDollarSign size={16} />} title="Volume" value={usd(d.volume.total)} sub={`${d.volume.txCount} transactions`} onClick={() => goTo('transactions')} />
+        <Kpi icon={<Users size={16} />} title="People" value={String(d.users.total)} sub={`+${d.users.new7d} this week`} accent="#10B981" onClick={() => goTo('users')} />
+        <Kpi icon={<Activity size={16} />} title="Active today" value={String(d.users.active24h)} sub="last 24 hours" onClick={() => goTo('users')} />
+        <Kpi icon={<Banknote size={16} />} title="Fees earned" value={d.fees ? usd(d.fees.total) : 'N/A'} sub="swap, bridge, names" accent="#10B981" onClick={() => goTo('fees')} />
+        <Kpi icon={<Headset size={16} />} title="Tickets waiting" value={String(waiting)} sub={d.support.unread ? `${d.support.unread} new message${d.support.unread === 1 ? '' : 's'}` : `${d.support.total} in total`} accent={waiting ? '#F59E0B' : '#10B981'} onClick={() => goTo('support')} />
+        <Kpi icon={<Wallet size={16} />} title="Card holders" value={d.cards ? String(d.cards.holders) : 'N/A'} sub="cards through NAN" onClick={() => goTo('users')} />
       </div>
+    </div>
+  )
+}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}>
-        <NeedsAttention goTo={goTo} />
-        <FeesAndWithdraw goTo={goTo} />
-      </div>
+/** Tickets and fee balances side by side. */
+export function AdminAttentionAndFees({ goTo }: { goTo: (tab: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, marginBottom: 24 }}>
+      <NeedsAttention goTo={goTo} />
+      <FeesAndWithdraw goTo={goTo} />
     </div>
   )
 }

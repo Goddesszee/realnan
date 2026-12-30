@@ -148,9 +148,6 @@ export function AdminEscrowPanel() {
         <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Disputes</div>
         <button onClick={() => { void load() }} style={smallBtn}>Refresh</button>
       </div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>
-        Read what each side says, contact them, and leave a note they can both see. To pay the seller or refund the buyer, open <strong>Sell safely</strong> in the app with the escrow owner wallet and use the <strong>Disputes</strong> tab. Money only moves from there.
-      </div>
 
       {loading && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
       {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 13 }}>{error}</div>}
