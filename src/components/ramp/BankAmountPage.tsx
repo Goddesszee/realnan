@@ -129,15 +129,17 @@ export function BankAmountPage(p: BankAmountProps) {
 
         {/* MAX and quick amounts */}
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          {(p.presets ?? []).map(v => (
+          {(p.presets ?? []).slice(0, 3).map(v => (
             <button key={v} type="button" className="nan-key" onClick={() => p.onAmount(String(v))} style={chip}>{p.symbol}{v.toLocaleString('en')}</button>
           ))}
           <button type="button" className="nan-key" onClick={p.onMax} style={chip}>Max</button>
         </div>
 
         {/* Remark */}
-        <input className="nan-bare-input" value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="What is this for? (optional)" aria-label="Remark for the receiver" maxLength={40}
-          style={{ display: 'block', flexShrink: 0, width: '100%', height: 46, margin: '10px 0 2px', padding: '0 16px', border: '1.5px solid var(--nan-bdr)', borderRadius: 16, outline: 'none', background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14.5, boxShadow: 'none', boxSizing: 'border-box' }} />
+        <div style={{ flexShrink: 0, margin: '10px 0 2px', height: 46, display: 'flex', alignItems: 'center', padding: '0 16px', border: '1.5px solid var(--nan-bdr)', borderRadius: 16, background: 'var(--nan-bg, #fff)', boxSizing: 'border-box' }}>
+          <input className="nan-bare-input" value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="What is this for? (optional)" aria-label="Remark for the receiver" maxLength={40}
+            style={{ display: 'block', width: '100%', height: 42, padding: 0, border: 'none', outline: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14.5, boxShadow: 'none' }} />
+        </div>
 
         {/* A plain number pad, and the review button */}
         <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(34px, 5.2dvh, 48px))', margin: '4px 0' }}>
