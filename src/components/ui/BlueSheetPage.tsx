@@ -76,9 +76,10 @@ export function BlueSheetPage(p: BlueSheetPageProps) {
           <NanMark height={15} color="#fff" style={{ position: 'absolute', right: 6, opacity: 0.9 }} />
         </div>
 
-        <div style={{ background: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: '11px 12px 34px', flexShrink: 0 }}>{p.strip}</div>
+        {/* Like the reference: the card sits a little narrower than the sheet, so it reads as a card stacked behind it. */}
+        <div style={{ background: 'rgba(255,255,255,0.18)', borderRadius: '24px 24px 0 0', margin: '0 18px', padding: '12px 12px 46px', flexShrink: 0 }}>{p.strip}</div>
 
-        <div style={{ marginTop: -24, background: 'var(--nan-surface, #fff)', color: 'var(--nan-text)', borderRadius: 26, padding: '12px 14px 14px', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+        <div style={{ marginTop: -34, background: 'var(--nan-surface, #fff)', color: 'var(--nan-text)', borderRadius: 34, padding: '12px 14px 14px', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
           {p.done ?? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
