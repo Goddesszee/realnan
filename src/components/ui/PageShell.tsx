@@ -4,7 +4,7 @@
  * then the content. Only the Home dashboard keeps the blue header.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { RoundBack } from './RoundBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from './header-context'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
@@ -54,9 +54,7 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {!noBack && (
-              <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: C.surf, border: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
-                <ArrowLeft size={18} />
-              </button>
+              <RoundBack onClick={onBack} />
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
@@ -102,14 +100,12 @@ export function fieldStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
 }
 
 /** Plain header for full-screen overlays (Add money, Accounts, Transactions): back arrow and title, then the content. */
-export function OverlayHeader({ title, onBack, backRef, icon, action }: { title: string; subtitle?: string; onBack: () => void; backRef?: React.Ref<HTMLButtonElement>; icon?: ReactNode; action?: ReactNode }) {
+export function OverlayHeader({ title, onBack, backRef, action }: { title: string; subtitle?: string; onBack: () => void; backRef?: React.Ref<HTMLButtonElement>; action?: ReactNode }) {
   const C = useNanTheme()
   return (
     <div style={{ padding: '12px 16px 8px', color: C.text, background: C.isDark ? C.bg : '#FFFFFF', fontFamily: F }}>
       <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button ref={backRef} onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: C.surf, border: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
-          {icon ?? <ArrowLeft size={18} />}
-        </button>
+        <RoundBack innerRef={backRef} onClick={onBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
         </div>

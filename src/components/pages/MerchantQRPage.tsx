@@ -4,7 +4,8 @@
  * which resolves to the PaymentRequestPayPage flow.
  */
 import React, { useRef, useState, useEffect, useCallback } from 'react'
-import { ArrowLeft, Printer, Copy, Check, QrCode, Share2 } from 'lucide-react'
+import { RoundBack } from '../ui/RoundBack'
+import { Printer, Copy, Check, QrCode, Share2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -92,9 +93,7 @@ export function MerchantQRPage() {
     return (
       <div style={{ fontFamily: F, paddingBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-          <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <ArrowLeft size={15} color={C.t2} />
-          </button>
+          <RoundBack onClick={goBack} />
           <div style={{ fontSize: 20, fontWeight: 600, color: C.text }}>Merchant QR</div>
         </div>
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '32px 20px', textAlign: 'center' }}>
@@ -110,9 +109,7 @@ export function MerchantQRPage() {
     <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={15} color={C.t2} />
-        </button>
+        <RoundBack onClick={goBack} />
         <div>
           <div style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Merchant QR</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Customers pay without an account</div>

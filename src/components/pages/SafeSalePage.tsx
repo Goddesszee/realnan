@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
+import { RoundBack } from '../ui/RoundBack'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
@@ -61,7 +62,7 @@ export function SafeSalePage() {
       {/* Blue header, the same family as Home */}
       <div style={{ padding: '10px 16px 6px', color: 'var(--nan-text)', background: 'transparent' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
+          <RoundBack onClick={goBack} />
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Sell Safely</h1>
             <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Secure payments for buyers and sellers</div>

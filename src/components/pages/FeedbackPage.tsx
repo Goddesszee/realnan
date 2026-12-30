@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Star, Send, CheckCircle, MessageSquare, ArrowLeft } from 'lucide-react'
+import { Star, Send, CheckCircle, MessageSquare } from 'lucide-react'
+import { RoundBack } from '../ui/RoundBack'
 import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -70,9 +71,7 @@ export function FeedbackPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
         <HideInFrame>
-        <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={15} color={C.t2} />
-        </button>
+        <RoundBack onClick={goBack} />
         </HideInFrame>
         <div>
           <div style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Rate your experience</div>

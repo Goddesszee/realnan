@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from 'react'
-import { Lightbulb, Send, CheckCircle, ArrowLeft, Plus, ChevronRight } from 'lucide-react'
+import { Lightbulb, Send, CheckCircle, Plus, ChevronRight } from 'lucide-react'
+import { RoundBack } from '../ui/RoundBack'
 import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -99,10 +100,7 @@ export function SuggestionsPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {(view === 'new' || !inFrame) && (
-            <button onClick={() => view === 'new' ? setView('list') : goBack()} aria-label="Back"
-              style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              <ArrowLeft size={15} color={C.t2} />
-            </button>
+            <RoundBack onClick={() => view === 'new' ? setView('list') : goBack()} />
           )}
           <div>
             <div style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>

@@ -7,7 +7,8 @@
  *   only the content area scrolls.
  */
 import { useState, useCallback } from 'react'
-import { ArrowLeft, Copy, Check, Users, Link2, Gift, AtSign } from 'lucide-react'
+import { RoundBack } from '../ui/RoundBack'
+import { Copy, Check, Users, Link2, Gift, AtSign } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { HideInFrame } from '../ui/HideInFrame'
@@ -83,15 +84,7 @@ export function ReferralPage() {
     return (
       <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
         <HideInFrame>
-        <button onClick={back} aria-label="Back" style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 36, height: 36, borderRadius: 10,
-          background: SURF, border: `1px solid ${BDR}`,
-          cursor: 'pointer', marginBottom: 16,
-          WebkitTapHighlightColor: 'transparent',
-        }}>
-          <ArrowLeft size={18} color={T2} />
-        </button>
+        <RoundBack onClick={back} />
         </HideInFrame>
 
         <div style={{
@@ -138,15 +131,7 @@ export function ReferralPage() {
 
       {/* Back */}
       <HideInFrame>
-      <button onClick={back} aria-label="Back" style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 36, height: 36, borderRadius: 10,
-        background: SURF, border: `1px solid ${BDR}`,
-        cursor: 'pointer', marginBottom: 14,
-        WebkitTapHighlightColor: 'transparent',
-      }}>
-        <ArrowLeft size={18} color={T2} />
-      </button>
+      <RoundBack onClick={back} />
       </HideInFrame>
 
       {/* Hero card */}

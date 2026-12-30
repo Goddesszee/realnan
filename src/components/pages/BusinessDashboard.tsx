@@ -4,8 +4,9 @@
  * "share payment page" button. All data comes from the existing activity store.
  */
 import React, { useMemo } from 'react'
+import { RoundBack } from '../ui/RoundBack'
 import {
-  ArrowLeft, TrendingUp, Clock, CheckCircle2,
+  TrendingUp, Clock, CheckCircle2,
   AlertCircle, Share2, FileText, QrCode, ChevronRight,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
@@ -74,9 +75,7 @@ export function BusinessDashboard() {
     <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={15} color={C.t2} />
-        </button>
+        <RoundBack onClick={goBack} />
         <div>
           <div style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Revenue, invoices & payment links</div>

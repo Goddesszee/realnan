@@ -37,13 +37,21 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
     const ro = new ResizeObserver(read); ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cardW = Math.round(Math.max(230, Math.min(300, w * 0.72))), cardH = cardW / 1.586, padL = Math.round(w * 0.045)
+  // The card grows on tall phones and shrinks on short ones, so the whole page fits the screen.
+  const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
+  useLayoutEffect(() => {
+    const read = () => setVh(window.innerHeight)
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  const byHeight = vh * 0.27 * 1.586
+  const cardW = Math.round(Math.max(190, Math.min(340, w * 0.72, byHeight))), cardH = cardW / 1.586, padL = Math.round(w * 0.045)
   const idx = Math.min(sel, methods.length - 1)
   const cur = methods[idx]
   const go = (n: number) => setSel(Math.max(0, Math.min(methods.length - 1, n)))
 
   return (
-    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 120px)' }}>
       <style>{`
         .nan-mc { transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s ease; will-change: transform; }
         @media (prefers-reduced-motion: reduce) { .nan-mc { transition: none !important } }
@@ -78,7 +86,7 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
         <div style={{ fontSize: 13.5, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
       </div>
 
-      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', margin: '18px 0 14px', padding: 6, borderRadius: 24, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
+      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', margin: 'clamp(12px, 2.4dvh, 24px) 0 clamp(10px, 2dvh, 18px)', padding: 6, borderRadius: 24, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
         {methods.map((m, i) => {
           const on = i === idx
           return (

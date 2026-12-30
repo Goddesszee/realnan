@@ -69,7 +69,7 @@ export function BlueSheetPage(p: BlueSheetPageProps) {
         .nan-bsp input::placeholder { color: rgba(255,255,255,0.65); }
         @media (max-height: 740px) { .nan-bsp-foot { display: none } }
       `}</style>
-      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 10px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 10px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
         <div style={{ position: 'relative', height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <button onClick={p.onBack} aria-label="Back" style={{ position: 'absolute', left: 2, width: 34, height: 34, borderRadius: 17, border: 'none', background: 'rgba(255,255,255,0.18)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', paddingRight: 2 }}><ChevronLeft size={20} strokeWidth={2.4} /></button>
           <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{p.title}</div>

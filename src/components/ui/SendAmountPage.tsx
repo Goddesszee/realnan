@@ -78,7 +78,7 @@ export function SendAmountPage(p: SendAmountPageProps) {
         .nan-sap input::placeholder { color: var(--nan-text3); }
         .nan-sap-key:active { background: var(--nan-surface2); }
       `}</style>
-      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
         {/* Header: a clean round back button, the title and what it sends */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
