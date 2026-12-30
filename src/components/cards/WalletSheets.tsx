@@ -20,6 +20,7 @@ import { retryWhenShort } from './retryWhenShort'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
+import { SendingScreen } from '../ui/SendingScreen'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
@@ -63,6 +64,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount to add" style={field} />
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void go()} disabled={busy || !(Number(amount) > 0)}>{busy ? 'Sending…' : `Add ${Number(amount) > 0 ? money(Number(amount)) : 'money'}`}</Btn>
+      {busy && <SendingScreen title="Adding" detail="Adding money to your card" />}
     </div>
   )
 }

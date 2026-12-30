@@ -6,6 +6,7 @@ import { F, cardBox } from '../home/shared'
 import { readClaimable } from '../../lib/escrow'
 import { useEscrow } from '../../hooks/useEscrow'
 import { Spin } from './kit'
+import { SendingScreen } from '../ui/SendingScreen'
 
 /** Payments the escrow has credited to this wallet. Shown only when something is waiting, and only on escrow contracts that have a claim step. */
 export function ClaimCard({ C, address, onClaimed }: { C: NanTheme; address?: string; onClaimed?: () => void }) {
@@ -47,6 +48,7 @@ export function ClaimCard({ C, address, onClaimed }: { C: NanTheme; address?: st
         style={{ width: '100%', marginTop: 14, height: 50, borderRadius: 14, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy || (other && !to.trim()) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {busy ? <><Spin /> Collecting…</> : other ? 'Send to this address' : 'Collect to my wallet'}
       </button>
+        {busy && <SendingScreen title="Collecting" detail="Collecting your money" />}
       <button onClick={() => setOther(o => !o)} disabled={busy} style={{ width: '100%', marginTop: 8, height: 40, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
         {other ? 'Use my own wallet instead' : 'Send to another address'}
       </button>

@@ -11,6 +11,7 @@ import { getClientKey } from '../../lib/circle-session'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -568,6 +569,7 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         </div>
       </div>
 
+      {(phase as string) in GW_PCT && <SendingScreen title="Depositing" detail="Depositing USDC to Gateway" percent={GW_PCT[phase as string]} />}
       {phase !== 'idle' && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, overflow:'hidden' }}>
           {[
@@ -782,6 +784,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
           Confirm with your passkey…
         </div>
       )}
+      {busy && <SendingScreen title="Depositing" detail="Depositing USDC" />}
       {phase === 'done' ? (
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Deposit again</button>
       ) : (
@@ -869,6 +872,7 @@ function W3SDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight: 600, border:'none', fontFamily:F, cursor:(!amount||busy) ? 'not-allowed' : 'pointer', background:(!amount||busy) ? SURF : BLUE, color:(!amount||busy) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||busy) ? 'none' : `0 4px 16px rgba(18,89,245,0.28)` }}>
         {busy ? 'Processing…' : `Deposit ${amount||'0.00'} USDC`}
       </button>
+      {busy && <SendingScreen title="Depositing" detail="Depositing USDC" />}
     </div>
   )
 }
@@ -936,6 +940,7 @@ function DestChainSelector({ chains, value, onChange, disabled }: {
 // Per Circle docs, the Forwarding Service handles the dest-chain mint —
 // the user only needs Arc native tokens (USDC) to sign.
 // No dest-chain gas required at all.
+const GW_PCT: Record<string, number> = { estimating: 10, signing: 30, approving: 25, depositing: 65, submitting: 55, minting: 80, forwarding: 80 }
 type TransferPhase = 'idle' | 'estimating' | 'signing' | 'submitting' | 'minting' | 'forwarding' | 'done' | 'error'
 
 function TransferTab({ address, gatewayBalance, onSuccess }: {
@@ -1154,6 +1159,7 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
         </div>
       </div>
 
+      {(phase as string) in GW_PCT && <SendingScreen title="Sending" detail="Sending USDC across networks" percent={GW_PCT[phase as string]} />}
       {phase !== 'idle' && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, overflow:'hidden' }}>
           {[
@@ -1449,6 +1455,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
         </div>
       </div>
 
+      {(phase as string) in GW_PCT && <SendingScreen title="Sending" detail="Sending USDC across networks" percent={GW_PCT[phase as string]} />}
       {phase !== 'idle' && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, overflow:'hidden' }}>
           {[

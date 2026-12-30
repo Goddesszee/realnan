@@ -8,6 +8,7 @@ import { InlineAuthPicker } from '../InlineAuthPicker'
 import { OnrampCardPanel } from '../pages/OnrampCardPanel'
 import { formatLocal, useFxRate } from '../../lib/display-currency'
 import { escrowEnabled, type SaleLink } from '../../lib/escrow'
+import { SendingScreen } from '../ui/SendingScreen'
 
 /** A buyer opened a payment link: show what they are paying for and take the payment, held safely until they confirm. */
 export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: SaleLink; onPaid: (orderId: string) => void; onDismiss?: () => void }) {
@@ -56,6 +57,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
             <button onClick={() => { void go() }} disabled={busy} style={{ flex: 1, height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, opacity: busy ? 0.7 : 1 }}>
               {busy ? 'Waiting for confirmation…' : `Pay ${naira || `$${usdText}`} safely`}
             </button>
+              {busy && <SendingScreen title="Paying" detail="Paying safely" note="Waiting for confirmation" />}
           </div>
           <button onClick={() => setCardOpen(o => !o)} aria-expanded={cardOpen} style={{ marginTop: 12, width: '100%', minHeight: 0, height: 40, padding: 0, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <CreditCard size={16} /> Need money in your wallet? Add it with your card {cardOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}

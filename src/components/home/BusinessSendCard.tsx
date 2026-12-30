@@ -19,6 +19,7 @@ import { errText } from '../cards/ui'
 import { CenterCard, Option } from './CenterCard'
 import { TokenPills } from './TokenPills'
 import { F } from './shared'
+import { SendingScreen } from '../ui/SendingScreen'
 
 interface Props {
   C: NanTheme
@@ -114,6 +115,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
             style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !to.trim() || !valid || (!wallet && pin.length < PIN_LENGTH) ? 0.45 : 1 }}>
             {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Send <ArrowRight size={17} /></>}
           </button>
+            {busy && <SendingScreen detail="Sending your business payment" />}
         </>
       )}
       <div aria-hidden style={{ height: 1, background: C.bdr, margin: '20px 0 18px' }} />

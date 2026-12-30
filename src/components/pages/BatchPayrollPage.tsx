@@ -26,6 +26,7 @@ import { addPayee, useBizBooks } from '../../lib/biz-books'
 import { walletOpts } from '../../lib/business-wallet'
 import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
+import { SendingScreen } from '../ui/SendingScreen'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -256,6 +257,8 @@ export function BatchPayrollPage() {
   const inputBase: React.CSSProperties = { ...fieldStyle(theme), flex: 1 }
 
   return (
+    <>
+    {running && <SendingScreen title="Paying" detail={`${doneCount + failedCount} of ${rows.length} paid`} percent={rows.length ? ((doneCount + failedCount) / rows.length) * 100 : 0} />}
     <PageShell
       title="Batch Payroll"
       subtitle={business ? 'Pay many people from your business account' : 'Send USDC to multiple addresses at once'}
@@ -444,5 +447,6 @@ export function BatchPayrollPage() {
         </>
       )}
     </PageShell>
+    </>
   )
 }

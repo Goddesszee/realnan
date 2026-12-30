@@ -25,6 +25,7 @@ import { getClientKey } from '../../lib/circle-session'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
@@ -915,6 +916,7 @@ export function RecurringPage() {
             style={{ width: '100%', height: 50, borderRadius: 25, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: bizBusy ? 'default' : 'pointer', opacity: bizBusy || (!bizWallet && bizPin.length < PIN_LENGTH) ? 0.5 : 1 }}>
             {bizBusy ? 'Sending…' : `Pay ${payTask.amount} USDC`}
           </button>
+            {bizBusy && <SendingScreen detail="Sending your payment" />}
         </Sheet>
       )}
     </PageShell>

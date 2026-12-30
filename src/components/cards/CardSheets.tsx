@@ -14,6 +14,7 @@ import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { recordCardActivity } from './cardActivity'
 import { retryWhenShort } from './retryWhenShort'
 import { usePartnerTopUpFee } from './usePartnerLoadFee'
+import { SendingScreen } from '../ui/SendingScreen'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
 /** The PIN box a card action needs: the owner's four-digit Proxim PIN, or the person's own PIN. */
@@ -147,6 +148,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
       })} disabled={busy || blocked || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin) || !enough}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      {busy && <SendingScreen title="Topping up" detail="Adding money to your card" />}
     </div>
   )
 }
@@ -222,6 +224,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
         setProgress(''); setPin(''); setMovePin('')
         toast.success(`Withdrawn ${money(got > 0 ? got : amount)} from the card`, { description: 'It is held on the bank side. On Home, tap "held on the bank side" to move it to your wallet.' }); onDone()
       })} disabled={busy || noBizWallet || !ready || (moveOn && (card.availableUsd ?? 0) < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
+      {busy && <SendingScreen title="Withdrawing" detail="Taking money out of your card" />}
     </div>
   )
 }

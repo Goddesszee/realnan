@@ -13,6 +13,7 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { Btn, Err, F, GREEN, T2, TEXT, errText, field, label } from './ui'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 
@@ -97,6 +98,7 @@ export function MoveMoney({ address, kind, onDone }: { address: string; kind: Ac
       {error && <Err text={error} />}
       {progress && <div style={{ fontSize: 13, color: T2, margin: '0 0 10px' }}>{progress}</div>}
       <Btn onClick={() => void go()} disabled={busy || !valid || tooMuch || !dest}>{busy ? 'Moving…' : `Move to ${to}`}</Btn>
+      {busy && <SendingScreen title="Moving" detail={`Moving money to ${to}`} />}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import { useAppStore } from '../../store/appStore'
 import { formatAddress, formatUSDC, parseOnchainError } from '../../utils/format'
 import { getUsdc, buildTxExplorerUrl } from '@/onchain-facts'
 import { parseAmount, Amount, usdcDecimalsFor } from '@/onchain-money'
+import { SendingScreen } from '../ui/SendingScreen'
 
 // ── Resolve a ?pr=<id> payment request from the store ─────────────────────────
 function usePrRequest(prId: string | null) {
@@ -186,6 +187,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
   if (displayStep === 'submitting') {
     return (
       <FullPage>
+        <SendingScreen title="Paying" note={isPending ? 'Approve it in your wallet.' : 'Waiting for confirmation.'} />
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <div style={{ width: 26, height: 26, border: `2px solid ${BLACK}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />

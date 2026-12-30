@@ -14,6 +14,7 @@ import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { errText } from '../cards/ui'
 import { F } from './shared'
+import { SendingScreen } from '../ui/SendingScreen'
 
 interface Props { C: NanTheme; address: string; available: number; onDone: () => void }
 type Dest = { to: string; label: string } | null | undefined
@@ -90,6 +91,7 @@ export function WalletToBusiness({ C, address, available, onDone }: Props) {
         style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Move to business <ArrowRight size={17} /></>}
       </button>
+        {busy && <SendingScreen title="Moving" detail="Moving money to your business" note={progress || undefined} />}
     </div>
   )
 }

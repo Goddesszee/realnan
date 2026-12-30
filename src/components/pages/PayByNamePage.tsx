@@ -35,6 +35,7 @@ import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { createPublicClient } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
+import { SendingScreen } from '../ui/SendingScreen'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -233,6 +234,7 @@ function WalletPayPanel({
                 ? <><ArrowUpRight size={18} />Enter amount above</>
                 : <><ArrowUpRight size={18} />Pay {fmt(amount)} USDC to @{handle}</>}
       </button>
+      {busy && <SendingScreen title="Paying" detail={`${fmt(amount)} USDC to @${handle}`} note={isPending ? 'Approve it in your wallet.' : undefined} />}
       {writeError && (
         <button onClick={() => reset()}
           style={{ marginTop: 8, width: '100%', height: 40, borderRadius: 12, background: 'none',

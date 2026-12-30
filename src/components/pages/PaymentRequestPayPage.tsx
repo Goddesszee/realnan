@@ -23,6 +23,7 @@ import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -233,6 +234,7 @@ function WalletPanel({
            <><ArrowUpRight size={18} /> Pay {fmt(req.amount)} {req.currency}</>
          )}
       </button>
+      {(isPending || isConfirming) && <SendingScreen title="Paying" detail={`${fmt(req.amount)} ${req.currency}`} note={isPending ? 'Approve it in your wallet.' : 'Waiting for confirmation.'} />}
 
       {writeError && (
         <button onClick={() => { reset(); setPaying(false) }} style={{ marginTop: 8, width: '100%', height: 40, borderRadius: 12, background: 'none', border: '1px solid #ddd', color: '#555', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>

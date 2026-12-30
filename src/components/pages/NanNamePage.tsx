@@ -29,6 +29,7 @@ import { Sheet } from '../cards/Sheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { NanMark } from '../NanMark'
+import { SendingScreen } from '../ui/SendingScreen'
 
 const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? '').trim()
   || '0x7b839c3bE9394b2a6baC286776f37042609f83b2'
@@ -732,6 +733,7 @@ export function NanNamePage() {
               ? <><Loader2 size={16} style={{ animation: 'nan-spin 0.8s linear infinite' }} /> {stepLabel ?? 'Working…'}</>
               : <>Claim @{newHandle || 'name'} · {DUR_OPTS.find(d => d.val === duration)?.price}</>}
           </button>
+          {isBusy && <SendingScreen title="Registering" detail={`@${newHandle}`} note={stepLabel ?? undefined} percent={({ approving: 15, committing: 35, waitingBlocks: 60, registering: 85 } as Record<string, number>)[step as string] ?? 10} />}
         </div>
       )}
 

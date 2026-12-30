@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, Loader2 } from 'lucide-react'
+import { SendingScreen } from './SendingScreen'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const H = 60
@@ -9,7 +10,7 @@ const PAD = 5
  * A slide-to-confirm pill in Nαn blue: drag the round handle across to confirm. It springs back when let go early, so a stray touch never moves money.
  * The handle is also a button: Enter or Space confirms for keyboard and screen reader users.
  */
-export function SwipeToConfirm({ label, disabled, busy, onConfirm }: { label: string; disabled?: boolean; busy?: boolean; onConfirm: () => void }) {
+export function SwipeToConfirm({ label, disabled, busy, onConfirm, detail }: { label: string; disabled?: boolean; busy?: boolean; onConfirm: () => void; /** What is being sent, shown on the sending screen while busy. */ detail?: string }) {
   const track = useRef<HTMLDivElement>(null)
   const start = useRef<{ x: number; at: number } | null>(null)
   const [x, setX] = useState(0)
@@ -35,6 +36,8 @@ export function SwipeToConfirm({ label, disabled, busy, onConfirm }: { label: st
   const progress = limit ? Math.min(1, x / limit) : 0
 
   return (
+    <>
+    {busy && <SendingScreen detail={detail} />}
     <div ref={track} style={{ position: 'relative', height: H, borderRadius: H / 2, background: off ? 'var(--nan-surface2)' : 'var(--nan-blue, #1259F5)', overflow: 'hidden', fontFamily: SANS, userSelect: 'none', touchAction: 'pan-y', transition: 'background .2s' }}>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: H * 0.6, fontSize: 16, fontWeight: 600, color: off ? 'var(--nan-text3)' : '#fff', opacity: 1 - progress * 0.9 }}>
         {busy ? 'Sending…' : label}
@@ -46,5 +49,6 @@ export function SwipeToConfirm({ label, disabled, busy, onConfirm }: { label: st
         {busy ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : <ArrowRight size={21} strokeWidth={2.2} />}
       </button>
     </div>
+    </>
   )
 }
