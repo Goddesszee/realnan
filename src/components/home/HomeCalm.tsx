@@ -79,11 +79,11 @@ interface Props {
 }
 
 
-/** A blue pill on the white sheet: icon and label side by side. */
-function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+/** One action tile inside the white card: icon above the label. The first one (Send) is solid blue, the others a soft blue. */
+function Pill({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
-      <Icon size={17} strokeWidth={1.8} /> {label}
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 60, borderRadius: 16, border: 'none', background: primary ? C.blue : C.blueDim, color: primary ? '#fff' : C.blue, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 4px', fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+      <Icon size={19} strokeWidth={1.8} /> {label}
     </button>
   )
 }
@@ -124,11 +124,13 @@ export function HomeCalm(p: Props) {
   const { C } = p
   const sheet = C.isDark ? C.bg : '#FFFFFF'
   const desktop = useIsDesktop()
+  // The three actions sit on one white card that straddles the blue header on the phone.
+  const cardMode = !p.hideActions && !desktop
   return (
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header on the phone: hello, balance. On desktop the balance stands alone. */}
       {desktop ? <DesktopBalance p={p} /> : (
-      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 44px' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
+      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 56px' : cardMode ? '12px 16px clamp(56px, 8dvh, 66px)' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
@@ -162,10 +164,10 @@ export function HomeCalm(p: Props) {
       )}
 
       {/* White sheet */}
-      <div style={{ position: 'relative', flex: 1, marginTop: desktop ? 0 : -26, background: sheet, borderRadius: desktop ? 0 : '30px 30px 0 0', padding: '14px 16px 16px' }}>
+      <div style={{ position: 'relative', flex: 1, marginTop: desktop || cardMode ? 0 : -26, background: sheet, borderRadius: desktop || cardMode ? 0 : '30px 30px 0 0', padding: cardMode ? '0 16px 16px' : '14px 16px 16px' }}>
         {!p.hideActions && (
-          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} />
+          <div role="group" aria-label="Quick actions" style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 8, padding: 8, marginTop: cardMode ? -40 : 0, borderRadius: 24, background: C.isDark ? C.surf : '#FFFFFF', border: desktop || C.isDark ? `1px solid ${C.bdr}` : 'none', boxShadow: desktop || C.isDark ? 'none' : '0 10px 30px rgba(9,11,16,0.12)' }}>
+            <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} primary />
             <Pill C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
             {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />}
           </div>

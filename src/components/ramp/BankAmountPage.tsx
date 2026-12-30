@@ -63,10 +63,9 @@ export function BankAmountPage(p: BankAmountProps) {
 
   const card = { flexShrink: 0, padding: '12px 14px', borderRadius: 20, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', marginTop: 8 } as const
   const lab = { fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em' } as const
-  const keyH = 'clamp(40px, 6.2dvh, 52px)'
+  const keyH = 'clamp(38px, 5.8dvh, 48px)'
   const keyStyle = { height: keyH, minHeight: 0, border: 'none', background: 'var(--nan-bg, #fff)', borderRadius: 12, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(20px, 3.2dvh, 25px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' } as const
-  const rows = ['1', '2', '3', 'back', '4', '5', '6', '7', '8', '9', '.', '0']
-  const cells = rows.map(k => ({ k, col: k === '0' ? '2 / span 2' : k === 'back' ? '4' : undefined }))
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Send to bank" className="nan-sap"
@@ -142,20 +141,19 @@ export function BankAmountPage(p: BankAmountProps) {
           </section>
         </div>
 
-        {/* Number pad with the review button in the right column, like the reference */}
-        <div style={{ flexShrink: 0, padding: '8px 10px max(8px, env(safe-area-inset-bottom))', background: 'var(--nan-surface)', borderTop: '1px solid var(--nan-bdr)' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gridTemplateRows: `repeat(4, ${keyH})`, gap: 6 }}>
-            {cells.map(c => (
-              <button key={c.k} type="button" className="nan-sap-key nan-key" onClick={() => press(c.k)} aria-label={c.k === 'back' ? 'Delete' : c.k === '.' ? 'Decimal point' : c.k}
-                style={{ ...keyStyle, gridColumn: c.col }}>
-                {c.k === 'back' ? <Delete size={22} strokeWidth={1.8} aria-hidden /> : c.k}
+        {/* The number pad, boxed keys, and the Nαn review button below it */}
+        <div style={{ flexShrink: 0, padding: '8px 12px max(8px, env(safe-area-inset-bottom))', background: 'var(--nan-surface)', borderTop: '1px solid var(--nan-bdr)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            {keys.map(k => (
+              <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k} style={keyStyle}>
+                {k === 'back' ? <Delete size={22} strokeWidth={1.8} aria-hidden /> : k}
               </button>
             ))}
-            <button type="button" onClick={p.onContinue} disabled={p.disabled} className="nan-key"
-              style={{ gridColumn: 4, gridRow: '2 / span 3', minHeight: 0, borderRadius: 14, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, lineHeight: 1.25, padding: '0 6px', cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.45 : 1 }}>
-              Review payment
-            </button>
           </div>
+          <button type="button" onClick={p.onContinue} disabled={p.disabled} className="nan-key"
+            style={{ width: '100%', height: 52, minHeight: 0, marginTop: 8, borderRadius: 26, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: SANS, fontSize: 16, fontWeight: 600, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.45 : 1, boxShadow: p.disabled ? 'none' : '0 10px 22px rgba(18,89,245,0.26)' }}>
+            Review payment
+          </button>
         </div>
       </div>
     </div>,
