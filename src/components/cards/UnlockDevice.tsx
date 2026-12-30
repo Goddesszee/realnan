@@ -1,6 +1,7 @@
 /** Shown on a device that has not opened this wallet's cards and accounts yet: one tap to prove the wallet is yours. */
 import { useState } from 'react'
 import { useAccount, useSignMessage } from 'wagmi'
+import { useModal } from 'connectkit'
 import { ShieldCheck } from 'lucide-react'
 import { payerAddress } from '../../lib/ramp-fund'
 import { unlockThisDevice } from '../../lib/proxim-customer'
@@ -21,6 +22,7 @@ function deviceLabel(): string {
 export function UnlockDevice({ onDone }: { onDone: () => Promise<void> | void }) {
   const { address: wagmiAddress } = useAccount()
   const { signMessageAsync } = useSignMessage()
+  const { setOpen } = useModal()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -39,8 +41,9 @@ export function UnlockDevice({ onDone }: { onDone: () => Promise<void> | void })
         }
         if (auth?.isPasskeyUser) return withPasskey()
         if (auth?.userToken) return { type: 'circle', userToken: auth.userToken }
-        // The email or Google session key lives in memory only, so it is gone after a reload: ask for a fresh one before giving up.
-        const fresh = auth ? await useAppStore.getState().refreshCircleToken().catch(() => undefined) : undefined
+        // The email or Google session key lives in memory only, so it is gone after a reload: ask for a fresh one. Only an account that has a Circle
+        // wallet is asked, so nobody else triggers a "session cannot be renewed" report to the owner.
+        const fresh = auth?.circleWalletAddress ? await useAppStore.getState().refreshCircleToken().catch(() => undefined) : undefined
         if (fresh) return { type: 'circle', userToken: fresh }
         // A passkey account whose saved profile lost its passkey flag (an older save, or a Google sign-in on the same account):
         // the passkey this phone holds for this very wallet, or the account's own sign-in methods, say it is a passkey account.
@@ -50,8 +53,14 @@ export function UnlockDevice({ onDone }: { onDone: () => Promise<void> | void })
           if (mine && mine.toLowerCase() === address.toLowerCase()) return withPasskey()
         }
         const session = await getSession()
-        if (session?.user?.methods.includes('passkey') && !session.circle) return withPasskey()
-        throw new Error('Please sign out and sign in again, then try once more.')
+        const methods = session?.user?.methods ?? []
+        if (methods.includes('passkey') && !session?.circle) return withPasskey()
+        // A browser-wallet account: the wallet app is not connected on this visit (a reload or another browser drops it), so it cannot sign. Ask to connect it.
+        if (methods.includes('wallet') || (!methods.includes('circle') && !session?.circle)) {
+          setOpen(true)
+          throw new Error('Connect your wallet, then tap Confirm it is me again.')
+        }
+        throw new Error('Please sign out, sign in again with your email code or Google, then try once more.')
       }, deviceLabel())
       await onDone()
     } catch (e) { setError(errText(e)) }
