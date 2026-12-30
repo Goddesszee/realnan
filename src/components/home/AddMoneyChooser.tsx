@@ -1,13 +1,13 @@
-import { useMemo, useRef, useState, type ElementType } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ElementType } from 'react'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowLeftRight, Check, CreditCard, Landmark, Link2, QrCode, Sparkles } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { AmountKeypad } from '../ui/AmountKeypad'
 import { F } from './shared'
-import { MethodCard, type CardLook } from './MethodCard'
+import { MethodCard, NanPouch, type CardLook } from './MethodCard'
 
-interface Method { id: string; look: CardLook; Icon: ElementType; title: string; sub: string; foot?: string; cta: string; run: () => void }
+interface Method { id: string; look: CardLook; Icon: ElementType; title: string; kind: string; sub: string; foot?: string; cta: string; run: () => void }
 
 interface Props {
   C: NanTheme
@@ -21,7 +21,6 @@ interface Props {
   onClose: () => void
 }
 
-const CARD_W = 292
 const PRESETS = [20, 50, 100, 200]
 
 /**
@@ -35,6 +34,16 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
   const [pending, setPending] = useState(false)
   const [copied, setCopied] = useState(false)
   const down = useRef<number | null>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(360)
+  useLayoutEffect(() => {
+    const el = stage.current; if (!el) return
+    const read = () => setW(Math.max(280, el.clientWidth))
+    read()
+    const ro = new ResizeObserver(read); ro.observe(el)
+    return () => ro.disconnect()
+  }, [step])
+  const cardW = Math.round(Math.min(300, w * 0.8)), cardH = cardW / 1.586, padL = Math.round(w * 0.03)
   const setOnrampPrefill = useAppStore(s => s.setOnrampPrefill)
 
   const copyLink = () => {
@@ -44,18 +53,18 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
 
   const methods = useMemo<Method[]>(() => {
     const list: Method[] = [
-      { id: 'bank', look: 'blue', Icon: Landmark, title: 'Bank transfer', sub: 'Naira or a foreign currency account', foot: 'Fees shown before you pay', cta: 'Continue with bank transfer', run: onBank },
+      { id: 'bank', look: 'blue', Icon: Landmark, title: 'Bank transfer', kind: 'Naira and foreign accounts', sub: 'Naira or a foreign currency account', foot: 'Fee shown first', cta: 'Continue with bank transfer', run: onBank },
     ]
     if (business) {
-      if (onMove) list.push({ id: 'move', look: 'black', Icon: ArrowLeftRight, title: 'Move from personal', sub: 'From your own wallet to the business', foot: 'No fee', cta: 'Continue', run: onMove })
+      if (onMove) list.push({ id: 'move', look: 'black', Icon: ArrowLeftRight, title: 'Move from personal', kind: 'Between your accounts', sub: 'From your own wallet to the business', foot: 'No fee', cta: 'Continue', run: onMove })
     } else {
-      list.push({ id: 'card', look: 'black', Icon: CreditCard, title: 'Buy with card', sub: 'Visa or Mastercard, paid into your wallet as USDC', foot: '1% fee', cta: 'Continue with card', run: () => setStep('amount') })
+      list.push({ id: 'card', look: 'black', Icon: CreditCard, title: 'Buy with card', kind: 'Visa · Mastercard', sub: 'Visa or Mastercard, paid into your wallet as USDC', foot: '1% fee', cta: 'Continue with card', run: () => setStep('amount') })
     }
-    list.push({ id: 'crypto', look: 'white', Icon: QrCode, title: 'Receive crypto', sub: 'USDC or EURC to your wallet address', foot: 'No Nαn fee', cta: 'Show my address', run: onReceive })
+    list.push({ id: 'crypto', look: 'white', Icon: QrCode, title: 'Receive crypto', kind: 'USDC · EURC', sub: 'USDC or EURC to your wallet address', foot: 'No Nαn fee', cta: 'Show my address', run: onReceive })
     if (!business && (nanHandle || onClaim)) {
       list.push(nanHandle
-        ? { id: 'link', look: 'blue', Icon: Link2, title: `@${nanHandle.replace(/^@/, '')}`, sub: 'Share your link so anyone can pay you', foot: 'No fee', cta: 'Copy my link', run: copyLink }
-        : { id: 'name', look: 'white', Icon: Sparkles, title: 'Claim your Nαn name', sub: 'A short name people can pay', foot: 'Takes a minute', cta: 'Claim my name', run: () => onClaim?.() })
+        ? { id: 'link', look: 'blue', Icon: Link2, title: `@${nanHandle.replace(/^@/, '')}`, kind: 'Your pay link', sub: 'Share your link so anyone can pay you', foot: 'No fee', cta: 'Copy my link', run: copyLink }
+        : { id: 'name', look: 'white', Icon: Sparkles, title: 'Claim your Nαn name', kind: 'A name to pay', sub: 'A short name people can pay', foot: 'Takes a minute', cta: 'Claim my name', run: () => onClaim?.() })
     }
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,29 +107,30 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
         .nan-mc { transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s ease; will-change: transform; }
         @media (prefers-reduced-motion: reduce) { .nan-mc { transition: none !important } }
       `}</style>
-      {/* The stage: the chosen card in front, its neighbours peeking out behind it. */}
+      {/* The stage: the chosen card in front, the next one waiting behind it, and the Nαn pouch over the lower half of both. */}
       <div
-        role="listbox" aria-label="Ways to add money" tabIndex={0}
+        ref={stage} role="listbox" aria-label="Ways to add money" tabIndex={0}
         onKeyDown={e => { if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1) }}
         onPointerDown={e => { down.current = e.clientX }}
         onPointerUp={e => { if (down.current !== null) { const dx = e.clientX - down.current; if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1)) } down.current = null }}
         onPointerCancel={() => { down.current = null }}
-        style={{ position: 'relative', width: '100%', height: CARD_W / 1.586 + 56, touchAction: 'pan-y', outline: 'none', marginTop: 6, overflowX: 'clip', overflowY: 'visible' }}
+        style={{ position: 'relative', width: '100%', height: cardH * 1.62 + 20, touchAction: 'pan-y', outline: 'none', marginTop: 4, overflowX: 'clip', overflowY: 'visible' }}
       >
         {methods.map((m, i) => {
           const d = i - idx
-          const hidden = Math.abs(d) > 1
+          const x = d === 0 ? 0 : d === 1 ? cardW - 6 : d > 1 ? cardW + 140 : -cardW * 0.8
+          const shown = d === 0 || d === 1
           return (
             <div key={m.id} className="nan-mc" role="option" aria-selected={d === 0} aria-label={m.title} onClick={() => go(i)}
               style={{
-                position: 'absolute', left: '50%', top: 24, marginLeft: -CARD_W / 2, zIndex: 10 - Math.abs(d), cursor: d === 0 ? 'default' : 'pointer', pointerEvents: hidden ? 'none' : 'auto',
-                opacity: hidden ? 0 : d === 0 ? 1 : 0.92,
-                transform: `translateX(${d * 64}%) translateY(${d === 0 ? 0 : 14}px) rotate(${d * 6}deg) scale(${d === 0 ? 1 : 0.86})`,
+                position: 'absolute', left: padL, top: 8, zIndex: d === 0 ? 4 : d === 1 ? 3 : 1, cursor: d === 0 ? 'default' : 'pointer', pointerEvents: shown ? 'auto' : 'none', opacity: shown ? 1 : 0,
+                transform: `translate(${x}px, ${d === 0 ? 0 : 26}px) rotate(${d === 0 ? -2 : d === 1 ? 6 : 0}deg) scale(${d === 0 ? 1 : 0.94})`, transformOrigin: 'left top',
               }}>
-              <MethodCard look={m.look} Icon={m.Icon} title={m.title} sub={m.sub} foot={m.foot} width={CARD_W} />
+              <MethodCard look={m.look} Icon={m.Icon} title={m.title} kind={m.kind} foot={m.foot} width={cardW} compact={d !== 0} />
             </div>
           )
         })}
+        <NanPouch width={cardW * 1.1} height={cardH * 0.78} style={{ position: 'absolute', left: padL + cardW * 0.09, top: 8 + cardH * 0.7, zIndex: 8 }} />
       </div>
 
       <div style={{ textAlign: 'center', marginTop: 4 }}>
