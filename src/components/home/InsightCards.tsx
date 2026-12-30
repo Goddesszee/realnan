@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { ArrowDown, ArrowDownLeft, ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, NUM, ellipsis } from './shared'
@@ -28,8 +29,10 @@ interface Props {
   /** How much each changed against the period before, in percent. Null when there is nothing to compare with. */
   incomeChange?: number | null
   spendChange?: number | null
-  /** One bar per day (week) or per week (month): the money that moved. */
-  bars?: Bar[]
+  /** The money that came in, one point per day (week) or per week (month). */
+  incomeBars?: Bar[]
+  /** The money that went out, one point per day (week) or per week (month). */
+  spendBars?: Bar[]
   /** Opens the full activity list. */
   onDetails?: () => void
 }
@@ -74,18 +77,90 @@ export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme;
   )
 }
 
-/** Financial overview: what came in and went out, how that changed, and a bar for each day (or week). Every figure comes from confirmed activity. */
-export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange, bars = [], onDetails }: Props) {
-  const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
+const W = 300
+const H = 84
+const PAD = 6
+
+/** A smooth line through the points (Catmull-Rom turned into curves), kept inside the box. */
+function curve(pts: Array<[number, number]>): string {
+  if (pts.length === 0) return ''
+  if (pts.length === 1) return `M${pts[0][0]},${pts[0][1]}`
+  let d = `M${pts[0][0]},${pts[0][1]}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2
+    const c1y = Math.min(H - 1, Math.max(1, p1[1] + (p2[1] - p0[1]) / 6))
+    const c2y = Math.min(H - 1, Math.max(1, p2[1] - (p3[1] - p1[1]) / 6))
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${c1y} ${p2[0] - (p3[0] - p1[0]) / 6},${c2y} ${p2[0]},${p2[1]}`
+  }
+  return d
+}
+
+/** One flow (money in, or money out): the total, how it changed, and a soft area chart with a point for each day (or week). */
+function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null; bars: Bar[]; caption: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const income = insight.tone === 'income'
+  const tone = income ? GOOD(C.isDark) : BAD(C.isDark)
+  const Icon = income ? ArrowDownLeft : ArrowUpRight
   const max = Math.max(...bars.map(b => b.value), 0)
-  const MAXH = 84
+  const n = bars.length
+  const pts: Array<[number, number]> = bars.map((b, i) => [n > 1 ? (i / (n - 1)) * W : W / 2, max > 0 ? H - PAD - (b.value / max) * (H - PAD * 2) : H - PAD])
+  const line = curve(pts)
+  const area = pts.length > 1 ? `${line} L${W},${H} L0,${H} Z` : ''
+  const activeAt = bars.findIndex(b => b.active)
+  const active = activeAt >= 0 ? pts[activeAt] : null
+  // Green is good news for money in; for money out, going up is shown red.
+  const up = (pct ?? 0) >= 0
+  const good = up === income
+  const pill = pct == null || hidden ? null : { text: `${up ? '+' : ''}${pct}%`, color: pct === 0 ? C.t3 : good ? GOOD(C.isDark) : BAD(C.isDark) }
   const soft = C.isDark ? C.surf2 : '#F5F6F8'
+  return (
+    <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '14px 14px 10px', borderRadius: 22, background: soft, fontFamily: F, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={2.2} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 500, color: C.text, lineHeight: '17px' }}>{insight.label}</div>
+          <div style={{ fontSize: 11.5, color: C.t3, lineHeight: '15px', ...ellipsis }}>{caption}</div>
+        </div>
+        {pill && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 24, padding: '0 9px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: pill.color, background: C.isDark ? C.bg : '#FFFFFF', ...NUM }}>
+            {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
+          </span>
+        )}
+      </div>
+      <div style={{ marginTop: 10, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 6, height: H }}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
+          <defs>
+            <linearGradient id={`fo${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={tone} stopOpacity={C.isDark ? 0.32 : 0.3} />
+              <stop offset="100%" stopColor={tone} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {area && <path d={area} fill={`url(#fo${uid})`} />}
+          {line && <path d={line} fill="none" stroke={tone} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {active && max > 0 && (
+          <span aria-hidden style={{ position: 'absolute', left: `${(active[0] / W) * 100}%`, top: active[1], width: 10, height: 10, margin: '-5px 0 0 -5px', borderRadius: 5, background: tone, border: `2px solid ${soft}`, boxSizing: 'border-box' }} />
+        )}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4, marginTop: 4 }}>
+        {bars.map(b => <span key={b.label} style={{ flex: 1, minWidth: 0, textAlign: n > 1 ? 'center' : 'left', fontSize: 11, fontWeight: b.active ? 600 : 400, color: b.active ? C.text : C.t3 }}>{b.label}</span>)}
+      </div>
+    </article>
+  )
+}
+
+/** Financial overview: money in and money out, each with its own total, change against the period before, and chart. Every figure comes from confirmed activity. */
+export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange, incomeBars = [], spendBars = [], onDetails }: Props) {
+  const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
+  const soft = C.isDark ? C.surf2 : '#F5F6F8'
+  const caption = period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel
+  const income = insights.find(i => i.tone === 'income')
+  const spend = insights.find(i => i.tone === 'spend')
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>
-          Financial overview
-        </h2>
+        <h2 style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 18, background: soft, flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {
             const active = period === key
@@ -99,33 +174,17 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} pct={i.tone === 'income' ? incomeChange : spendChange} />)}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {income && <FlowCard C={C} insight={income} hidden={hidden} pct={incomeChange} bars={incomeBars} caption={caption} />}
+        {spend && <FlowCard C={C} insight={spend} hidden={hidden} pct={spendChange} bars={spendBars} caption={caption} />}
       </div>
 
-      <div style={{ marginTop: 10, padding: '18px 16px 14px', borderRadius: 22, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}` }}>
-        <div role="img" aria-label={`${period === 'week' ? 'Money moved each day' : 'Money moved each week'}`} style={{ height: MAXH + 8, display: 'flex', alignItems: 'flex-end', gap: 8, borderBottom: `1px solid ${C.bdr}` }}>
-          {bars.map(b => {
-            const h = max > 0 && b.value > 0 ? Math.max(8, Math.round((b.value / max) * MAXH)) : 4
-            return (
-              <div key={b.label} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                <div style={{ width: '70%', maxWidth: 34, height: h, borderRadius: '8px 8px 0 0', background: b.active ? `linear-gradient(180deg, #1259F5 0%, ${C.blue} 100%)` : C.isDark ? 'rgba(18,89,245,0.35)' : 'linear-gradient(180deg, #A9C3FB 0%, #D5E2FD 100%)', opacity: b.value > 0 ? 1 : 0.5 }} />
-              </div>
-            )
-          })}
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          {bars.map(b => (
-            <div key={b.label} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 11.5, fontWeight: b.active ? 600 : 400, color: b.active ? C.blue : C.t3 }}>{b.label}</div>
-          ))}
-        </div>
-        {onDetails && (
-          <button onClick={onDetails} className="nan-home-hit"
-            style={{ width: '100%', height: 44, marginTop: 14, padding: '0 16px', borderRadius: 22, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.text, fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            View details <ArrowRight size={18} strokeWidth={1.8} />
-          </button>
-        )}
-      </div>
+      {onDetails && (
+        <button onClick={onDetails} className="nan-home-hit"
+          style={{ width: '100%', height: 44, marginTop: 10, padding: '0 16px', borderRadius: 22, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.text, fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          View details <ArrowRight size={18} strokeWidth={1.8} />
+        </button>
+      )}
     </section>
   )
 }

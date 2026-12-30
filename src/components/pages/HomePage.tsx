@@ -323,7 +323,7 @@ export function HomePage() {
     const top = (m: Map<string, Top>): Top | null => [...m.values()].sort((x, y) => y.total - x.total)[0] ?? null
     const sum = (inRange: (d: Date) => boolean) => {
       let income = 0, expenditure = 0
-      const events: { t: number; amt: number }[] = []
+      const inEv: { t: number; amt: number }[] = [], outEv: { t: number; amt: number }[] = []
       const from = new Map<string, Top>(), to = new Map<string, Top>()
       for (const i of source) {
         if (!inRange(new Date(i.timestamp))) continue
@@ -333,31 +333,32 @@ export function HomePage() {
         const amt = onBank && i.fiat ? i.fiat.amount : activityToken(i) === 'EURC' ? raw * eurUsd : raw
         if (!amt) continue
         const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
-        if (i.sign === '+' || i.type !== 'request') events.push({ t: new Date(i.timestamp).getTime(), amt })
+        if (i.sign === '+') inEv.push({ t: new Date(i.timestamp).getTime(), amt })
+        else if (i.type !== 'request') outEv.push({ t: new Date(i.timestamp).getTime(), amt })
         if (i.sign === '+') { income += amt; if (who) bump(from, who, amt) }
         else if (i.type !== 'request') { expenditure += amt; if (who) bump(to, who, amt) }
       }
-      return { income, expenditure, events, topFrom: top(from), topTo: top(to) }
+      return { income, expenditure, inEv, outEv, topFrom: top(from), topTo: top(to) }
     }
     const short = (d: Date | number) => new Date(d).toLocaleDateString('en', { month: 'short', day: 'numeric' })
     const total = (evs: { t: number; amt: number }[], from: number, to: number) => evs.filter(e => e.t >= from && e.t < to).reduce((n, e) => n + e.amt, 0)
     const wk = sum(d => d.getTime() >= weekStart)
     const prevWk = sum(d => d.getTime() >= weekStart - 7 * 86_400_000 && d.getTime() < weekStart)
-    const weekBars = Array.from({ length: 7 }, (_, k) => {
+    const weekBars = (evs: { t: number; amt: number }[]) => Array.from({ length: 7 }, (_, k) => {
       const from = weekStart + k * 86_400_000
-      return { label: new Date(from).toLocaleDateString('en', { weekday: 'short' }), value: total(wk.events, from, from + 86_400_000), active: k === 6 }
+      return { label: new Date(from).toLocaleDateString('en', { weekday: 'short' }), value: total(evs, from, from + 86_400_000), active: k === 6 }
     })
     const inMonth = (m: Date) => (d: Date) => d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth()
     const mo = sum(inMonth(now))
     const prevMo = sum(inMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1)))
-    const monthBars = Array.from({ length: 4 }, (_, k) => {
+    const monthBars = (evs: { t: number; amt: number }[]) => Array.from({ length: 4 }, (_, k) => {
       const from = new Date(now.getFullYear(), now.getMonth(), 1 + k * 7).getTime()
       const to = k === 3 ? new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() : new Date(now.getFullYear(), now.getMonth(), 8 + k * 7).getTime()
-      return { label: `Week ${k + 1}`, value: total(mo.events, from, to), active: Math.min(3, Math.floor((now.getDate() - 1) / 7)) === k }
+      return { label: `Week ${k + 1}`, value: total(evs, from, to), active: Math.min(3, Math.floor((now.getDate() - 1) / 7)) === k }
     })
     return {
-      week:  { ...wk, prevIncome: prevWk.income, prevExpenditure: prevWk.expenditure, bars: weekBars, label: `${short(weekStart)} – ${short(now)}` },
-      month: { ...mo, prevIncome: prevMo.income, prevExpenditure: prevMo.expenditure, bars: monthBars, label: now.toLocaleDateString('en', { month: 'long' }) },
+      week:  { ...wk, prevIncome: prevWk.income, prevExpenditure: prevWk.expenditure, incomeBars: weekBars(wk.inEv), spendBars: weekBars(wk.outEv), label: `${short(weekStart)} – ${short(now)}` },
+      month: { ...mo, prevIncome: prevMo.income, prevExpenditure: prevMo.expenditure, incomeBars: monthBars(mo.inEv), spendBars: monthBars(mo.outEv), label: now.toLocaleDateString('en', { month: 'long' }) },
     }
   }, [source, eurUsd, onBank])
 
@@ -492,7 +493,8 @@ export function HomePage() {
         equivTx={equivTx}
         incomeChange={pct(current.income, current.prevIncome)}
         spendChange={pct(current.expenditure, current.prevExpenditure)}
-        bars={current.bars}
+        incomeBars={current.incomeBars}
+        spendBars={current.spendBars}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}

@@ -11,8 +11,10 @@ const CIRC = 2 * Math.PI * R
  * The top of History: a Sent / Received switch, a ring that shows how the two sides compare, and the total for the side you picked.
  * The ring is Nαn blue for the chosen side and a pale blue for the other, so it reads at a glance.
  */
-export function HistorySummary({ C, side, onSide, sent, received, sentCount, receivedCount, money }: {
+export function HistorySummary({ C, pending, side, onSide, sent, received, sentCount, receivedCount, money }: {
   C: NanTheme
+  /** The totals are of payments still waiting to complete, not of confirmed ones. */
+  pending?: boolean
   side: Side
   onSide: (s: Side) => void
   /** Totals in dollars. */
@@ -60,7 +62,7 @@ export function HistorySummary({ C, side, onSide, sent, received, sentCount, rec
       </div>
 
       <div style={{ position: 'relative', width: 200, height: 200, margin: '18px auto 16px' }}>
-        <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={`${side === 'sent' ? 'Sent' : 'Received'} ${money(mine)} of ${money(total)}`}>
+        <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={`${pending ? 'Pending ' : ''}${side === 'sent' ? 'Sent' : 'Received'} ${money(mine)} of ${money(total)}`}>
           <g transform="rotate(-90 100 100)" fill="none" strokeWidth={SW}>
             <circle cx="100" cy="100" r={R} stroke={track} />
             {otherLen > 0 && <circle cx="100" cy="100" r={R} stroke="rgba(18,89,245,0.25)" strokeDasharray={`${otherLen} ${CIRC - otherLen}`} strokeDashoffset={-(mineLen + gap)} />}
@@ -68,7 +70,7 @@ export function HistorySummary({ C, side, onSide, sent, received, sentCount, rec
           </g>
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 34px', textAlign: 'center' }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: C.t2 }}>{side === 'sent' ? 'Sent' : 'Received'}</span>
+          <span style={{ fontSize: 13, fontWeight: 500, color: C.t2 }}>{pending ? 'Pending ' : ''}{side === 'sent' ? (pending ? 'sent' : 'Sent') : (pending ? 'received' : 'Received')}</span>
           <span style={{ marginTop: 2, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{money(mine)}</span>
           <span style={{ marginTop: 2, fontSize: 12, color: C.t3 }}>{count} {count === 1 ? 'payment' : 'payments'}</span>
         </div>

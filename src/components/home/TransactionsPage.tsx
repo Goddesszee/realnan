@@ -48,17 +48,20 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
   }, [])
 
   // Totals for the ring. Swaps and bridges only move money between forms, and a payment request is not spending, so they are not counted.
+  // On the Pending tab the ring counts only what is still waiting; everywhere else it counts what is confirmed.
+  const onlyPending = filter === 'pending'
   const totals = useMemo(() => {
     let sent = 0, received = 0, sentCount = 0, receivedCount = 0
     for (const i of items) {
-      if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
+      if (onlyPending ? txStatus(i) !== 'pending' : i.status !== 'confirmed') continue
+      if (i.type === 'swap' || i.type === 'bridge') continue
       const v = valueOf ? valueOf(i) : Math.abs(Number(i.amount)) || 0
       if (!v) continue
       if (i.sign === '+') { received += v; receivedCount++ }
       else if (i.type !== 'request') { sent += v; sentCount++ }
     }
     return { sent, received, sentCount, receivedCount }
-  }, [items, valueOf])
+  }, [items, valueOf, onlyPending])
   const dollars = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   const groups = useMemo(() => {
@@ -108,7 +111,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
           </div>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px calc(var(--nan-nav-h, 0px) + 24px)' }}>
-          <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
+          <HistorySummary C={C} pending={onlyPending} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
 
           <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.blue }}>Transaction history</div>
 

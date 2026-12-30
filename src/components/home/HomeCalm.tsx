@@ -56,7 +56,8 @@ interface Props {
   hideActions?: boolean
   incomeChange?: number | null
   spendChange?: number | null
-  bars?: Bar[]
+  incomeBars?: Bar[]
+  spendBars?: Bar[]
   /** Formats a transaction amount in the same currency as the balance. */
   formatTx?: (i: ActivityItem) => string
   /** The same amount in the currency of the balance, when the transaction was in another one. */
@@ -190,12 +191,13 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <div style={{ marginTop: 18 }} />
-            <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
-
-            <div style={{ marginTop: 16 }}>
-              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
+            <div style={{ marginTop: 18 }}>
+              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} onDetails={p.onSeeAll} />
             </div>
+
+            <div aria-hidden style={{ height: 1, background: C.bdr, margin: '16px -16px 10px' }} />
+
+            <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
             <ExchangeRates C={C} base={p.currencyCode} onAll={() => p.go('rates')} />
           </>
