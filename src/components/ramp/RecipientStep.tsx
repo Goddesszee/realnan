@@ -186,14 +186,17 @@ export function RecipientStep(p: Props) {
 
         {!p.inline && <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>}
         {p.inline && !p.acct && p.recents.length > 0 && (
-          <div style={{ marginTop: 2 }}>
-            <div style={{ fontSize: 12, color: T3, margin: '0 2px 6px' }}>Recent</div>
-            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2 }}>
-              {p.recents.slice(0, 8).map(r => (
-                <button key={`${r.bankCode}-${r.account}`} type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}`}
-                  style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, height: 40, minHeight: 0, padding: '0 14px 0 6px', borderRadius: 20, border: 'none', background: SURF2, color: TEXT, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
-                  <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={28} />
-                  <span style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.split(' ')[0]}</span>
+          <div style={{ marginTop: 6 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: T3, margin: '4px 2px 10px' }}>Recent</div>
+            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -4px', padding: '0 4px 2px' }}>
+              {p.recents.slice(0, 10).map(r => (
+                <button key={`${r.bankCode}-${r.account}`} type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}, account ending ${r.account.slice(-4)}`}
+                  style={{ flexShrink: 0, width: 72, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
+                  <span style={{ width: 54, height: 54, borderRadius: 27, background: 'var(--nan-bg)', border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={40} />
+                  </span>
+                  <span style={{ maxWidth: '100%', fontSize: 12.5, fontWeight: 600, color: TEXT, textTransform: 'capitalize', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.split(' ')[0].toLowerCase()}</span>
+                  <span style={{ maxWidth: '100%', marginTop: -4, fontSize: 11, color: T3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>••{r.account.slice(-4)}</span>
                 </button>
               ))}
             </div>
