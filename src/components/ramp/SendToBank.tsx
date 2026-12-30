@@ -460,11 +460,11 @@ function SendFlow({ address }: { address: string }) {
         />
         {reviewing && order && (
           <BankReviewSheet
-            receive={`₦${fmt(naira, 0)}`} who={order.accountName} bank={order.bankName} logo={bank ? logoOf(bank) : undefined} last4={order.accountLast4}
-            pay={ngnPay ? `₦${fmt(naira, 0)}` : `$${fmt(parseFloat(order.amountUsdc), 2)}`} payApprox={!ngnPay}
+            fromName={ngnPay ? 'Naira account' : 'Wallet'} fromCode={ngnPay ? 'NGN' : 'USDC'} fromAmount={ngnPay ? `₦${fmt(naira, 0)}` : `$${fmt(parseFloat(order.amountUsdc), 2)}`} fromApprox={!ngnPay}
+            toBank={order.bankName} toWho={order.accountName} toLast4={order.accountLast4} logo={bank ? logoOf(bank) : undefined} toAmount={fmt(naira, 0)}
             rows={[
               { k: 'Nαn fee (0.6%, at most ₦15,000)', v: `₦${fmt(nairaFeeNgn(naira), 0)}` },
-              ...(ngnPay ? [{ k: 'Paying from', v: 'Naira account' }] : [
+              ...(ngnPay ? [] : [
                 { k: 'Rate', v: `$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}` },
                 ...(quote?.marketRate ? [{ k: 'Official rate', v: `$1 ≈ ₦${fmt(quote.marketRate, 0)}` }] : []),
               ]),
@@ -472,7 +472,7 @@ function SendFlow({ address }: { address: string }) {
             pin={ngnPay && stage === 'review' ? <PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /> : undefined}
             error={error || undefined} paying={stage === 'paying'} progress={progress}
             disabled={busy || stage === 'paying' || (ngnPay && pin.length < PIN_LENGTH)}
-            payLabel={`Pay ₦${fmt(naira, 0)}`}
+            payLabel="Send"
             onPay={() => void pay()} onClose={() => { if (stage !== 'paying') setStage('amount') }}
           />
         )}

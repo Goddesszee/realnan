@@ -4,12 +4,12 @@
  */
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, PencilLine } from 'lucide-react'
+import { ChevronDown, ChevronRight, Delete } from 'lucide-react'
 import { RoundBack } from '../ui/RoundBack'
 import { BankLogo } from './BankLogo'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'] as const
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'swap'] as const
 
 export interface BankAmountProps {
   onBack: () => void
@@ -48,9 +48,10 @@ const group = (v: string): string => { const [i, d] = v.split('.'); return `${(i
 
 export function BankAmountPage(p: BankAmountProps) {
   const [noteOpen, setNoteOpen] = useState(!!p.note)
+  const del = () => p.onAmount(p.amount.slice(0, -1))
   const press = (k: string) => {
     const v = p.amount
-    if (k === 'back') return p.onAmount(v.slice(0, -1))
+    if (k === 'swap') return p.onToggleCode()
     if (k === '.') return v.includes('.') ? undefined : p.onAmount(v === '' ? '0.' : `${v}.`)
     if ((v.split('.')[1]?.length ?? 0) >= 2 || v.replace('.', '').length >= 12) return
     p.onAmount(v === '0' ? k : `${v}${k}`)
@@ -65,24 +66,27 @@ export function BankAmountPage(p: BankAmountProps) {
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px max(10px, calc(env(safe-area-inset-bottom, 0px) - 24px))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
-          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Send to bank</div>
+          <div style={{ flex: 1 }} />
+          <button type="button" className="nan-key" onClick={p.onToggleCode} aria-label={`Currency ${p.code}. Tap to switch`}
+            style={{ height: 34, minHeight: 0, padding: '0 12px', borderRadius: 12, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>{p.code}<ChevronDown size={14} aria-hidden /></button>
         </div>
 
         {/* The number, what it is worth, and the two chips */}
         <div style={{ flex: '1 1 0', minHeight: 150, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 6 }}>
-          <div aria-live="polite" style={{ fontSize: 'min(52px, 7.6dvh)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
-            {p.symbol}{shown}
+          <div style={{ position: 'relative', maxWidth: '100%' }}>
+            <div aria-live="polite" style={{ fontSize: 'min(52px, 7.6dvh)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
+              {p.symbol}{shown}
+            </div>
+            {p.amount && (
+              <button type="button" className="nan-key" onClick={del} aria-label="Delete"
+                style={{ position: 'absolute', left: '100%', top: '50%', transform: 'translateY(-50%)', marginLeft: 6, width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: 'transparent', color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Delete size={20} strokeWidth={1.8} aria-hidden /></button>
+            )}
           </div>
           <div style={{ minHeight: 20, fontSize: 14, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{p.worth ?? ''}</div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <button type="button" className="nan-key" onClick={p.onMax} style={chip}>MAX</button>
-            <button type="button" className="nan-key" onClick={p.onToggleCode} aria-label={`Currency ${p.code}. Tap to switch`} style={chip}>{p.symbol} {p.code} <span aria-hidden style={{ color: 'var(--nan-text3)' }}>⇄</span></button>
-            <button type="button" className="nan-key" onClick={() => setNoteOpen(v => !v)} aria-expanded={noteOpen} style={chip}><PencilLine size={14} aria-hidden />Note</button>
+            <button type="button" className="nan-key" onClick={p.onToggleCode} aria-label={`Currency ${p.code}. Tap to switch`} style={chip}>{p.code} <span aria-hidden style={{ color: 'var(--nan-text3)' }}>⇌</span></button>
           </div>
-          {noteOpen && (
-            <input value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note"
-              style={{ width: '100%', maxWidth: 340, height: 42, marginTop: 6, boxSizing: 'border-box', padding: '0 14px', borderRadius: 14, border: 'none', outline: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15 }} />
-          )}
           <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 2 }}>Balance <span style={{ color: 'var(--nan-text2)', fontWeight: 600 }}>{p.balanceText}</span></div>
           {p.problem && <div role="alert" style={{ fontSize: 13, lineHeight: 1.4, color: '#EF4444', maxWidth: 320 }}>{p.problem}</div>}
           {p.problemActions}
@@ -99,6 +103,12 @@ export function BankAmountPage(p: BankAmountProps) {
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--nan-blue)', fontSize: 13.5, fontWeight: 600, flexShrink: 0 }}>Change<ChevronRight size={16} aria-hidden /></span>
         </button>
+        <button type="button" className="nan-key" onClick={() => setNoteOpen(v => !v)} aria-expanded={noteOpen}
+          style={{ flexShrink: 0, alignSelf: 'center', height: 30, minHeight: 0, marginTop: 4, padding: '0 10px', border: 'none', background: 'none', color: 'var(--nan-text2)', fontFamily: SANS, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>{p.note ? `Note: ${p.note}` : noteOpen ? 'Hide note' : 'Add a note'}</button>
+      {noteOpen && (
+        <input value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note"
+          style={{ width: '100%', maxWidth: 340, height: 42, marginTop: 6, boxSizing: 'border-box', padding: '0 14px', borderRadius: 14, border: 'none', outline: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15 }} />
+      )}
         {p.nameField && <div style={{ flexShrink: 0, marginTop: 8 }}>{p.nameField}</div>}
 
         {p.sources && p.sources.length > 1 && (
@@ -116,9 +126,9 @@ export function BankAmountPage(p: BankAmountProps) {
         {/* A plain number pad */}
         <div style={{ flex: '1.5 1 0', minHeight: 132, maxHeight: 248, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '6px 0' }}>
           {KEYS.map(k => (
-            <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
+            <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'swap' ? `Switch currency, now ${p.code}` : k === '.' ? 'Decimal point' : k}
               style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <ChevronLeft size={26} strokeWidth={1.8} /> : k}
+              {k === 'swap' ? <span aria-hidden style={{ fontSize: 24 }}>⇌</span> : k}
             </button>
           ))}
         </div>
