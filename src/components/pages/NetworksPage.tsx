@@ -40,7 +40,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
   const [chains, setChains] = useState<string[]>(WITHDRAW_CHAINS_FALLBACK)
-  const [chain, setChain] = useState(fixedChain ?? 'Base')
+  const [chain, setChain] = useState(fixedChain ?? 'Arc')
   const [to, setTo] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
@@ -114,8 +114,8 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   })()
 
   const NETWORKS = [
-    { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
     { id: 'Arc', note: 'Native USDC on Arc', color: '#1259F5', isNew: true },
+    { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195', isNew: false },
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
@@ -176,14 +176,14 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
           <Sheet title="Choose the network" onClose={() => setChooseOpen(false)}>
             <div style={{ fontSize: 13, color: T2, margin: '-6px 0 10px' }}>The chain you are sending USDC on</div>
             {NETWORKS.map((n, i) => (
-              <button key={n.id} onClick={() => { setDepositNet(n.id); setChooseOpen(false); setError('') }}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '8px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+              <button key={n.id} disabled={n.id !== 'Arc'} onClick={() => { if (n.id !== 'Arc') return; setDepositNet(n.id); setChooseOpen(false); setError('') }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '8px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, color: TEXT, textAlign: 'left', cursor: n.id === 'Arc' ? 'pointer' : 'not-allowed', opacity: n.id === 'Arc' ? 1 : 0.55 }}>
                 <NetworkLogo name={n.id} size={40} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 600 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 600, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 600 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 600, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}{n.id !== 'Arc' && <span style={{ fontSize: 10.5, fontWeight: 600, color: T2, border: `1px solid ${BDR}`, borderRadius: 8, padding: '1px 7px' }}>Coming soon</span>}</span>
                   <span style={{ display: 'block', fontSize: 13, color: T2 }}>{n.note}</span>
                 </span>
-                <ChevronRight size={16} color={T3} />
+                {n.id === 'Arc' && <ChevronRight size={16} color={T3} />}
               </button>
             ))}
           </Sheet>

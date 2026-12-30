@@ -46,10 +46,15 @@ export function WithdrawCrypto(p: WithdrawCryptoProps) {
           <div style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.85, marginBottom: 8 }}>{p.done ? 'Sent to' : 'Send to'}</div>
           {!p.fixedChain && !p.done && (
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
-              {p.chains.map(c => (
-                <button key={c} onClick={() => p.onChain(c)} aria-pressed={p.chain === c}
-                  style={{ flexShrink: 0, height: 30, padding: '0 13px', borderRadius: 15, border: 'none', fontFamily: SANS, fontSize: 13, fontWeight: 600, cursor: 'pointer', background: p.chain === c ? '#fff' : 'rgba(255,255,255,0.18)', color: p.chain === c ? '#1259F5' : '#fff' }}>{c}</button>
-              ))}
+              {p.chains.map(c => {
+                const live = /^arc$/i.test(c)
+                return (
+                  <button key={c} onClick={() => { if (live) p.onChain(c) }} disabled={!live} aria-pressed={p.chain === c}
+                    style={{ flexShrink: 0, height: 30, padding: '0 13px', borderRadius: 15, border: 'none', fontFamily: SANS, fontSize: 13, fontWeight: 600, cursor: live ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 6, background: p.chain === c ? '#fff' : 'rgba(255,255,255,0.18)', color: p.chain === c ? '#1259F5' : '#fff', opacity: live ? 1 : 0.6 }}>
+                    {c}{!live && <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', padding: '1px 6px', borderRadius: 8, background: 'rgba(255,255,255,0.25)' }}>Soon</span>}
+                  </button>
+                )
+              })}
             </div>
           )}
           {p.done
