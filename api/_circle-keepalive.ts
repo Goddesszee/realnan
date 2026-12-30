@@ -31,30 +31,51 @@ export interface KeepAliveDeps {
 
 export interface KeepAliveResult { checked: number; refreshed: number; skipped: number; failed: number; dropped: number }
 
+/** Sessions renewed at the same moment. Small, so Circle is never hit with a burst. */
+const BATCH = 5
+/** Records read at the same moment. */
+const READ_BATCH = 25
+
+/**
+ * One pass over everyone with a saved session. Every record is looked at (never just the first few), the ones that are due are put in order with
+ * the oldest session first, and they are renewed a few at a time until the time budget is used. So a long list can never leave the same people
+ * at the back without a renewal: whoever is not reached today is first in line tomorrow.
+ */
 export async function runCircleKeepAlive(d: KeepAliveDeps, o: { max?: number; budgetMs?: number } = {}): Promise<KeepAliveResult> {
   const out: KeepAliveResult = { checked: 0, refreshed: 0, skipped: 0, failed: 0, dropped: 0 }
-  const max = o.max ?? 300
+  const max = o.max ?? 5000
   const started = Date.now()
+  const budget = o.budgetMs ?? 50_000
   const uids = ((await d.kv.smembers(CIRCLE_INDEX_KEY).catch(() => [])) as string[]).slice(0, max)
-  for (const uid of uids) {
-    if (Date.now() - started > (o.budgetMs ?? 50_000)) break
-    out.checked++
-    const c = await loadCircleCreds(d.kv, uid).catch(() => null)
-    if (!c) { await d.kv.srem(CIRCLE_INDEX_KEY, uid).catch(() => undefined); out.dropped++; continue }
-    if (!c.refreshToken || !c.deviceId) { out.skipped++; continue }
-    const active = c.activeAt ?? c.refreshedAt ?? 0
-    const renewed = c.refreshedAt ?? 0
-    if (d.now - active > KEEP_FOR_DAYS * DAY) { await d.kv.srem(CIRCLE_INDEX_KEY, uid).catch(() => undefined); out.skipped++; continue }
-    if (d.now - renewed < REFRESH_AFTER_DAYS * DAY) { out.skipped++; continue }
-    // The same lock the person's own refresh uses, so the two never run at once.
-    const lock = await d.kv.set(`auth:lock:${uid}`, '1', { nx: true, ex: 10 })
-    if (!lock) { out.skipped++; continue }
-    try {
-      const r = await d.refresh(c).catch(() => null)
-      if (!r?.userToken) { out.failed++; continue }
-      await saveCircleCreds(d.kv, uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken }, { background: true, now: d.now })
-      out.refreshed++
-    } finally { await d.kv.del(`auth:lock:${uid}`) }
+  const due: Array<{ uid: string; c: CircleCreds }> = []
+  for (let i = 0; i < uids.length; i += READ_BATCH) {
+    if (Date.now() - started > budget) break
+    await Promise.all(uids.slice(i, i + READ_BATCH).map(async uid => {
+      out.checked++
+      const c = await loadCircleCreds(d.kv, uid).catch(() => null)
+      if (!c) { await d.kv.srem(CIRCLE_INDEX_KEY, uid).catch(() => undefined); out.dropped++; return }
+      if (!c.refreshToken || !c.deviceId) { out.skipped++; return }
+      const active = c.activeAt ?? c.refreshedAt ?? 0
+      const renewed = c.refreshedAt ?? 0
+      if (d.now - active > KEEP_FOR_DAYS * DAY) { await d.kv.srem(CIRCLE_INDEX_KEY, uid).catch(() => undefined); out.skipped++; return }
+      if (d.now - renewed < REFRESH_AFTER_DAYS * DAY) { out.skipped++; return }
+      due.push({ uid, c })
+    }))
+  }
+  due.sort((x, y) => (x.c.refreshedAt ?? 0) - (y.c.refreshedAt ?? 0))
+  for (let i = 0; i < due.length; i += BATCH) {
+    if (Date.now() - started > budget) break
+    await Promise.all(due.slice(i, i + BATCH).map(async ({ uid, c }) => {
+      // The same lock the person's own refresh uses, so the two never run at once.
+      const lock = await d.kv.set(`auth:lock:${uid}`, '1', { nx: true, ex: 10 })
+      if (!lock) { out.skipped++; return }
+      try {
+        const r = await d.refresh(c).catch(() => null)
+        if (!r?.userToken) { out.failed++; return }
+        await saveCircleCreds(d.kv, uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken }, { background: true, now: d.now })
+        out.refreshed++
+      } finally { await d.kv.del(`auth:lock:${uid}`) }
+    }))
   }
   return out
 }

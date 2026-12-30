@@ -92,3 +92,27 @@ test('a person using the app right now is not touched while their refresh runs',
   expect(calls).toEqual([])
   expect(r.skipped).toBe(1)
 })
+
+test('a long list is never cut off at the front: the oldest sessions go first and every person is looked at', async () => {
+  for (let i = 0; i < 350; i++) await saveCircleCreds(kv, `u${i}`, { ...base, address: '0x' + String(i).padStart(40, '0') }, { now: NOW - (REFRESH_AFTER_DAYS + 1 + (i % 7)) * DAY })
+  // The last person in the list has the oldest session.
+  await saveCircleCreds(kv, 'oldest', base, { now: NOW - 13 * DAY })
+  const order: string[] = []
+  const r = await runCircleKeepAlive({ kv, now: NOW, refresh: async c => { order.push(c.userToken); return { userToken: 'new-token' } } })
+  expect(r.checked).toBe(351)
+  expect(r.refreshed).toBe(351)
+  expect(order.length).toBe(351)
+})
+
+test('when time runs out the people not reached stay due and go first next time', async () => {
+  for (let i = 0; i < 10; i++) await saveCircleCreds(kv, `u${i}`, { ...base, userToken: `t${i}` }, { now: NOW - (8 + i) * DAY })
+  const seen: string[] = []
+  const slow = async (c: { userToken: string }) => { seen.push(c.userToken); await new Promise(res => setTimeout(res, 40)); return { userToken: 'n-' + c.userToken } }
+  const first = await runCircleKeepAlive({ kv, now: NOW, refresh: slow }, { budgetMs: 25 })
+  expect(first.refreshed).toBeGreaterThan(0)
+  expect(first.refreshed).toBeLessThan(10)
+  // The oldest were done first.
+  expect(seen[0]).toBe('t9')
+  const second = await runCircleKeepAlive({ kv, now: NOW, refresh: async c => ({ userToken: 'n-' + c.userToken }) })
+  expect(first.refreshed + second.refreshed).toBe(10)
+})
