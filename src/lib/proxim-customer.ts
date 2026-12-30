@@ -20,9 +20,17 @@ export interface CardDetails {
   expirationMonth?: string; expirationYear?: string; cardholderName?: string; availableUsd?: number
   billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string }
 }
-export interface CardTx { id: string; merchant?: string; amountUsd?: number; status?: string; createdAt?: string }
+export interface CardTx {
+  id: string; merchant?: string; amountUsd?: number; status?: string; createdAt?: string
+  /** What it was, and whether money came onto the card ('+') or went off it ('-'). */
+  kind?: 'purchase' | 'refund' | 'topup' | 'withdraw' | 'fee'; sign?: '+' | '-'
+  /** The amount in its own currency when it was not dollars. */
+  amount?: number; currency?: string
+  /** Why a payment was refused, when Proxim says. */
+  reason?: string
+}
 /** A top-up, a withdrawal or the card being made, from the card's own history. */
-export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw'; amountUsd: number; at: string }
+export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw' | 'freeze' | 'unfreeze' | 'close'; amountUsd: number; at: string; status?: 'pending' | 'failed' }
 export interface GlobalAccount {
   id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
   routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string; balance?: number

@@ -3,11 +3,12 @@
  * why in one word (Cancelled, Expired, Refunded, Declined). The words come in any case ("PENDING", "SUCCESSFUL", "REVERSED"), so they are compared in lower case.
  * Money that is pending or not done is never counted as spent or received.
  */
-export type BankStatusLabel = 'Cancelled' | 'Expired' | 'Refunded' | 'Declined'
+export type BankStatusLabel = 'Cancelled' | 'Expired' | 'Refunded' | 'Declined' | 'Not credited'
 export interface BankStatus { status: 'confirmed' | 'pending' | 'failed'; label?: BankStatusLabel }
 
 const PENDING = /pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress|created|unpaid/
 const WORDS: Array<[RegExp, BankStatusLabel]> = [
+  [/absorb|not[_ ]?credited/, 'Not credited'],
   [/cancel/, 'Cancelled'],
   [/expire|timed?[_ ]?out/, 'Expired'],
   [/revers|refund|return/, 'Refunded'],

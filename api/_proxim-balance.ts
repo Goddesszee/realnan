@@ -115,9 +115,11 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
     const code = useSource ? text(e.sourceCurrency).toUpperCase() : Number.isFinite(usd) ? 'USD' : text(e.currency).toUpperCase()
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
     // A naira account funding or settlement is money in, and a negative amount is money out. Anything still unclear is dropped, never guessed.
-    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|offramp|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
+    // A deposit the receiving bank's fee swallowed (`deposit_fee_absorbed`) is money that never arrived: it is listed as a deposit that was not credited, never as a payment out (its name contains "fee").
+    const absorbed = /absorb/.test(`${dir} ${text(e.status)}`.toLowerCase())
+    const kind: 'credit' | 'debit' | null = absorbed ? 'credit' : /out|debit|payout|withdraw|offramp|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
-    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: (text(e.status) || 'completed').toLowerCase(), note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterpartyName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
+    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: absorbed ? 'not credited' : (text(e.status) || 'completed').toLowerCase(), note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterpartyName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
   }
   return out
 }
@@ -255,5 +257,100 @@ export function readCardSecrets(raw: unknown): CardSecrets {
   if (holder) out.cardholderName = holder.slice(0, 60)
   const b = [e.billing, e.billingAddress, e.billing_address].find(isObj)
   if (b) out.billing = { line1: text(b.line1) || text(b.street) || text(b.address1), city: text(b.city), state: text(b.state), postalCode: text(b.postalCode) || text(b.postal_code) || text(b.zip), country: text(b.country) }
+  return out
+}
+
+/** One card transaction in the shape the card screens show. */
+export interface CardTxOut {
+  id: string
+  merchant?: string
+  /** The dollar amount, always positive. Missing when the card moved money in another currency and Proxim gave no dollar figure. */
+  amountUsd?: number
+  /** The amount in the currency it was made in, when that is not dollars. */
+  amount?: number
+  currency?: string
+  /** One word: completed, pending, declined, failed, reversed, refunded or cancelled. */
+  status: string
+  createdAt?: string
+  /** What it was: a purchase, a refund, a top-up, a withdrawal from the card, or a fee. */
+  kind: 'purchase' | 'refund' | 'topup' | 'withdraw' | 'fee'
+  /** '+' when money came onto the card, '-' when it went off. */
+  sign: '+' | '-'
+  /** Why a payment was refused, in Proxim's words, when it says. */
+  reason?: string
+}
+
+const STATUS_WORDS: Array<[RegExp, string]> = [
+  [/declin|reject|den(y|ied)/, 'declined'], [/revers/, 'reversed'], [/refund/, 'refunded'], [/cancel|void/, 'cancelled'], [/expire/, 'expired'],
+  [/fail|error/, 'failed'], [/pend|auth|process|initiat|queue|await|hold|review|submitted/, 'pending'],
+]
+const cardStatus = (...parts: string[]): string => {
+  const s = parts.join(' ').toLowerCase()
+  for (const [re, word] of STATUS_WORDS) if (re.test(s)) return word
+  return 'completed'
+}
+
+/**
+ * Proxim's card transactions (GET /global/cards/:cardId/transactions). The reply is the bank ledger: `_id`, `amount` in the smallest unit (100 is $1.00),
+ * `created` in milliseconds, `status` and `sub_status`, `status_reason`, `type` (outflow or inflow), `payment_type` and who it was paid to (`recipient.name`).
+ * A simpler shape with `amountUsd`, `merchant` and `createdAt` is read too. Rows that cannot be read as an amount and a date are left out, never guessed.
+ */
+export function readCardTransactions(raw: unknown): CardTxOut[] {
+  const list = Array.isArray(raw) ? raw : isObj(raw) ? [raw.transactions, raw.items, raw.data, raw.history].find(Array.isArray) ?? [] : []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const out: CardTxOut[] = []
+  for (const e of (list as unknown[]).slice(0, 100)) {
+    if (!isObj(e)) continue
+    const ledger = e._id !== undefined || e.unique_reference !== undefined || e.payment_type !== undefined
+    const id = text(e._id) || text(e.id) || text(e.transactionId) || text(e.unique_reference)
+    const created = Number(e.created ?? e.createdAt ?? e.timestamp)
+    const iso = Number.isFinite(created) && created > 1e11 ? new Date(created).toISOString() : text(e.createdAt) || text(e.date)
+    if (!id || !iso || !Number.isFinite(Date.parse(iso))) continue
+    const meta = isObj(e.meta) ? e.meta : {}
+    const currency = text(e.currency).toUpperCase()
+    const minor = ledger ? Math.abs(Number(e.amount)) / 100 : Math.abs(Number(e.amount))
+    const usdDirect = Math.abs(Number(e.amountUsd))
+    const debitUsd = text(meta.debit_currency).toUpperCase() === 'USD' && Number(meta.debit_amount) > 0 ? Number(meta.debit_amount) / 100 : NaN
+    const amountUsd = Number.isFinite(usdDirect) && usdDirect > 0 ? usdDirect : (!currency || currency === 'USD') && Number.isFinite(minor) ? minor : Number.isFinite(debitUsd) ? debitUsd : undefined
+    if (amountUsd === undefined && !Number.isFinite(minor)) continue
+    const words = `${text(e.type)} ${text(e.payment_type)} ${text(e.narration)} ${text(e.description)}`.toLowerCase()
+    const inflow = /inflow|credit|in\b/.test(`${text(e.type)} ${text(e.direction)}`.toLowerCase()) && !/card-debit/.test(words)
+    const kind: CardTxOut['kind'] = /refund|revers/.test(words) && inflow ? 'refund' : /unload|withdraw/.test(words) ? 'withdraw' : /\bfee\b/.test(words) ? 'fee' : inflow ? 'topup' : 'purchase'
+    const recipient = isObj(e.recipient) ? text(e.recipient.name) : ''
+    const reason = text(e.status_reason) || text(e.reason)
+    const status = cardStatus(text(e.status), text(e.sub_status), text(e.aml_status) === 'rejected' ? 'rejected' : '')
+    out.push({
+      id, createdAt: iso, status, kind, sign: inflow ? '+' : '-',
+      ...(recipient || text(e.merchant) ? { merchant: recipient || text(e.merchant) } : {}),
+      ...(amountUsd !== undefined ? { amountUsd } : {}),
+      ...(currency && currency !== 'USD' && Number.isFinite(minor) ? { amount: minor, currency } : {}),
+      ...(reason && status !== 'completed' ? { reason: reason.slice(0, 140) } : {}),
+    })
+  }
+  return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+}
+
+/**
+ * Earlier card top-ups and the card being made, from Proxim's own history (`card_load` rows: "Issued virtual card: NAME", "Topped up card: NAME"),
+ * for a card that was used before Nαn kept its own card history. The rows carry no card id, so the caller only asks when the person has one card.
+ * A row Nαn already logged (same amount within 15 minutes) is skipped, so nothing shows twice.
+ */
+export function cardLoadEntries(raw: unknown, existing: Array<{ amountUsd: number; at: string }>, kind?: string): Array<{ id: string; type: 'issue' | 'topup'; amountUsd: number; at: string; status?: 'pending' | 'failed' }> {
+  const inner = isObj(raw) && isObj(raw.data) && !Array.isArray(raw.data) ? raw.data : raw
+  const list = Array.isArray(inner) ? inner : isObj(inner) ? [inner.transactions, inner.items, inner.data].find(Array.isArray) ?? [] : []
+  const out: Array<{ id: string; type: 'issue' | 'topup'; amountUsd: number; at: string; status?: 'pending' | 'failed' }> = []
+  for (const e of (list as unknown[]).slice(0, 200)) {
+    if (!isObj(e) || String(e.type) !== 'card_load') continue
+    if (kind && typeof e.accountType === 'string' && e.accountType !== 'all' && e.accountType !== kind) continue
+    const amountUsd = Math.round(Math.abs(Number(e.amountUsdc ?? e.amountUsd)) * 100) / 100
+    const raw = String(e.createdAt ?? '')
+    const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw.replace(' ', 'T')}Z`)
+    if (!(amountUsd > 0) || !Number.isFinite(t)) continue
+    if (existing.some(x => Math.abs(x.amountUsd - amountUsd) < 0.02 && Math.abs(Date.parse(x.at) - t) < 15 * 60_000)) continue
+    const word = cardStatus(String(e.status ?? ''))
+    if (word === 'completed' || word === 'pending' || word === 'declined' || word === 'failed' || word === 'cancelled') {
+      out.push({ id: `h_${String(e.id ?? t).slice(0, 30)}`, type: /issue/i.test(String(e.narration)) ? 'issue' : 'topup', amountUsd, at: new Date(t).toISOString(), ...(word === 'pending' ? { status: 'pending' as const } : word === 'completed' ? {} : { status: 'failed' as const }) })
+    }
+  }
   return out
 }

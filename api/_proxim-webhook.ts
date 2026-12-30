@@ -15,6 +15,7 @@ import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
 import { autoSweepForEvent, issueNairaAccountFor, openAfricanAccountsFor, SWEEP_EVENTS, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
 import { handleRefundEvent } from './_proxim-refunds.js'
+import { handleCardEvent } from './_proxim-card-events.js'
 import { INBOUND_FEES, inboundFeeOf, isFeeAbsorbed } from '../src/lib/inbound-fees.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
@@ -230,7 +231,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   await Promise.race([
     (async () => {
       if (!effectsDone) {
-        await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await handleRefundEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await openAfricanAccountsFor(event, payload); await takeReceiveFee(event, payload, deliveryId)
+        await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await pushRfi(event, payload, deliveryId); await pushAccountEvent(event, payload, deliveryId); await handleRefundEvent(event, payload, deliveryId); await handleCardEvent(event, payload, deliveryId); await issueNairaAccountFor(event, payload); await openAfricanAccountsFor(event, payload); await takeReceiveFee(event, payload, deliveryId)
         if (kv && fxKey) await kv.set(fxKey, '1', { ex: 60 * 60 * 24 }).catch(() => undefined)
       }
       sweep = await autoSweepForEvent(event, payload)
