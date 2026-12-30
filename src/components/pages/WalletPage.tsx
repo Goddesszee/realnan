@@ -1257,7 +1257,6 @@ function SendFlow({
       {/* ── Step: amount ── the Nαn money page: who, balance, amount, fees, keys, one slide. */}
       {displayStep === 'amount' && (
         <SendAmountPage onBack={() => setStep('recipient')}
-          subtitle={`${selectedToken.symbol} on Arc`}
           recipient={resolvedName ?? recipient}
           onRecipient={raw => { setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }}
           avatar={/^0x/i.test(recipient) ? <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={36} showText={false} />}

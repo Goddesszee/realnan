@@ -1826,7 +1826,7 @@ a:hover{color:var(--text);}
   .card-title { font-size:.85rem !important; }
   h2, .page-title { font-size:1.1rem !important; }
   .pill-token { font-size:.72rem !important; }
-  button:not(.nav-btn):not(#connectTopBtn):not(#disconnectTopBtnMobile) {
+  button:not(.nav-btn):not(.nan-key):not(#connectTopBtn):not(#disconnectTopBtnMobile) {
     font-size:.85rem !important;
   }
 }

@@ -111,7 +111,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
       {calc && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: compact ? '6px 0 8px' : '12px 0 10px' }}>
           {OPS.map(op => (
-            <button key={op} type="button" onClick={() => operator(op)} aria-label={op === '+' ? 'Add' : op === '−' ? 'Subtract' : op === '×' ? 'Multiply' : 'Divide'} aria-pressed={pending?.op === op}
+            <button key={op} type="button" className="nan-key" onClick={() => operator(op)} aria-label={op === '+' ? 'Add' : op === '−' ? 'Subtract' : op === '×' ? 'Multiply' : 'Divide'} aria-pressed={pending?.op === op}
               style={{ height: 38, borderRadius: 14, border: 'none', background: pending?.op === op ? 'var(--nan-blue)' : 'var(--nan-blue-dim)', color: pending?.op === op ? '#fff' : 'var(--nan-blue)', fontSize: 20, fontWeight: 600, fontFamily: SANS, cursor: 'pointer', touchAction: 'manipulation' }}>{op}</button>
           ))}
         </div>
@@ -119,7 +119,7 @@ export function AmountKeypad({ value, onChange, symbol, available, availableText
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: plain ? 0 : 8, marginTop: plain ? 4 : 0, ...(plain ? { flex: '1 1 0', minHeight: 132, gridTemplateRows: 'repeat(4, minmax(0, 1fr))' } : {}) }}>
         {DIGITS.map(k => (
-          <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k} style={key}>
+          <button key={k} type="button" className="nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k} style={key}>
             {k === 'back' ? (plain ? <ChevronLeft size={36} strokeWidth={1.6} /> : <Delete size={22} strokeWidth={1.8} />) : k}
           </button>
         ))}

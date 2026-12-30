@@ -13,7 +13,7 @@ const group = (v: string) => (v || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 export interface SendAmountPageProps {
   onBack: () => void
   /** The small line under "Send", for example "USDC on Arc". */
-  subtitle: string
+  subtitle?: string
   /** The Nαn name or wallet address typed at the top. */
   recipient: string
   onRecipient: (raw: string) => void
@@ -84,7 +84,7 @@ export function SendAmountPage(p: SendAmountPageProps) {
           <RoundBack onClick={p.onBack} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Send</div>
-            <div style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.subtitle}</div>
+            {p.subtitle && <div style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.subtitle}</div>}
           </div>
         </div>
 
@@ -123,15 +123,15 @@ export function SendAmountPage(p: SendAmountPageProps) {
         {/* 25% 50% 100% */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '6px 0 0', flexShrink: 0 }}>
           {[0.25, 0.5, 1].map(f => (
-            <button key={f} type="button" disabled={!(p.balance > 0)} onClick={() => p.onAmount(share(p.balance, f))}
-              style={{ height: 42, borderRadius: 21, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15.5, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{f * 100}%</button>
+            <button key={f} type="button" className="nan-key" disabled={!(p.balance > 0)} onClick={() => p.onAmount(share(p.balance, f))}
+              style={{ height: 46, borderRadius: 23, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 16.5, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{f * 100}%</button>
           ))}
         </div>
 
         {/* A plain number pad: no boxes, just big numbers */}
         <div style={{ flex: '1.7 1 0', minHeight: 124, maxHeight: 264, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '2px 0 6px' }}>
           {KEYS.map(k => (
-            <button key={k} type="button" className="nan-sap-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
+            <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
               style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(32px, 5.4dvh, 44px)', fontWeight: 400, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
               {k === 'back' ? <ChevronLeft size={36} strokeWidth={1.6} /> : k}
             </button>
