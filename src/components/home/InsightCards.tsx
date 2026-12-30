@@ -113,7 +113,7 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
   const good = up === income
   const pill = pct == null || hidden ? null : { text: `${up ? '+' : ''}${pct}%`, color: pct === 0 ? C.t3 : good ? GOOD(C.isDark) : BAD(C.isDark) }
   const soft = C.isDark ? C.surf2 : '#F5F6F8'
-  const tint = income ? (C.isDark ? 'rgba(18,89,245,0.16)' : '#E8EFFD') : soft
+  const tint = soft
   const first = bars[0]?.label, last = bars[n - 1]?.label
   return (
     <article aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`} style={{ padding: '12px 14px 10px', borderRadius: 22, background: tint, fontFamily: F, minWidth: 0, boxSizing: 'border-box' }}>
@@ -122,8 +122,12 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
         <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
       <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
-      <div style={{ marginTop: 2, height: 16, display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color: pill?.color ?? C.t3, ...NUM }}>
-        {pill && (<>{up ? <ArrowUp size={13} strokeWidth={2.2} aria-hidden /> : <ArrowDown size={13} strokeWidth={2.2} aria-hidden />}{pill.text}</>)}
+      <div style={{ marginTop: 4, height: 22, display: 'flex', alignItems: 'center' }}>
+        {pill && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 8px', borderRadius: 11, fontSize: 11.5, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
+            {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
+          </span>
+        )}
       </div>
       <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 6, height: H }}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
