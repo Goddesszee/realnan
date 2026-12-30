@@ -34,15 +34,13 @@ import { TopCard } from '../home/TopCard'
 import { Globe, Landmark, Plus } from 'lucide-react'
 import { CenterCard, ReceiveCryptoCard, SendMoneyCard } from '../home/CenterCard'
 import { SendAbroadPage } from './SendAbroadPage'
-import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, BANK_TITLES, displayCode, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyChooser } from '../home/AddMoneyChooser'
-import { GlobalBalances } from '../home/GlobalBalances'
-import { AccountsBalance } from '../home/AccountsBalance'
+import { BalanceOverview, type OverviewRow } from '../home/BalanceOverview'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { callCustomer } from '../../lib/proxim-customer'
@@ -571,65 +569,51 @@ export function HomePage() {
 
       {receiveOpen && <ReceiveCryptoCard C={C} business={isBiz} nanHandle={nanHandle} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
-      {accountsOpen && (
-        <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
-          <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Accounts</div>
-          <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>Your money, in every currency.</div>
-          <AccountsBalance C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0}
-            options={[
-              { id: 'unified', label: 'Unified', headline: money(Number.isFinite(totalUsdNum) ? totalUsdNum : 0), fmt: n => money(n) },
-              { id: 'USDC', label: 'USDC', token: 'USDC', headline: `$${fmt2(walletUsdc)}`, sub: 'Arc network', fmt: n => `$${fmt2(n)}` },
-              { id: 'EURC', label: 'EURC', token: 'EURC', headline: `€${fmt2(isBiz ? (bizWallet ? bw.eurc : 0) : Number(portfolio.byToken.EURC.quantity) || 0)}`, sub: 'Arc network', fmt: n => `€${fmt2(n)}` },
-              ...strip.filter(x => x.id !== 'wallet').map(x => ({
-                id: x.id, label: x.label, flagCode: x.id,
-                headline: `${currencySymbol(x.id) || `${x.id} `}${fmt2(banks[x.id]?.balance ?? prox.held[x.id] ?? (x.id === 'NGN' ? nairaBalance : undefined) ?? 0)}`,
-                sub: BANK_TITLES[x.id] ?? undefined,
-                fmt: (n: number) => `${currencySymbol(x.id) || `${x.id} `}${fmt2(n)}`,
-              })),
+      {accountsOpen && (() => {
+        const fiatRow = (code: string): OverviewRow => {
+          const bal = banks[code]?.balance ?? prox.held[code] ?? (code === 'NGN' ? nairaBalance : undefined) ?? 0
+          const sym = currencySymbol(code) || `${code} `
+          return {
+            id: code, label: code === 'NGN' ? 'Naira' : code, sub: code === 'NGN' ? 'NGN' : (BANK_TITLES[code] ?? undefined), flagCode: code,
+            usd: perUsd[code] ? bal / (perUsd[code]) : 0, amountText: `${sym}${fmt2(bal)}`, fmt: n => `${sym}${fmt2(n)}`,
+            actions: [{ label: 'Account details', onClick: () => setAcctDetail(code) }],
+          }
+        }
+        const leave = (fn: () => void) => () => { setAccountsOpen(false); fn() }
+        const eurcAmt = isBiz ? (bizWallet ? bw.eurc : 0) : Number(portfolio.byToken.EURC.quantity) || 0
+        const stableActions = [{ label: 'Add money', onClick: leave(addMoney) }, { label: 'Send', onClick: leave(() => setSendOpen(true)) }]
+        const codes = strip.filter(x => x.id !== 'wallet').map(x => x.id)
+        const hasNaira = codes.includes('NGN') || nairaBalance !== undefined
+        return (
+          <BalanceOverview C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0}
+            stables={[
+              { id: 'USDC', label: 'USDC', sub: 'USD Coin · Arc', token: 'USDC', usd: walletUsdc, amountText: `$${fmt2(walletUsdc)}`, fmt: n => `$${fmt2(n)}`, actions: stableActions },
+              { id: 'EURC', label: 'EURC', sub: 'Euro Coin · Arc', token: 'EURC', usd: walletEurcUsd, amountText: `€${fmt2(eurcAmt)}`, fmt: n => `€${fmt2(n)}`, actions: stableActions },
             ]}
-            parts={[
-              { label: isBiz ? 'Business wallet' : 'Wallet', hint: 'USDC, EURC and other coins you hold', usd: isBiz ? bizWalletUsd : Math.max(0, Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) || 0) },
-              { label: 'Held at the bank', hint: 'USDC and EURC waiting to move to your wallet', usd: heldOnBankUsd + heldEurcUsd },
-              { label: 'Other currencies', hint: 'Money in your euro, pound and other accounts', usd: bankUsd },
-              { label: 'Arriving', hint: 'Being converted to USDC', usd: arrivingUsd },
-            ]} />
-          <CreditStatus C={C} reasons={creditReasons({
-            held: Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.code !== 'NGN2'),
-            pending: (prox.portfolio?.fiatBalances ?? []).map(p => ({ code: p.currency, pending: p.pending })),
-            conversions: convs, absorbed: creditNotes?.absorbed ?? [], owedFeeCount: creditNotes?.owedFeeCount ?? 0, readOnly: prox.readOnly,
-          })} />
-          <GlobalBalances C={C} hidden={hidden} money={money} homeCode={localCcy.code} arrivingUsd={0} actionNeeded={convActionNeeded} onOpen={undefined}
-            rows={Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.amount > 0 && r.code !== 'NGN2').sort((a, b) => b.usd - a.usd)} />
-          {convActionNeeded && <div role="status" style={{ margin: '10px 4px 0', fontSize: 13, color: C.blue, fontWeight: 500 }}>A conversion needs your reply. Open the account below to answer the request.</div>}
-          <div style={{ marginTop: 14, padding: 10, borderRadius: 26, background: C.isDark ? 'transparent' : 'rgba(255,255,255,0.72)' }}>
-          <AccountsTabs
-            C={C}
-            hidden={hidden}
-            isLoading={homeLoading}
-            byCode={banks}
-            verified={prox.verified}
-            onOpenAccount={setAcctDetail}
-            stables={isBiz ? [
-              { symbol: 'USDC', name: 'USD Coin', amount: ((prox.balanceUsd ?? 0) + (bizWallet ? bw.usdc : 0)).toFixed(2), prefix: '$' },
-              { symbol: 'EURC', name: 'Euro Coin', amount: (prox.balanceEurc + (bizWallet ? bw.eurc : 0)).toFixed(2), prefix: '€' },
-            ] : [
-              { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
-              { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
+            currencies={codes.filter(c => c !== 'NGN' && c !== 'NGN2').map(fiatRow)}
+            naira={hasNaira ? fiatRow('NGN') : undefined}
+            extras={[
+              ...(isBiz && bw.canHaveWallet && bw.wallet === null ? [{ id: 'bizwallet', label: 'Business wallet', sub: bw.error || 'Create it to hold USDC and EURC', amountText: bw.creating ? 'Creating…' : 'Create', onClick: () => { void bw.create() } }] : []),
+              ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Held money', sub: 'Waiting to move to your wallet', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
+              ...(!isBiz && portfolio.nonArcNetworksWithBalance > 0 ? [{ id: 'chains', label: 'Other chains', sub: `${portfolio.nonArcNetworksWithBalance} ${portfolio.nonArcNetworksWithBalance === 1 ? 'network' : 'networks'}`, amountText: `$${portfolio.nonArcTotalUsd}`, onClick: leave(() => setTokenSheet('USDC')) }] : []),
             ]}
-            walletAction={isBiz && bw.canHaveWallet && bw.wallet === null ? { creating: bw.creating, error: bw.error, onCreate: () => void bw.create() } : undefined}
-            heldAction={(prox.balanceUsd ?? 0) >= 0.5 ? { amount: (prox.balanceUsd ?? 0).toFixed(2), needsWallet: !heldDestination, onMove: () => { setAccountsOpen(false); setHeldOpen(true) } } : undefined}
-            nairaBalance={nairaBalance}
-            balanceFailed={prox.balanceFailed}
-            balanceError={prox.balanceError}
-            onRefresh={() => { prox.reload(); portfolio.refetch() }}
-            amounts={prox.held}
-            other={isBiz ? undefined : { networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
-            onOtherChains={isBiz ? undefined : () => { setAccountsOpen(false); setTokenSheet('USDC') }}
-            onRewards={isBiz ? undefined : () => { setAccountsOpen(false); setRewardsOpen(true) }}
-          />
-          </div>
-        </CenterCard>
-      )}
+            rewards={isBiz ? undefined : { onOpen: leave(() => setRewardsOpen(true)) }}
+            footer={(
+              <>
+                {prox.balanceFailed && <div role="status" style={{ margin: '14px 2px 0', fontSize: 13, color: C.t2 }}>Some balances could not load. <button onClick={() => { prox.reload(); portfolio.refetch() }} style={{ border: 'none', background: 'none', padding: 0, color: C.blue, fontWeight: 600, fontFamily: F, cursor: 'pointer' }}>Try again</button></div>}
+                {convActionNeeded && <div role="status" style={{ margin: '14px 2px 0', fontSize: 13, color: C.blue, fontWeight: 500 }}>A conversion needs your reply. Open the account to answer the request.</div>}
+                <div style={{ marginTop: 14 }}>
+                  <CreditStatus C={C} reasons={creditReasons({
+                    held: Object.entries(proxFiat).map(([code, amount]) => ({ code, amount, usd: perUsd[code] ? amount / perUsd[code] : 0 })).filter(r => r.code !== 'NGN2'),
+                    pending: (prox.portfolio?.fiatBalances ?? []).map(p => ({ code: p.currency, pending: p.pending })),
+                    conversions: convs, absorbed: creditNotes?.absorbed ?? [], owedFeeCount: creditNotes?.owedFeeCount ?? 0, readOnly: prox.readOnly,
+                  })} />
+                </div>
+              </>
+            )}
+            onClose={() => setAccountsOpen(false)} />
+        )
+      })()}
 
       {acctDetail && (
         <CenterCard C={C} title={`${displayCode(acctDetail)} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
