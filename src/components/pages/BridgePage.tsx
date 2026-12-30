@@ -42,7 +42,8 @@ import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { NetworkLogo } from '../ui/NetworkLogo'
 import { RecipientCard } from '../bridge/RecipientCard'
 import { recipientOk } from '../../lib/bridge-recipient'
-import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { BalanceLine, TradeButton, TradeCard, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { TradeKeypad } from '../ui/TradeKeypad'
 
 // ── Typed wrappers for App Kit bridge result ──────────────────────────────────
 interface BridgeStep { name: string; state: string; txHash?: string; explorerUrl?: string; error?: string; message?: string; reason?: string }
@@ -1311,8 +1312,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
       {/* ═══ "You send" and "You receive": a network on the left, the amount on the right ═══ */}
       <div style={{ margin: inCard ? '0 0 4px' : '0 0 10px' }}>
+        <TradeCard title="Currency details">
         <TradeField
-          label="You send"
+          label="From"
           picker={
             <ChainSelect
               value={fromIdx}
@@ -1327,13 +1329,12 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           balance={<BalanceLine value={balLoading ? '…' : `${fromChainBalance} USDC`} onMax={() => { if (parseFloat(fromChainBalance) > 0) setAmount(fromChainBalance) }} />}
         >
           <input
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="none"
             placeholder="0.00"
             value={amount}
             aria-label="USDC amount to bridge"
-            onChange={e => setAmount(e.target.value)}
+            onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (/^\d*\.?\d*$/.test(v)) setAmount(v) }}
             disabled={status === 'bridging'}
             style={tradeAmountStyle}
           />
@@ -1356,7 +1357,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         )}
 
         <TradeField
-          label="You receive"
+          label="To"
           picker={
             <ChainSelect
               value={toIdx}
@@ -1372,6 +1373,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           <TradeOutput muted={netReceived <= 0} value={netReceived > 0 ? netReceived.toFixed(2) : '0.00'} />
           <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: c.t3, flexShrink: 0 }}>USDC</span>
         </TradeField>
+        </TradeCard>
       </div>
 
       {/* Passkey wallets name the receiving address on the other chain */}
@@ -1384,9 +1386,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           FEE SUMMARY
       ═══════════════════════════════════════════════════════ */}
       <div style={{
-        background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 12,
+        background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22,
         margin: '12px 0 0',
-        padding: '10px 13px',
+        padding: '12px 18px',
       }}>
         {/* Main fee rows */}
         {[
@@ -1486,6 +1488,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           </div>
         )
       )}
+
+      {/* ── Number pad ── */}
+      <TradeKeypad value={amount} disabled={status === 'bridging'} onChange={setAmount} />
 
       {/* ── Primary CTA ── */}
       <div style={{ margin: '16px 0 0' }}>

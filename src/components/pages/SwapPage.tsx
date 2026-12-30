@@ -20,8 +20,8 @@ import { swapFee } from '../../lib/fees'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
-import { TokenLogo } from '../ui/TokenLogo'
-import { BalanceLine, TradeButton, TradeDetails, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { BalanceLine, TradeButton, TradeCard, TradeDetails, TradeField, TradeFlip, TradeIcon, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { TradeKeypad } from '../ui/TradeKeypad'
 
 const CHAIN_ID  = 5042
 const CHAIN_KEY = 'Arc'
@@ -103,7 +103,7 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
             {filtered.map((t, i) => (
               <button key={t} onClick={() => { onSelect(t); onClose() }}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 64, boxSizing: 'border-box', padding: '10px 16px', background: t === current ? c.blueDim : 'transparent', border: 'none', borderTop: i ? `1px solid ${c.bdr}` : 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', WebkitTapHighlightColor: 'transparent' }}>
-                <TokenLogo symbol={t} size={40} />
+                <TradeIcon symbol={t} size={40} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3, color: t === current ? c.blue : c.text }}>{t}</span>
                   <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, color: c.t2 }}>{TOKEN_META[t].label}</span>
@@ -463,15 +463,15 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
 
       {/* ═══ "You swap" and "You get": a picker on the left, the amount on the right ═══ */}
-      <div style={{ padding: inCard ? '0 0 4px' : '0 0 4px' }}>
+      <TradeCard title="Currency details">
         <TradeField
-          label="You swap"
-          picker={<TradePicker icon={<TokenLogo symbol={tokenIn} size={28} />} label={tokenIn} onClick={() => setShowSellModal(true)} ariaLabel={`Select token, current: ${tokenIn}`} />}
+          label="From"
+          picker={<TradePicker icon={<TradeIcon symbol={tokenIn} size={32} />} label={tokenIn} onClick={() => setShowSellModal(true)} ariaLabel={`Select token, current: ${tokenIn}`} />}
           balance={(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' ? <BalanceLine value={`${balIn} ${tokenIn}`} onMax={() => applyPct('max')} /> : undefined}
         >
           <input
             type="text"
-            inputMode="decimal"
+            inputMode="none"
             placeholder="0.00"
             value={amountIn}
             aria-label="Amount to swap"
@@ -484,14 +484,14 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <TradeFlip onClick={flipTokens} label="Flip tokens"><ArrowUpDown size={16} color={c.blue} /></TradeFlip>
 
         <TradeField
-          label="You get"
-          picker={<TradePicker icon={<TokenLogo symbol={tokenOut} size={28} />} label={tokenOut} onClick={() => setShowBuyModal(true)} ariaLabel={`Select token, current: ${tokenOut}`} />}
+          label="To"
+          picker={<TradePicker icon={<TradeIcon symbol={tokenOut} size={32} />} label={tokenOut} onClick={() => setShowBuyModal(true)} ariaLabel={`Select token, current: ${tokenOut}`} />}
         >
           <TradeOutput muted={!estimatedOut} value={phase === 'estimating'
             ? <span style={{ display: 'inline-block', width: 90, height: 24, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
             : estimatedOut ? estimatedOut.amount : '0.00'} />
         </TradeField>
-      </div>
+      </TradeCard>
 
       {/* ── Pair warnings ── */}
       {(sameToken || arcNoPair || arcUnsupportedPair) && (
@@ -534,6 +534,12 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} /><span>{errMsg}</span>
           </div>
         )
+      )}
+
+      {/* ── Number pad ── */}
+      {phase !== 'reviewed' && (
+        <TradeKeypad value={amountIn} disabled={phase === 'swapping' || phase === 'estimating'}
+          onChange={v => { setAmountIn(v); setReviewed(null); setPhase('idle') }} />
       )}
 
       {/* ── Primary action ── */}

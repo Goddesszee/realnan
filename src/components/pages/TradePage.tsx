@@ -73,15 +73,15 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
   const current = options.find(o => o.key === tab) ?? options[0]
   const canSwitch = options.length > 1
   return (
-    <header style={{ margin: '0 0 18px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        {!desktop && <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, margin: '0 2px 0 -8px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-          <ArrowLeft size={24} strokeWidth={2} />
+    <header style={{ margin: '0 0 16px' }}>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48 }}>
+        {!desktop && <button onClick={goBack} aria-label="Back" style={{ position: 'absolute', left: 0, width: 44, height: 44, padding: 0, border: `1px solid ${c.bdr}`, borderRadius: 22, background: c.surf, color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          <ArrowLeft size={20} strokeWidth={2} />
         </button>}
         <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap or Bridge` : current.title}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{current.title}</h1>
-          {canSwitch && <ChevronDown size={22} strokeWidth={2.4} color={c.blue} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1 }}>{current.title}</h1>
+          {canSwitch && <ChevronDown size={20} strokeWidth={2.4} color={c.blue} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
         </button>
       </div>
       {open && (
@@ -109,7 +109,7 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
           </div>
         </div>
       )}
-      <p style={{ margin: '2px 0 0', fontSize: 14.5, lineHeight: 1.4, color: c.t2 }}>{current.line}</p>
+      <p style={{ margin: '2px 0 0', fontSize: 14, lineHeight: 1.4, color: c.t2, textAlign: 'center' }}>{current.line}</p>
     </header>
   )
 }
