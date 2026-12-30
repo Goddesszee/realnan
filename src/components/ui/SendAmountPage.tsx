@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronLeft, X } from 'lucide-react'
+import { ChevronDown, Delete, X } from 'lucide-react'
 import { TokenLogo } from './TokenLogo'
 import { SwipeToConfirm } from './SwipeToConfirm'
 import { CoinSheet } from './CoinSheet'
@@ -79,61 +79,60 @@ export function SendAmountPage(p: SendAmountPageProps) {
         .nan-sap-key:active { background: var(--nan-surface2); }
       `}</style>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px 10px', boxSizing: 'border-box' }}>
-        {/* Back and who it goes to, in one row: no title. The box looks like the cards on the other pages. */}
-        <div style={{ flexShrink: 0, paddingTop: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <RoundBack onClick={p.onBack} />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 8px', borderRadius: 20, background: 'var(--nan-surface)', border: `1px solid ${tone === 'bad' ? '#EF4444' : 'var(--nan-bdr)'}` }}>
-              <span aria-hidden style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{p.avatar}</span>
-              <input className="nan-bare-input" value={p.recipient} onChange={e => p.onRecipient(e.target.value.trim().slice(0, 100))} placeholder="Nαn name or wallet address" aria-label="Send to"
-                autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                style={{ flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: /^0x/i.test(p.recipient) ? 'var(--nan-mono)' : SANS, fontSize: 16, fontWeight: 500, textOverflow: 'ellipsis' }} />
-              {p.recipient
-                ? <button onClick={() => p.onRecipient('')} aria-label="Clear" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'transparent', color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><X size={18} /></button>
-                : <button onClick={paste} style={{ height: 34, padding: '0 14px', borderRadius: 17, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontFamily: SANS, fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Paste</button>}
-            </div>
+        {/* Back and the title */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
+          <RoundBack onClick={p.onBack} />
+          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Send</div>
+        </div>
+
+        {/* To: a Nαn name or any wallet address */}
+        <div style={{ flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 54, padding: '0 6px 0 16px', borderRadius: 20, background: 'var(--nan-bg, #fff)', border: `1.5px solid ${tone === 'bad' ? '#EF4444' : 'var(--nan-bdr)'}` }}>
+            <span style={{ fontSize: 15, fontWeight: 600, flexShrink: 0 }}>To</span>
+            <input className="nan-bare-input" value={p.recipient} onChange={e => p.onRecipient(e.target.value.trim().slice(0, 100))} placeholder="Nαn name or wallet" aria-label="Send to"
+              autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              style={{ flex: 1, minWidth: 0, height: 46, border: 'none', outline: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: /^0x/i.test(p.recipient) ? 'var(--nan-mono)' : SANS, fontSize: 15.5, fontWeight: 500, textOverflow: 'ellipsis' }} />
+            {p.recipient
+              ? <button onClick={() => p.onRecipient('')} aria-label="Clear" style={{ width: 40, height: 40, borderRadius: 16, border: 'none', background: 'transparent', color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><X size={18} /></button>
+              : <button onClick={paste} style={{ height: 42, padding: '0 18px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)', fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Paste</button>}
           </div>
           {p.recipientNote && <div role="status" style={{ fontSize: 13, color: noteColor, margin: '6px 6px 0', lineHeight: 1.35 }}>{p.recipientNote.text}</div>}
         </div>
 
-        {/* The amount, with the coin and what is held right under it */}
-        <div style={{ flex: '1 1 0', minHeight: 96, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div aria-live="polite" style={{ fontSize: `min(${big}px, 9dvh)`, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text3)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
-            {p.amount ? shown : '0'} <span style={{ color: 'var(--nan-text3)' }}>{p.symbol}</span>
+        {/* The amount card: the coin on top, the big number, what is available, and a bar for how much of it you are sending */}
+        <div style={{ position: 'relative', flex: '1 1 0', minHeight: 150, margin: '12px 0', borderRadius: 28, background: 'var(--nan-blue-dim)', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 14px 16px', boxSizing: 'border-box' }}>
+          <button type="button" onClick={() => setPickOpen(true)} aria-haspopup="dialog" aria-label={`Coin: ${p.symbol}. Tap to change`}
+            style={{ flexShrink: 0, minHeight: 0, height: 38, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 12px 0 8px', border: 'none', borderRadius: 19, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+            <TokenLogo symbol={p.symbol} size={24} />{p.symbol}<ChevronDown size={15} color="var(--nan-text3)" aria-hidden />
+          </button>
+          <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+            <div aria-live="polite" style={{ fontSize: `min(${big}px, 11dvh)`, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: p.amount ? 'var(--nan-text)' : 'var(--nan-text2)', maxWidth: '100%', overflowWrap: 'anywhere' }}>{p.amount ? shown : '0'}</div>
+            {p.message && <div role="status" style={{ marginTop: 6, fontSize: 13.5, lineHeight: 1.4, color: p.message.bad ? '#EF4444' : 'var(--nan-text2)' }}>{p.message.text}</div>}
           </div>
-          {p.message && <div role="status" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: p.message.bad ? '#EF4444' : 'var(--nan-text2)' }}>{p.message.text}</div>}
+          <div style={{ flexShrink: 0, fontSize: 13.5, color: 'var(--nan-text2)', fontVariantNumeric: 'tabular-nums' }}>{p.balanceText} {p.symbol} available</div>
+          <div aria-hidden style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${Math.min(100, p.balance > 0 ? ((parseFloat(p.amount) || 0) / p.balance) * 100 : 0)}%`, background: 'var(--nan-blue)', transition: 'width 0.15s' }} />
         </div>
 
-        {/* The coin and what is held; tap anywhere on the row to switch */}
-        <button type="button" onClick={() => setPickOpen(true)} aria-haspopup="dialog" aria-label={`Coin: ${p.symbol}, balance ${p.balanceText}. Tap to change`}
-          style={{ flexShrink: 0, width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px', border: 'none', background: 'none', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 16, textAlign: 'left', cursor: 'pointer' }}>
-          <TokenLogo symbol={p.symbol} size={26} />
-          <span style={{ fontWeight: 600 }}>{p.symbol}</span>
-          <span aria-hidden style={{ color: 'var(--nan-text3)' }}>•</span>
-          <span style={{ flex: 1, minWidth: 0, color: 'var(--nan-text2)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.balanceText} {p.symbol}</span>
-          <ChevronDown size={20} color="var(--nan-text3)" style={{ flexShrink: 0 }} />
-        </button>
-
-        {/* 25% 50% 100% */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '6px 0 0', flexShrink: 0 }}>
-          {[0.25, 0.5, 1].map(f => (
-            <button key={f} type="button" className="nan-key" disabled={!(p.balance > 0)} onClick={() => p.onAmount(share(p.balance, f))}
-              style={{ height: 44, borderRadius: 22, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{f * 100}%</button>
+        {/* 25% 50% Max */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, flexShrink: 0 }}>
+          {([[0.25, '25%'], [0.5, '50%'], [1, 'Max']] as const).map(([f, name]) => (
+            <button key={name} type="button" className="nan-key" disabled={!(p.balance > 0)} onClick={() => p.onAmount(share(p.balance, f))}
+              style={{ height: 42, minHeight: 0, borderRadius: 16, border: 'none', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: p.balance > 0 ? 'pointer' : 'default', opacity: p.balance > 0 ? 1 : 0.5 }}>{name}</button>
           ))}
         </div>
 
-        {/* A plain number pad: no boxes, just big numbers */}
-        <div style={{ flex: '1.7 1 0', minHeight: 124, maxHeight: 264, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '2px 0 6px' }}>
+        {/* A plain number pad */}
+        <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, clamp(36px, 5.6dvh, 50px))', margin: '4px 0' }}>
           {KEYS.map(k => (
             <button key={k} type="button" className="nan-sap-key nan-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(22px, 3.4dvh, 27px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
-              {k === 'back' ? <ChevronLeft size={26} strokeWidth={1.8} /> : k}
+              style={{ minHeight: 0, border: 'none', background: 'transparent', borderRadius: 16, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 'clamp(21px, 3.2dvh, 26px)', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', fontVariantNumeric: 'tabular-nums' }}>
+              {k === 'back' ? <Delete size={24} strokeWidth={1.7} aria-hidden /> : k}
             </button>
           ))}
         </div>
 
         <div style={{ flexShrink: 0 }}>
-          <SwipeToConfirm label={p.swipeLabel} disabled={p.blocked} busy={p.busy} onConfirm={p.onSwipe} />
+          <SwipeToConfirm label={p.amount && parseFloat(p.amount) > 0 ? p.swipeLabel : 'Enter an amount'} disabled={p.blocked} busy={p.busy} onConfirm={p.onSwipe} />
         </div>
       </div>
       {pickOpen && <CoinSheet title="Choose a coin" tokens={p.tokens} current={p.symbol} balanceText={p.balanceText} onPick={p.onPickToken} onClose={() => setPickOpen(false)} onAdd={p.onAdd} />}
