@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { erc20Abi } from 'viem'
 import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
-import { History, Loader2 } from 'lucide-react'
+import { History } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
@@ -19,8 +19,9 @@ import { nairaFeeNgn } from '../../lib/nan-fees'
 import { NairaChip } from './NgFlag'
 import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
+import { BankAmountPage } from './BankAmountPage'
+import { BankReviewSheet } from './BankReviewSheet'
 import { RecipientStep } from './RecipientStep'
-import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
@@ -31,7 +32,7 @@ import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import type { ReceiptData } from '../../lib/receipt'
 import { shortPersonName } from '../../lib/receipt-image'
-import { Btn, Card, Err, field, label } from '../cards/ui'
+import { Btn, Card, field } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
@@ -41,9 +42,8 @@ import { walletOpts } from '../../lib/business-wallet'
 import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
-const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
-const RED = '#EF4444'
+const BLUE = 'var(--nan-blue)'
+const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)'
 const ACTIVE_KEY = 'nan_ramp_active'
 const ARC_ID = 5042
 
@@ -57,9 +57,6 @@ function isNetworkBusy(e: unknown): boolean {
 const orderStillValid = (o: RampOrder): boolean => new Date(o.validUntil).getTime() > Date.now() + 60_000
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
-function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
-}
 /** A random reference for one payment attempt. Retrying the same attempt can never pay twice. */
 const newAttemptId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
 
@@ -283,7 +280,6 @@ function SendFlow({ address }: { address: string }) {
     return () => clearInterval(t)
   }, [stage, order, address, loadHistory, balance])
 
-  const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
   const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
   const outOfRange = fromAccount
     ? (n > 0 && n < limits.minNgn ? `The smallest amount you can send is ₦${limits.minNgn.toLocaleString('en')}.` : '')
@@ -416,37 +412,72 @@ function SendFlow({ address }: { address: string }) {
     ), <NanLogo height={22} showText />)
   }
 
-  // ── review / paying ────────────────────────────────────────────────────────
-  if ((stage === 'review' || stage === 'paying') && order) {
-    const usdc = parseFloat(order.amountUsdc)
-    return shell('Review payment', () => { if (stage !== 'paying') setStage('amount') }, (
-      <div>
-        {order.network === 'ngn'
-          ? <Card><div style={label}>Paying from</div><div style={{ fontSize: 22, fontWeight: 600, color: TEXT }}>Naira account</div><div style={{ fontSize: 13, color: T2, marginTop: 2 }}>₦{fmt(balance.heldNgn, 0)} held</div></Card>
-          : null}
-        <Card>
-          <div style={label}>Review</div>
-          <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
-          <Row k="To" v={order.accountName} />
-          <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
-          <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="Nαn fee" v={`₦${fmt(nairaFeeNgn(parseFloat(order.naira)), 0)} (0.6%, at most ₦15,000)`} />
-          {order.network === 'ngn'
-            ? <Row k="You pay" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
-            : <>
-              <Row k="You pay" v={`about $${fmt(usdc, 2)}`} strong />
-              <Row k="Rate" v={`$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}`} />
-              {quote?.marketRate ? <Row k="Official rate" v={`$1 ≈ ₦${fmt(quote.marketRate, 0)}`} /> : null}
-            </>}
-        </Card>
-        {stage === 'review' && order.network === 'ngn' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
-        {error && <Err text={error} />}
-        {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress || 'Paying the bank…'}</div>}
-        <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || (order.network === 'ngn' && pin.length < PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
-        <div style={{ height: 10 }} />
-        <Btn ghost onClick={() => setStage('amount')} disabled={stage === 'paying'}>Back</Btn>
-      </div>
-    ))
+  // ── amount, then review (a sheet over the amount page) ─────────────────────
+  if (stage === 'amount' || stage === 'review' || stage === 'paying') {
+    const named = holder ?? (typedName.trim() || pickedName)
+    const symbol = mode === 'ngn' ? '₦' : '$'
+    const balanceText = fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !walletReady ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`
+    // The most that can be sent from the account that pays: all of the naira account, or the wallet less room for the fees.
+    const onMax = () => {
+      if (fromAccount) { setAmount(String(Math.floor(balance.heldNgn))); return }
+      const usd = Math.max(0, (available - 0.02) / 1.012)
+      if (mode === 'usdc') { setAmount(String(Math.floor(usd * 100) / 100)); return }
+      const r = quote?.rate ?? balance.perUsd ?? 0
+      if (r > 0) setAmount(String(Math.floor(usd * r)))
+    }
+    const worth = quote && !outOfRange && !fromAccount ? (mode === 'ngn' ? `You pay about $${fmt(quote.amountUsdc, 2)}` : `They receive about ₦${fmt(quote.amountNgn, 0)}`) : undefined
+    const problem = outOfRange || (quoteError && !fromAccount ? quoteError : '') || (short ? (fromAccount ? 'Not enough in your naira account.' : 'Not enough USDC in your wallet.') : '')
+    const sources = accountOffered ? [
+      { id: 'balance', name: 'Wallet (USDC)', held: walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…', on: source === 'balance', pick: () => setSource('balance') },
+      { id: 'account', name: 'Naira account', held: `₦${fmt(balance.heldNgn, 0)}`, on: source === 'account', pick: () => { setSource('account'); setMode('ngn'); setAmount('') } },
+    ] : undefined
+    const reviewing = order && (stage === 'review' || stage === 'paying')
+    const ngnPay = order?.network === 'ngn'
+    const naira = order ? parseFloat(order.naira) : 0
+    return (
+      <>
+        <BankAmountPage
+          onBack={() => setStage('recipient')}
+          recipient={{ name: named, line: `${spaced(acct)} | ${bank?.name ?? ''}`, bank: bank?.name, logo: bank ? logoOf(bank) : undefined }}
+          onChangeRecipient={() => setStage('recipient')}
+          amount={amount} onAmount={setAmount} symbol={symbol} code={mode === 'ngn' ? 'NGN' : 'USD'}
+          onToggleCode={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setSource('balance'); setAmount('') }}
+          onMax={onMax} worth={worth} balanceText={balanceText} sources={sources}
+          note={memo} onNote={setMemo}
+          problem={problem || undefined}
+          problemActions={!outOfRange && short ? (
+            <>
+              {/* Any account that holds enough can pay: the wallet's USDC, or the naira held in the naira account. */}
+              {fromAccount && walletReady && available >= 1 && <Btn ghost onClick={() => { setSource('balance'); setAmount('') }}>Pay from your wallet instead</Btn>}
+              {!fromAccount && accountOffered && n > 0 && balance.heldNgn >= n && mode === 'ngn' && <Btn ghost onClick={() => setSource('account')}>Pay from your naira account instead</Btn>}
+              {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
+            </>
+          ) : undefined}
+          nameField={holderState === 'manual' ? <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 0 }} /> : undefined}
+          error={!reviewing ? error : undefined}
+          disabled={!canReview || !limits.configured}
+          onContinue={() => review(Date.now())}
+        />
+        {reviewing && order && (
+          <BankReviewSheet
+            receive={`₦${fmt(naira, 0)}`} who={order.accountName} bank={order.bankName} logo={bank ? logoOf(bank) : undefined} last4={order.accountLast4}
+            pay={ngnPay ? `₦${fmt(naira, 0)}` : `$${fmt(parseFloat(order.amountUsdc), 2)}`} payApprox={!ngnPay}
+            rows={[
+              { k: 'Nαn fee (0.6%, at most ₦15,000)', v: `₦${fmt(nairaFeeNgn(naira), 0)}` },
+              ...(ngnPay ? [{ k: 'Paying from', v: 'Naira account' }] : [
+                { k: 'Rate', v: `$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}` },
+                ...(quote?.marketRate ? [{ k: 'Official rate', v: `$1 ≈ ₦${fmt(quote.marketRate, 0)}` }] : []),
+              ]),
+            ]}
+            pin={ngnPay && stage === 'review' ? <PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /> : undefined}
+            error={error || undefined} paying={stage === 'paying'} progress={progress}
+            disabled={busy || stage === 'paying' || (ngnPay && pin.length < PIN_LENGTH)}
+            payLabel={`Pay ₦${fmt(naira, 0)}`}
+            onPay={() => void pay()} onClose={() => { if (stage !== 'paying') setStage('amount') }}
+          />
+        )}
+      </>
+    )
   }
 
   if (stage === 'history') {
@@ -454,10 +485,8 @@ function SendFlow({ address }: { address: string }) {
   }
 
   // ── recipient and amount ───────────────────────────────────────────────────
-  const nameShown = holder ?? (typedName.trim() || pickedName)
-  return shell(stage === 'amount' ? 'Amount' : 'Transfer to bank', () => (stage === 'amount' ? setStage('recipient') : goBack()), (
+  return shell('Transfer to bank', goBack, (
     <div>
-      {stage === 'recipient' ? (
         <>
           {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now.</div></Card>}
           <RecipientStep
@@ -480,80 +509,6 @@ function SendFlow({ address }: { address: string }) {
             </div>
           )}
         </>
-      ) : (
-        <>
-          <Card>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              {bank && <BankLogo name={bank.name} src={logoOf(bank)} size={40} />}
-              <span style={{ minWidth: 0, flex: 1 }}>
-                <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameShown || 'Recipient'}</span>
-                <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(acct)} | {bank?.name ?? ''}</span>
-              </span>
-              <button onClick={() => setStage('recipient')} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Change</button>
-            </div>
-          </Card>
-          {holderState === 'manual' && <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 14 }} />}
-
-          {accountOffered && (
-            <Card>
-              <div style={label}>Pay from</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {([['balance', 'Wallet (USDC)', walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
-                  <button key={id} onClick={() => { setSource(id); if (id === 'account') { setMode('ngn'); setAmount('') } }} aria-pressed={source === id}
-                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(18,89,245,0.10)' : 'transparent' }}>
-                    <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: TEXT }}>{name}</span>
-                    <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{held}</span>
-                  </button>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          <Card>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-              <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USD)'}</div>
-              <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !walletReady ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`}</b></div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-                style={{ ...field, flex: 1, minWidth: 0, marginBottom: 0, fontSize: 26, fontWeight: 600, minHeight: 56 }} />
-              <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setSource('balance'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter dollars instead' : 'Dollars. Tap to enter naira instead'}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', background: SURF2, border: `1px solid ${BDR}`, borderRadius: 999, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USD'}</span>
-                <span style={{ fontSize: 11, color: T3 }}>⇄</span>
-              </button>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-              {presets.map(p => (
-                <button key={p} onClick={() => setAmount(String(p))}
-                  style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-                  {mode === 'ngn' ? `₦${fmt(p, 0)}` : `$${p}`}
-                </button>
-              ))}
-            </div>
-            {quote && !outOfRange && !fromAccount && (
-              <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
-                {mode === 'ngn' ? <>You pay about <b style={{ color: TEXT }}>${fmt(quote.amountUsdc, 2)}</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>}
-              </div>
-            )}
-            {quoteError && !fromAccount && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
-            {outOfRange && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{outOfRange}</div>}
-            {!outOfRange && short && (
-              <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Not enough in your naira account.' : 'Not enough USDC in your wallet.'}</div>
-                {/* Any account that holds enough can pay: the wallet's USDC, or the naira held in the naira account. */}
-                {fromAccount && walletReady && available >= 1 && <Btn ghost onClick={() => { setSource('balance'); setAmount('') }}>Pay from your wallet instead</Btn>}
-                {!fromAccount && accountOffered && n > 0 && balance.heldNgn >= n && mode === 'ngn' && <Btn ghost onClick={() => setSource('account')}>Pay from your naira account instead</Btn>}
-                {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
-              </div>
-            )}
-          </Card>
-
-          <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginBottom: 14 }} />
-          {error && <Err text={error} />}
-          <Btn onClick={() => review(Date.now())} disabled={!canReview || !limits.configured}>Review payment</Btn>
-        </>
-      )}
     </div>
   ), stage === 'recipient' ? (
     <button onClick={() => { loadHistory(); setStage('history') }} aria-label="Transfer history"
