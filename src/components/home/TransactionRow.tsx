@@ -110,6 +110,8 @@ export function TransactionRow({ C, item, onClick, divider, compact, history, on
       </button>
     )
   }
+  // Dark mode on a card: no card inside a card. Plain rows with a hairline between them, and a quieter date that still reads.
+  const flat = !!(compact && onCard && C.isDark)
   if (compact) {
     // Calm Home row: a soft grey card, a black round icon, title and date on the left, amount and status on the right.
     return (
@@ -117,14 +119,16 @@ export function TransactionRow({ C, item, onClick, divider, compact, history, on
         onClick={onClick}
         className="nan-home-hit"
         aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', textAlign: 'left', background: onCard ? (C.isDark ? C.bg : '#FFFFFF') : (C.isDark ? C.surf2 : '#F5F6F8'), border: 'none', borderRadius: 20, fontFamily: F, cursor: 'pointer' }}
+        style={flat
+          ? { width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 2px', textAlign: 'left', background: 'transparent', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', borderRadius: 0, fontFamily: F, cursor: 'pointer' }
+          : { width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', textAlign: 'left', background: onCard ? (C.isDark ? C.bg : '#FFFFFF') : (C.isDark ? C.surf2 : '#F5F6F8'), border: 'none', borderRadius: 20, fontFamily: F, cursor: 'pointer' }}
       >
-        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: '#0B0D12', color: swapLike ? '#fff' : inc ? '#3DD68C' : '#FF7A85', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.isDark ? C.surf2 : '#0B0D12', color: swapLike ? '#fff' : inc ? '#3DD68C' : '#FF7A85', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {swapLike ? <ArrowLeftRight size={16} strokeWidth={1.8} /> : inc ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.text, lineHeight: '19px', overflowWrap: 'anywhere' }}>{title}</span>
-          <span style={{ display: 'block', marginTop: 1, fontSize: 11.5, color: C.t3, lineHeight: '16px', ...NUM }}>{business && tag ? `${tag} · ${when}` : when}</span>
+          <span style={{ display: 'block', marginTop: 1, fontSize: 12, color: C.isDark ? C.t2 : C.t3, lineHeight: '16px', ...NUM }}>{business && tag ? `${tag} · ${when}` : when}</span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, textAlign: 'right' }}>
           <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: business && inc && st !== 'failed' ? good : C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>

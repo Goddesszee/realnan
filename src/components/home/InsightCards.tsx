@@ -79,7 +79,7 @@ const CIRC = 2 * Math.PI * R
 /** Financial overview: one card with a ring of what came in against what went out (two blues), and the two amounts beside it. Every figure comes from confirmed activity. */
 export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, incomeChange, spendChange }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
-  const soft = C.isDark ? C.surf2 : '#F5F6F8'
+  const soft = C.isDark ? C.surf : '#F5F6F8'
   const income = insights.find(i => i.tone === 'income')
   const spend = insights.find(i => i.tone === 'spend')
   const inV = Math.max(0, income?.raw ?? 0), outV = Math.max(0, spend?.raw ?? 0)
@@ -90,7 +90,8 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   const inLen = total > 0 ? Math.max(0.01, (inV / total) * CIRC - cap - gap) : 0
   const outLen = total > 0 ? Math.max(0.01, (outV / total) * CIRC - cap - gap) : 0
   const inColor = C.blue
-  const outColor = C.isDark ? '#6F99FF' : '#7FA3FB'
+  // Dark mode: one blue for what came in, a quiet grey for what went out.
+  const outColor = C.isDark ? '#566074' : '#7FA3FB'
   const track = C.isDark ? C.bg : '#E6E9EF'
   const pctOf = (v: number) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '0%')
   const legend = [
@@ -99,7 +100,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   ]
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
-      <div style={{ padding: '10px 12px 12px', borderRadius: 20, background: soft }}>
+      <div style={{ padding: C.isDark ? '16px 16px 18px' : '10px 12px 12px', borderRadius: 20, background: soft }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
           <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 2, gap: 2, borderRadius: 15, background: C.isDark ? C.bg : '#FFFFFF', flexShrink: 0 }}>
@@ -107,7 +108,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
               const active = period === key
               return (
                 <button key={key} role="tab" aria-selected={active} onClick={() => onPeriod(key)} className="nan-home-hit"
-                  style={{ height: 24, minHeight: 24, padding: '0 10px', borderRadius: 12, border: 'none', fontFamily: F, fontSize: 11.5, fontWeight: 500, color: active ? '#fff' : C.t2, background: active ? C.blue : 'transparent' }}>
+                  style={{ height: 24, minHeight: 24, padding: '0 10px', borderRadius: 12, border: 'none', fontFamily: F, fontSize: 11.5, fontWeight: 500, color: active ? (C.isDark ? C.text : '#fff') : C.t2, background: active ? (C.isDark ? C.surf2 : C.blue) : 'transparent' }}>
                   {label}
                 </button>
               )
@@ -115,8 +116,8 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 8 }}>
-          <svg width="100" height="100" viewBox="0 0 100 100" role="img" aria-label={hidden ? 'Financial overview hidden' : `Received ${income?.value ?? ''}, spent ${spend?.value ?? ''}`} style={{ flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: C.isDark ? 22 : 16, marginTop: C.isDark ? 16 : 8 }}>
+          <svg width={C.isDark ? 108 : 100} height={C.isDark ? 108 : 100} viewBox="0 0 100 100" role="img" aria-label={hidden ? 'Financial overview hidden' : `Received ${income?.value ?? ''}, spent ${spend?.value ?? ''}`} style={{ flexShrink: 0 }}>
             <g transform="rotate(-90 50 50)" fill="none" strokeWidth={SW} strokeLinecap="round">
               <circle cx="50" cy="50" r={R} stroke={track} strokeLinecap="butt" />
               {inLen > 0 && <circle cx="50" cy="50" r={R} stroke={inColor} strokeDasharray={`${inLen} ${CIRC - inLen}`} strokeDashoffset={-(cap / 2)} />}
@@ -124,7 +125,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
             </g>
           </svg>
 
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: C.isDark ? 16 : 10 }}>
             {legend.map(({ ins, color, v, change, tone }) => ins && (
               <div key={ins.id} style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -135,7 +136,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: 2, paddingLeft: 26 }}>
                   <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: '19px', ...NUM, ...ellipsis }}>{hidden ? '••••' : ins.value}</span>
                   {!hidden && change != null && (
-                    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 11, fontWeight: 500, color: change === 0 || tone === 'out' ? C.t3 : GOOD(C.isDark), ...NUM }}>
+                    <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 11, fontWeight: 500, color: change === 0 || tone === 'out' ? C.t2 : GOOD(C.isDark), ...NUM }}>
                       {change >= 0 ? <ArrowUp size={10} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={10} strokeWidth={2.4} aria-hidden />}{change >= 0 ? '+' : ''}{change}%
                     </span>
                   )}

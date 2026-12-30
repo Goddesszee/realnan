@@ -987,7 +987,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           and a round Profile button beside it. Nothing is drawn behind them, so the page shows through the gaps. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 22px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 440, margin: '0 auto' }}>
-          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 58, padding: 4, boxSizing: 'border-box', borderRadius: 29, background: C.isDark ? C.surf : '#FFFFFF', boxShadow: '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}>
+          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 58, padding: 4, boxSizing: 'border-box', borderRadius: 29, background: C.isDark ? 'rgba(9,11,16,0.82)' : '#FFFFFF', border: C.isDark ? `1px solid ${C.bdr}` : 'none', backdropFilter: C.isDark ? 'blur(14px)' : undefined, WebkitBackdropFilter: C.isDark ? 'blur(14px)' : undefined, boxShadow: C.isDark ? 'none' : '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}>
             {[
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
@@ -1008,7 +1008,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="nan-home-hit"
                   style={{ flex: id === 'agent-wallet' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
-                  <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
+                  <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? (C.isDark ? C.surf : C.blueDim) : 'transparent', color: active ? (C.isDark ? C.text : C.blue) : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
                     <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />
                     <span style={{ fontSize: 10.5, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
                   </span>
@@ -1021,7 +1021,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Profile"
             aria-current={navActive('profile') ? 'page' : undefined}
             className="nan-home-hit"
-            style={{ pointerEvents: 'auto', width: 48, height: 48, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 24, border: 'none', background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : (C.isDark ? C.text : '#2B2F38'), display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}
+            style={{ pointerEvents: 'auto', width: 48, height: 48, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 24, background: navActive('profile') ? (C.isDark ? C.surf : C.blueDim) : (C.isDark ? 'rgba(9,11,16,0.82)' : '#FFFFFF'), color: navActive('profile') ? (C.isDark ? C.text : C.blue) : (C.isDark ? C.t2 : '#2B2F38'), display: 'flex', alignItems: 'center', justifyContent: 'center', border: C.isDark ? `1px solid ${C.bdr}` : 'none', backdropFilter: C.isDark ? 'blur(14px)' : undefined, WebkitBackdropFilter: C.isDark ? 'blur(14px)' : undefined, boxShadow: C.isDark ? 'none' : '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}
           >
             <User size={20} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
           </button>
