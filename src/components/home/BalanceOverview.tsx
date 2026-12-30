@@ -67,9 +67,9 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
   const icon = (r: Pick<OverviewRow, 'token' | 'flagCode' | 'id'>, size: number) => r.token ? <TokenLogo symbol={r.token} size={size} /> : <FlagBadge code={r.flagCode ?? r.id} size={size} />
 
   const hero = (label: string, big: string, sub?: string) => (
-    <div style={{ textAlign: 'center', padding: '10px 0 18px' }}>
+    <div style={{ textAlign: 'center', padding: '2px 0 16px' }}>
       <div style={{ fontSize: 13.5, color: C.t3 }}>{label}</div>
-      <div key={label + big} className="nan-fade-in" aria-live="polite" style={{ fontSize: 'min(46px, 7dvh)', fontWeight: 500, letterSpacing: '-0.035em', lineHeight: 1.12, color: C.text, margin: '4px 0 2px', ...NUM }}>{mask(big)}</div>
+      <div key={label + big} className="nan-fade-in" aria-live="polite" style={{ fontSize: 'min(46px, 6.6dvh)', fontWeight: 500, letterSpacing: '-0.035em', lineHeight: 1.12, color: C.text, margin: '4px 0 2px', ...NUM }}>{mask(big)}</div>
       {sub && <div style={{ fontSize: 14, color: C.t2, ...NUM }}>{mask(sub)}</div>}
     </div>
   )
@@ -106,11 +106,17 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
     content = (
       <>
         {hero('Unified balance', money(totalUsd))}
-        {/* The Nαn card, tilted, with the boxes lying over its lower edge */}
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 -46px' }}>
-          <MethodCard look="blue" Icon={Layers} title="Unified balance" kind="Wallet · Arc network" width={Math.min(330, 340)} style={{ transform: 'rotate(-3deg)' }} />
+        {/* The Nαn card, tilted, with the next card waiting at its side and the boxes lying over its lower edge */}
+        <div style={{ position: 'relative', height: 150, margin: '0 -16px', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', left: 16, top: 6 }}>
+            <MethodCard look="blue" Icon={Layers} title="Unified balance" kind="Wallet · Arc network" width={300} style={{ transform: 'rotate(-3deg)', transformOrigin: 'left top' }} />
+          </div>
+          <button onClick={() => open({ t: 'group', g: 'stables' })} aria-label="Stablecoins" className="nan-home-hit"
+            style={{ position: 'absolute', left: 340, top: 22, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}>
+            <MethodCard look="black" Icon={Coins} title="Stablecoins" kind={mask(money(sum(stables)))} width={300} style={{ transform: 'rotate(-3deg)', transformOrigin: 'left top' }} />
+          </button>
         </div>
-        <div role="group" aria-label="Balance groups" style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', margin: '0 -16px', padding: '2px 16px 4px' }}>
+        <div role="group" aria-label="Balance groups" style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', margin: '-26px -16px 0', padding: '2px 16px 4px' }}>
           {box('stables', Coins, 'Stablecoins', money(sum(stables)), () => open({ t: 'group', g: 'stables' }))}
           {box('currencies', Globe, 'Currencies', money(sum(currencies)), () => open({ t: 'group', g: 'currencies' }))}
           {naira && box('naira', Banknote, 'Naira', naira.amountText, () => open({ t: 'asset', id: naira.id }))}
@@ -185,7 +191,7 @@ export function BalanceOverview({ C, hidden, money, totalUsd, stables, currencie
       <div style={{ padding: '12px 16px 8px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12, height: 44 }}>
           <RoundBack onClick={back} />
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</h1>
+          {level.t !== 'home' && <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</h1>}
         </div>
       </div>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: level.t === 'home' ? '4px 16px 0' : '4px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>{content}</div>
