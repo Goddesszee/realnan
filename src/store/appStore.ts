@@ -457,6 +457,8 @@ export interface AppState {
   addLocalNotification: (n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'>) => void
   markNotificationRead: (id: string) => void
   markAllNotificationsRead: (kind?: 'personal' | 'business' | 'agent') => void
+  /** Removes one notification from this phone and keeps it removed when the list is fetched again. */
+  deleteNotification: (id: string) => void
   fetchNotifications: () => Promise<void>
 
   favorites: FavoriteItem[]
@@ -764,6 +766,15 @@ export const useAppStore = create<AppState>()(
           }
           return { notifications, unreadCount: notifications.filter(n => !n.read).length }
         }),
+      deleteNotification: (id) =>
+        set((s) => {
+          try {
+            const gone = JSON.parse(localStorage.getItem('nan_dismissed_notifs') ?? '[]') as string[]
+            localStorage.setItem('nan_dismissed_notifs', JSON.stringify([id, ...gone.filter(x => x !== id)].slice(0, 400)))
+          } catch { /* storage blocked: it stays removed until the next fetch */ }
+          const notifications = s.notifications.filter(n => n.id !== id)
+          return { notifications, unreadCount: notifications.filter(n => !n.read).length }
+        }),
       markAllNotificationsRead: (kind) =>
         set((s) => {
           // With a workspace given, only that workspace's notifications are marked.
@@ -794,7 +805,9 @@ export const useAppStore = create<AppState>()(
           set((s) => {
             const serverIds = new Set(data.notifications.map(n => n.id))
             const localOnly = s.notifications.filter(n => n.id.startsWith('local-') && !serverIds.has(n.id))
-            const merged = [...localOnly, ...data.notifications]
+            let gone = new Set<string>()
+            try { gone = new Set(JSON.parse(localStorage.getItem('nan_dismissed_notifs') ?? '[]') as string[]) } catch { /* ignore */ }
+            const merged = [...localOnly, ...data.notifications].filter(n => !gone.has(n.id))
               .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
             return { notifications: merged, unreadCount: merged.filter(n => !n.read).length }
           })
