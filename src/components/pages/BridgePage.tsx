@@ -44,6 +44,7 @@ import { RecipientCard } from '../bridge/RecipientCard'
 import { recipientOk } from '../../lib/bridge-recipient'
 import { BalanceLine, TradeButton, TradeCard, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 import { TradeKeypad } from '../ui/TradeKeypad'
+import { TradeProgress } from '../ui/TradeProgress'
 
 // ── Typed wrappers for App Kit bridge result ──────────────────────────────────
 interface BridgeStep { name: string; state: string; txHash?: string; explorerUrl?: string; error?: string; message?: string; reason?: string }
@@ -769,6 +770,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   // Passkey wallets: where the money goes on the other chain, and the person's confirmation of it.
   const [recipient, setRecipient] = useState('')
   const [recipientConfirmed, setRecipientConfirmed] = useState(false)
+  const [feesOpen, setFeesOpen] = useState(false)
 
   // ── Fund wallet modal state ───────────────────────────────────────────────
   interface FundModalState { address: string; walletId: string; arcWalletId: string; userToken: string; encryptionKey: string }
@@ -1280,7 +1282,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
   // ── Main bridge UI ────────────────────────────────────────────────────────
   return (
-    <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
+    <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px', ...(inCard ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : {}) }}>
 
       {/* ── Fund wallet modal (shown after UCW wallet creation) ── */}
       {fundModal && (
@@ -1385,34 +1387,36 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       {/* ═══════════════════════════════════════════════════════
           FEE SUMMARY
       ═══════════════════════════════════════════════════════ */}
-      <div style={{
-        background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22,
-        margin: '12px 0 0',
-        padding: '12px 18px',
-      }}>
-        {/* Main fee rows */}
-        {[
-          { label: 'You send',                                               value: `${amount || '0.00'} USDC`,                                          highlight: false },
-          { label: `CCTP fee${feeLoading ? ' …' : ''}`,                     value: cctpProtocolFee > 0 ? `${cctpProtocolFee.toFixed(4)} USDC` : (liveFee.label === '-' ? '0 bps (0.000%)' : liveFee.label), highlight: false },
-          { label: `Platform fee (${bpsToPercent(BRIDGE_FEE_BPS)}, added)`, value: platformFee > 0 ? `${platformFee.toFixed(4)} USDC` : '-',            highlight: false },
-          ...(fwdFee > 0 ? [{ label: 'Forwarding fee (pays destination gas)', value: `${fwdFee.toFixed(4)} USDC`, highlight: false }] : []),
-          { label: 'You receive (est.)',                                     value: netReceived > 0 ? `${netReceived.toFixed(4)} USDC` : '0.0000 USDC',  highlight: true },
-        ].map(({ label, value, highlight }, i, arr) => (
-          <div key={label} style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            padding: '5px 0',
-            borderBottom: i < arr.length - 1 ? `1px solid ${c.bdr}` : 'none',
-          }}>
-            <span style={{ fontSize: 12.5, color: c.t3 }}>{label}</span>
-            <span style={{ fontSize: 12.5, fontWeight: highlight ? 700 : 600, color: highlight ? c.text : c.t2 }}>{value}</span>
-          </div>
-        ))}
-
-        {platformFee > 0 && (
-          <div style={{ fontSize: 12.5, color: c.t2, marginTop: 7, paddingTop: 6, borderTop: `1px solid ${c.bdr}`, fontWeight: 600 }}>
-            Total from your wallet: {totalFromWallet.toFixed(4)} USDC
-          </div>
-        )}
+      <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, margin: '10px 0 0', padding: '2px 16px', flexShrink: 0 }}>
+        {(() => {
+          const rows = [
+            { label: 'You send', value: `${amount || '0.00'} USDC` },
+            { label: `CCTP fee${feeLoading ? ' …' : ''}`, value: cctpProtocolFee > 0 ? `${cctpProtocolFee.toFixed(4)} USDC` : (liveFee.label === '-' ? '0 bps (0.000%)' : liveFee.label) },
+            { label: `Platform fee (${bpsToPercent(BRIDGE_FEE_BPS)}, added)`, value: platformFee > 0 ? `${platformFee.toFixed(4)} USDC` : '-' },
+            ...(fwdFee > 0 ? [{ label: 'Forwarding fee (pays destination gas)', value: `${fwdFee.toFixed(4)} USDC` }] : []),
+          ]
+          return (
+            <>
+              {feesOpen && rows.map(({ label, value }) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 36, borderBottom: `1px solid ${c.bdr}` }}>
+                  <span style={{ fontSize: 13.5, color: c.t2 }}>{label}</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: c.text, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+                </div>
+              ))}
+              <button type="button" onClick={() => setFeesOpen(o => !o)} aria-expanded={feesOpen} aria-label="Show or hide the fees"
+                style={{ width: '100%', minHeight: 46, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', fontFamily: F, cursor: 'pointer', textAlign: 'left' }}>
+                <span style={{ fontSize: 14.5, fontWeight: 600, color: c.text }}>You receive (est.)</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14.5, fontWeight: 700, color: c.text, fontVariantNumeric: 'tabular-nums' }}>
+                  {netReceived > 0 ? `${netReceived.toFixed(4)} USDC` : '0.0000 USDC'}
+                  <ChevronDown size={16} color={c.t3} style={{ transform: feesOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+                </span>
+              </button>
+              {feesOpen && platformFee > 0 && (
+                <div style={{ fontSize: 13, color: c.t2, padding: '0 0 10px', fontWeight: 600 }}>Total from your wallet: {totalFromWallet.toFixed(4)} USDC</div>
+              )}
+            </>
+          )
+        })()}
       </div>
 
       {/* ── Gas token notice ── */}
@@ -1457,13 +1461,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      {/* ── Step progress strip (active / post-submit only) ── */}
-      {status === 'bridging' && (
-        <div style={{ margin: '12px 0 0' }}>
-          <StepStrip steps={steps} fromExplorer={fromChain.explorer} toExplorer={toChain.explorer} c={c} />
-        </div>
-      )}
-
       {/* ── Error ── */}
       {status === 'error' && errMsg && (
         errMsg === 'SESSION_EXPIRED' ? (
@@ -1493,7 +1490,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       <TradeKeypad value={amount} disabled={status === 'bridging'} onChange={setAmount} />
 
       {/* ── Primary CTA ── */}
-      <div style={{ margin: '16px 0 0' }}>
+      <div style={{ margin: '10px 0 0', flexShrink: 0 }}>
         <TradeButton
           onClick={() => void handleBridge()}
           ready={canBridge}
@@ -1511,9 +1508,19 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       </div>
 
       {/* Recovery tool */}
-      <div style={{ margin: '14px 0 0' }}>
+      <div style={{ margin: '6px 0 0', flexShrink: 0 }}>
         <RecoverBridge c={c} />
       </div>
+
+      {/* ── While it works: say what is happening so nobody is left guessing ── */}
+      <TradeProgress open={status === 'bridging'}
+        title="Bridging"
+        subtitle={`${amount || '0'} USDC from ${fromChain.label} to ${toChain.label}`}
+        from={{ icon: <NetworkLogo name={fromChain.label} size={48} />, label: fromChain.label }}
+        to={{ icon: <NetworkLogo name={toChain.label} size={48} />, label: toChain.label }}
+        note="This can take a few minutes. Keep this page open until it finishes.">
+        <StepStrip steps={steps} fromExplorer={fromChain.explorer} toExplorer={toChain.explorer} c={c} />
+      </TradeProgress>
 
     </div>
   )

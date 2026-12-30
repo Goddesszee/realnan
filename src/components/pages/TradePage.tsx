@@ -1,9 +1,9 @@
 /**
  * TradePage: one clean page for Swap and Bridge. The big title is a drop-down that switches between them.
  */
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { lazyWithReload } from '../../lib/lazy-reload'
-import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, ArrowUpDown } from 'lucide-react'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -59,57 +59,26 @@ function DesktopTradeHeader({ tab, c, options }: { tab: Tab; c: ReturnType<typeo
   )
 }
 
-/** The page heading: a back arrow, the big title as a drop-down (Swap or Bridge) and one line saying what to do. */
+/** Phone heading: a round back button and a Swap | Bridge switch, so both are one tap away and nobody has to find a drop-down. */
 function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
   const goBack = useGoBack('trade')
-  const desktop = useIsDesktop()
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
-  }, [open])
-  const current = options.find(o => o.key === tab) ?? options[0]
-  const canSwitch = options.length > 1
   return (
-    <header style={{ margin: '0 0 16px' }}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48 }}>
-        {!desktop && <button onClick={goBack} aria-label="Back" style={{ position: 'absolute', left: 0, width: 44, height: 44, padding: 0, border: `1px solid ${c.bdr}`, borderRadius: 22, background: c.surf, color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={20} strokeWidth={2} />
-        </button>}
-        <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap or Bridge` : current.title}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1 }}>{current.title}</h1>
-          {canSwitch && <ChevronDown size={20} strokeWidth={2.4} color={c.blue} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
-        </button>
-      </div>
-      {open && (
-        <div role="dialog" aria-modal="true" aria-label="Choose what to do" onClick={() => setOpen(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box', background: 'var(--nan-bg, var(--nan-surface))', color: c.text, borderRadius: '22px 22px 0 0', padding: '18px 18px max(22px, env(safe-area-inset-bottom))', fontFamily: 'var(--nan-font)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <div style={{ fontSize: 18, fontWeight: 600 }}>What do you want to do?</div>
-              <button onClick={() => setOpen(false)} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: c.surf2, color: c.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={16} /></button>
-            </div>
-            <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
-              {options.map(({ key, title, hint, Icon }, i) => (
-                <button key={key} role="option" aria-selected={key === tab} onClick={() => { setTab(key); setOpen(false) }}
-                  style={{ width: '100%', minHeight: 64, boxSizing: 'border-box', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, border: 'none', borderTop: i ? `1px solid ${c.bdr}` : 'none', background: key === tab ? c.blueDim : 'transparent', color: c.text, fontFamily: 'var(--nan-font)', cursor: 'pointer', textAlign: 'left' }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: key === tab ? 'rgba(18,89,245,0.14)' : c.surf2, color: c.blue }}><Icon size={19} strokeWidth={2.2} aria-hidden /></span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: key === tab ? c.blue : c.text }}>{title}</span>
-                    <span style={{ display: 'block', fontSize: 13, color: c.t2, marginTop: 1 }}>{hint}</span>
-                  </span>
-                  {key === tab && <Check size={19} color={c.blue} aria-hidden />}
-                </button>
-              ))}
-            </div>
-          </div>
+    <header style={{ display: 'flex', alignItems: 'center', gap: 12, height: 60, flexShrink: 0 }}>
+      <button onClick={goBack} aria-label="Back" style={{ width: 44, height: 44, padding: 0, border: 'none', borderRadius: 22, background: c.surf2, color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        <ArrowLeft size={20} strokeWidth={2} />
+      </button>
+      {options.length > 1 ? (
+        <div role="tablist" aria-label="Swap or Bridge" style={{ flex: 1, display: 'flex', gap: 4, padding: 4, borderRadius: 24, background: c.surf2 }}>
+          {options.map(({ key, title, Icon }) => (
+            <button key={key} role="tab" aria-selected={key === tab} onClick={() => setTab(key)}
+              style={{ flex: 1, height: 40, borderRadius: 20, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontFamily: 'var(--nan-font)', fontSize: 15, fontWeight: 600, cursor: 'pointer', background: key === tab ? c.blue : 'transparent', color: key === tab ? '#fff' : c.t2, WebkitTapHighlightColor: 'transparent' }}>
+              <Icon size={16} aria-hidden />{title}
+            </button>
+          ))}
         </div>
+      ) : (
+        <h1 style={{ flex: 1, margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: c.text }}>{options[0].title}</h1>
       )}
-      <p style={{ margin: '2px 0 0', fontSize: 14, lineHeight: 1.4, color: c.t2, textAlign: 'center' }}>{current.line}</p>
     </header>
   )
 }
@@ -144,17 +113,30 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   // Business swaps through its own wallet; bridging stays personal.
   const options = business ? OPTIONS.filter(o => o.key !== 'bridge') : OPTIONS
 
-  return (
-    <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 24px', fontFamily: 'var(--nan-font)' }}>
-      {desktop
-        ? <DesktopTradeHeader tab={tab} c={c} options={options} />
-        : <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />}
+  const body = (
+    <ErrorBoundary key={tab}>
+      <Suspense fallback={<PageLoading />}>
+        {tab === 'swap' ? <SwapInCard /> : <BridgeInCard />}
+      </Suspense>
+    </ErrorBoundary>
+  )
 
-      <ErrorBoundary key={tab}>
-        <Suspense fallback={<PageLoading />}>
-          {tab === 'swap' ? <SwapInCard /> : <BridgeInCard />}
-        </Suspense>
-      </ErrorBoundary>
+  if (desktop) {
+    return (
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 24px', fontFamily: 'var(--nan-font)' }}>
+        <DesktopTradeHeader tab={tab} c={c} options={options} />
+        {body}
+      </div>
+    )
+  }
+
+  // Phone: a whole screen of its own, sized to the height, so the fields, keys and button fit without scrolling.
+  return (
+    <div className="nan-trade-screen" style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1250, background: 'var(--nan-bg, #fff)', color: c.text, fontFamily: 'var(--nan-font)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 14px max(10px, env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
+        <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>{body}</div>
+      </div>
     </div>
   )
 }

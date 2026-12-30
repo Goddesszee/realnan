@@ -14,10 +14,10 @@ export function TradeKeypad({ value, onChange, disabled }: { value: string; onCh
     onChange(value === '0' ? k : `${value}${k}`)
   }
   return (
-    <div role="group" aria-label="Number pad" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, margin: '12px 0 0' }}>
+    <div role="group" aria-label="Number pad" style={{ flex: '1 1 auto', minHeight: 164, maxHeight: 300, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', gap: 6, margin: '8px 0 0' }}>
       {KEYS.map(k => (
         <button key={k} type="button" disabled={disabled} onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-          style={{ height: 54, borderRadius: 18, border: '1px solid var(--nan-bdr, #E6EAF1)', background: 'var(--nan-surface, #F5F6F8)', color: 'var(--nan-text, #090B10)', fontFamily: SANS, fontSize: 22, fontWeight: 500, cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation', fontVariantNumeric: 'tabular-nums' }}>
+          style={{ height: '100%', maxHeight: 56, alignSelf: 'center', borderRadius: 18, border: '1px solid var(--nan-bdr, #E6EAF1)', background: 'var(--nan-surface, #F5F6F8)', color: 'var(--nan-text, #090B10)', fontFamily: SANS, fontSize: 22, fontWeight: 500, cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation', fontVariantNumeric: 'tabular-nums' }}>
           {k === 'back' ? (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" /><path d="m17 9-4 6M13 9l4 6" /></svg>
           ) : k}

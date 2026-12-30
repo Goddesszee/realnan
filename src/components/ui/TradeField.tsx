@@ -4,7 +4,6 @@
  */
 import type { CSSProperties, ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Flag } from './Flag'
 import { TokenLogo } from './TokenLogo'
 
 export const TF_FONT = 'var(--nan-font)'
@@ -17,8 +16,9 @@ const BLUE = 'var(--nan-blue, #1259F5)'
 /** The card that holds both fields, like the reference's "Currency details": a title, then the two rounded fields stacked inside. */
 export function TradeCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} style={{ fontFamily: TF_FONT, background: 'var(--nan-surface, #F5F6F8)', border: `1px solid ${HAIR}`, borderRadius: 26, padding: '16px 14px 14px' }}>
-      <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT, margin: '0 4px 12px' }}>{title}</div>
+    <section aria-label={title} className="nan-trade-card" style={{ fontFamily: TF_FONT, background: 'var(--nan-surface, #F5F6F8)', border: `1px solid ${HAIR}`, borderRadius: 26, padding: '14px 12px 12px', flexShrink: 0 }}>
+      <style>{`@media (max-height: 780px) { .nan-trade-title { display: none } .nan-trade-card { padding: 8px !important; border-radius: 22px !important } .nan-trade-field { padding: 6px 10px 6px 14px !important } }`}</style>
+      <div className="nan-trade-title" style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT, margin: '0 4px 10px' }}>{title}</div>
       {children}
     </section>
   )
@@ -75,16 +75,9 @@ export function TradePicker({ icon, label, onClick, ariaLabel, disabled }: { ico
   )
 }
 
-/** A round country flag for a currency token (USDC is the US dollar, EURC the euro). Any other token keeps its own logo. */
-const STABLE_FLAG: Record<string, string> = { USDC: '\u{1F1FA}\u{1F1F8}', NATIVE: '\u{1F1FA}\u{1F1F8}', EURC: '\u{1F1EA}\u{1F1FA}' }
+/** The real logo of a token (Circle's own USDC and EURC marks, the other tokens' logos), sized for the pill. */
 export function TradeIcon({ symbol, size = 32 }: { symbol: string; size?: number }) {
-  const flag = STABLE_FLAG[symbol.toUpperCase()]
-  if (!flag) return <TokenLogo symbol={symbol} size={size} />
-  return (
-    <span role="img" aria-label={symbol} style={{ width: size, height: size, borderRadius: '50%', flexShrink: 0, overflow: 'hidden', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nan-surface3, #E1E6EE)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)' }}>
-      <Flag><span style={{ fontSize: size * 1.08, lineHeight: 1, display: 'block', transform: 'translateX(-1%)' }}>{flag}</span></Flag>
-    </span>
-  )
+  return <TokenLogo symbol={symbol} size={size} />
 }
 
 /** Style for the amount on the left: big and left-aligned. */

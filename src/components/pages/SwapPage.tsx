@@ -22,6 +22,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
 import { BalanceLine, TradeButton, TradeCard, TradeDetails, TradeField, TradeFlip, TradeIcon, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 import { TradeKeypad } from '../ui/TradeKeypad'
+import { TradeProgress } from '../ui/TradeProgress'
 
 const CHAIN_ID  = 5042
 const CHAIN_KEY = 'Arc'
@@ -460,7 +461,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
 
   // ── Main swap UI ──────────────────────────────────────────────────────────
   return (
-    <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
+    <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px', ...(inCard ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : {}) }}>
 
       {/* ═══ "You swap" and "You get": a picker on the left, the amount on the right ═══ */}
       <TradeCard title="Currency details">
@@ -543,7 +544,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       )}
 
       {/* ── Primary action ── */}
-      <div style={{ margin: '16px 0 0' }}>
+      <div style={{ margin: '10px 0 0', flexShrink: 0 }}>
         {phase === 'reviewed' ? (
           <div style={{ display: 'flex', gap: 10 }}>
             <button
@@ -568,6 +569,17 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           </TradeButton>
         )}
       </div>
+
+      {/* ── While it works: say what is happening so nobody is left guessing ── */}
+      <TradeProgress open={phase === 'estimating' || phase === 'swapping'}
+        title={phase === 'estimating' ? 'Getting your quote' : 'Swapping'}
+        subtitle={`${amountIn} ${tokenIn} to ${tokenOut}`}
+        from={{ icon: <TradeIcon symbol={tokenIn} size={48} />, label: tokenIn }}
+        to={{ icon: <TradeIcon symbol={tokenOut} size={48} />, label: tokenOut }}
+        steps={[
+          { label: phase === 'estimating' ? 'Finding the best rate' : 'Quote ready', state: phase === 'estimating' ? 'active' : 'done' },
+          { label: isCircleUser ? 'Approve with your PIN, then swap on Arc' : 'Approve in your wallet, then swap on Arc', state: phase === 'swapping' ? 'active' : 'idle' },
+        ]} />
 
       {/* ── Modals ── */}
       {showSellModal && (
