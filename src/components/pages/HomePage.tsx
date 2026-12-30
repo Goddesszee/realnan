@@ -471,7 +471,7 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
-        held={{ amount: hidden ? '••••' : prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`, onOpen: () => setHeldOpen(true) }}
+        held={!isBiz ? undefined : { amount: hidden ? '••••' : prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`, onOpen: () => setHeldOpen(true) }}
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label, canExchange: !!bizWallet, verified: prox.verified === true } : undefined}
         onWorkspace={() => setWorkspaceOpen(true)}

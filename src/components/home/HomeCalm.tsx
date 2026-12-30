@@ -1,6 +1,6 @@
-import type { ElementType, ReactNode } from 'react'
+import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, Banknote, ChevronDown, ChevronRight, Plus, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Banknote, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -8,7 +8,6 @@ import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
 import { ExchangeRates } from './ExchangeRates'
-import { AgentRobot } from '../pages/AgentRobot'
 import { BusinessHome } from './BusinessHome'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { Flag } from '../ui/Flag'
@@ -88,19 +87,6 @@ function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; lab
     </button>
   )
 }
-
-/** A soft square shortcut with a line icon and its name underneath. */
-function Tile({ C, Icon, art, label, onClick }: { C: NanTheme; Icon?: ElementType; /** A picture instead of a line icon. */ art?: ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: '100%', height: 52, borderRadius: 16, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {art ?? (Icon && <Icon size={22} strokeWidth={1.4} />)}
-      </span>
-      <span style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.25, color: C.text, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
-    </button>
-  )
-}
-
 
 /**
  * Desktop only: the balance on its own, with no blue header. The name, support and notification buttons and the workspace switcher
@@ -204,14 +190,7 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-              <Tile C={C} Icon={AtSign} label="Pay link" onClick={p.onNanName} />
-              <Tile C={C} Icon={Users} label="Split bill" onClick={() => p.go('split-bill')} />
-              <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
-            </div>
-
-            <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
-
+            <div style={{ marginTop: 18 }} />
             <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
             <div style={{ marginTop: 16 }}>

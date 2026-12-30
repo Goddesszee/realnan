@@ -1,20 +1,14 @@
 import type { ElementType } from 'react'
-import { Briefcase, CalendarSync, ChevronRight, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
+import { Briefcase, CalendarSync, ChevronRight, Layers } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { BusinessTools } from '../home/BusinessTools'
+import { PersonalMore } from './PersonalMore'
 
 interface Item { view: string; label: string; sub?: string; Icon: ElementType }
-
-/** The three main selling tools sit on top as large tiles, like the shortcuts on the Me page. */
-const TOOLS: Item[] = [
-  { view: 'invoices', label: 'Invoices', Icon: ReceiptText },
-  { view: 'payroll', label: 'Payroll', Icon: HandCoins },
-  { view: 'safe-sale', label: 'Sell safely', Icon: ShieldCheck },
-]
 
 /** Everything else is one tidy list with dividers. */
 const LIST: Item[] = [
@@ -31,7 +25,6 @@ export function MorePage() {
   // Gateway uses the personal wallet, so it is not offered while the business is open. Sell safely works from the business wallet.
   const { business } = useBusinessMode()
   const personalOnly = new Set(['gateway'])
-  const tools = business ? TOOLS.filter(t => !personalOnly.has(t.view)) : TOOLS
   // In business the tools are Manage business, and what is left of the list is the account itself (recurring payments moved into the tools; the Business account row was removed from this page).
   const list = business ? LIST.filter(t => !personalOnly.has(t.view) && t.view !== 'recurring' && t.view !== 'business-account') : LIST
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }
@@ -61,21 +54,6 @@ export function MorePage() {
     )
   }
 
-  return (
-    <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack} noBack>
-      <div role="group" aria-label="Business tools" style={{ ...panel, display: 'flex', gap: 6, padding: '12px 8px', marginBottom: 10 }}>
-        {tools.map(({ view, label, Icon }) => (
-          <button key={view} onClick={() => open(view)} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: 'var(--nan-font)', color: C.text }}>
-            <span style={{ width: 44, height: 44, borderRadius: 22, border: `1px solid ${C.bdr}`, boxSizing: 'border-box', background: C.surf2, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.8} /></span>
-            <span style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center', color: C.t2 }}>{label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div style={{ ...panel, overflow: 'hidden', marginBottom: 12 }}>
-        {list.map((it, i) => row(it, i === list.length - 1))}
-      </div>
-
-    </PageShell>
-  )
+  // A personal account gets its own More: Pay link, Split bill, Nαn AI, Rewards, Held money and Gateway.
+  return <PersonalMore />
 }
