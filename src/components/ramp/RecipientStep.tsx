@@ -127,7 +127,8 @@ export function RecipientStep(p: Props) {
     <div style={{ fontFamily: F }}>
       <Card style={p.inline ? { background: 'transparent', border: 'none', padding: 0, marginBottom: 8 } : undefined}>
         {!p.inline && <div style={label}>Recipient account</div>}
-        <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
+        <div style={p.inline ? { background: 'var(--nan-bg)', border: `1px solid ${BDR}`, borderRadius: 16, overflow: 'hidden', marginBottom: 10 } : undefined}>
+        <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px', ...(p.inline ? { background: 'transparent', border: 'none', borderRadius: 0, marginBottom: 0 } : {}) }}>
           <input ref={inputRef} className="nan-bare-input" value={shownPhone || p.acct} onChange={e => {
             
             // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
@@ -143,11 +144,12 @@ export function RecipientStep(p: Props) {
           <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
             style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
         </div>
-        {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: '-4px 0 10px' }}>{pasteNote}</div>}
+        {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: p.inline ? '0 14px 8px' : '-4px 0 10px' }}>{pasteNote}</div>}
         <button onClick={() => setPicker(true)} aria-label="Select bank"
-          style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left' }}>
+          style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left', ...(p.inline ? { background: 'transparent', border: 'none', borderTop: `1px solid ${BDR}`, borderRadius: 0, marginBottom: 0, padding: '0 14px' } : {}) }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>{bank && <BankLogo name={bank.name} src={logoOf(bank)} size={28} />}<span>{bank ? bank.name : 'Select bank'}</span></span><ChevronRight size={18} color={T3} />
         </button>
+        </div>
 
         {!bank && p.detectState === 'busy' && <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, color: T3, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> {shownPhone ? 'Finding accounts linked to this number…' : 'Finding the bank…'}</div>}
         {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>{shownPhone ? 'No account found for this phone number.' : 'Bank not found. Select it above.'}</div>}
@@ -185,23 +187,23 @@ export function RecipientStep(p: Props) {
         )}
 
         {!p.inline && <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>}
-        {p.inline && !p.acct && p.recents.length > 0 && (
-          <div style={{ marginTop: 6 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: T3, margin: '4px 2px 10px' }}>Recent</div>
-            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -4px', padding: '0 4px 2px' }}>
-              {p.recents.slice(0, 10).map(r => (
-                <button key={`${r.bankCode}-${r.account}`} type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}, account ending ${r.account.slice(-4)}`}
-                  style={{ flexShrink: 0, width: 72, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
-                  <span style={{ width: 54, height: 54, borderRadius: 27, background: 'var(--nan-bg)', border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={40} />
-                  </span>
-                  <span style={{ maxWidth: '100%', fontSize: 12.5, fontWeight: 600, color: TEXT, textTransform: 'capitalize', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.split(' ')[0].toLowerCase()}</span>
-                  <span style={{ maxWidth: '100%', marginTop: -4, fontSize: 11, color: T3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>••{r.account.slice(-4)}</span>
-                </button>
-              ))}
+        {p.inline && !p.acct && p.recents.length > 0 && (() => {
+          const r = p.recents[0]
+          return (
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: T3, margin: '2px 2px 8px' }}>Last sent</div>
+              <button type="button" onClick={() => p.onPickRecent(r)} aria-label={`${r.name}, ${r.bankName}, account ending ${r.account.slice(-4)}. Use again`}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 16, border: `1px solid ${BDR}`, background: 'var(--nan-bg)', fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
+                <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={40} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                  <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{r.bankName} · ••{r.account.slice(-4)}</span>
+                </span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: BLUE, flexShrink: 0 }}>Use</span>
+              </button>
             </div>
-          </div>
-        )}
+          )
+        })()}
       </Card>
 
       {!p.inline && (<>

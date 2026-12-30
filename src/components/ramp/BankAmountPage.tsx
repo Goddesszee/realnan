@@ -4,7 +4,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Delete, History, PencilLine } from 'lucide-react'
+import { ChevronDown, Delete, History, PencilLine } from 'lucide-react'
 import { RoundBack } from '../ui/RoundBack'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
@@ -46,6 +46,7 @@ const group = (v: string): string => { const [i, d] = v.split('.'); return `${(i
 
 export function BankAmountPage(p: BankAmountProps) {
   const [noteOpen, setNoteOpen] = useState(!!p.note)
+  const [pickFrom, setPickFrom] = useState(false)
   const del = () => p.onAmount(p.amount.slice(0, -1))
   const press = (k: string) => {
     const v = p.amount
@@ -69,7 +70,7 @@ export function BankAmountPage(p: BankAmountProps) {
         </div>
 
         {/* Who gets it: a card holding the account number, the bank and the people paid before. Once settled it is one tidy row. */}
-        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 4, padding: '14px 14px 12px', borderRadius: 22, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
+        <section aria-label="Recipient" style={{ flexShrink: 0, marginTop: 4, padding: '12px 12px 10px', borderRadius: 22, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)' }}>
           <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Recipient</div>
           {p.recipientEditor}
         </section>
@@ -100,22 +101,39 @@ export function BankAmountPage(p: BankAmountProps) {
           {p.error && <div role="alert" style={{ fontSize: 13, lineHeight: 1.4, color: '#EF4444', maxWidth: 320 }}>{p.error}</div>}
         </div>
 
-        {p.sources && p.sources.length > 1 && (
-          <div role="group" aria-label="Pay from" style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {p.sources.map(s => (
-              <button key={s.id} type="button" onClick={s.pick} aria-pressed={s.on}
-                style={{ textAlign: 'left', padding: '9px 12px', borderRadius: 16, cursor: 'pointer', fontFamily: SANS, border: `1.5px solid ${s.on ? 'var(--nan-blue)' : 'transparent'}`, background: s.on ? 'var(--nan-blue-dim)' : 'var(--nan-surface2)', color: 'var(--nan-text)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {s.icon}
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text2)' }}>{s.name}</span>
-                    <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, marginTop: 1 }}>{s.held}</span>
-                  </span>
+        {p.sources && p.sources.length > 1 && (() => {
+          const cur = p.sources.find(x => x.on) ?? p.sources[0]
+          return (
+            <>
+              <button type="button" onClick={() => setPickFrom(true)} aria-haspopup="dialog" aria-label={`Pay from ${cur.name}, ${cur.held}. Tap to change`}
+                style={{ flexShrink: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 18, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
+                {cur.icon}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--nan-text3)' }}>Pay from</span>
+                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, marginTop: 1 }}>{cur.name}</span>
                 </span>
+                <span style={{ fontSize: 14.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{cur.held}</span>
+                <ChevronDown size={18} color="var(--nan-text3)" aria-hidden />
               </button>
-            ))}
-          </div>
-        )}
+              {pickFrom && (
+                <div role="dialog" aria-modal="true" aria-label="Pay from" onClick={() => setPickFrom(false)}
+                  style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(9,11,16,0.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                  <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box', background: 'var(--nan-bg, #fff)', borderRadius: '24px 24px 0 0', padding: '16px 16px max(18px, env(safe-area-inset-bottom))', fontFamily: SANS, color: 'var(--nan-text)' }}>
+                    <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', margin: '2px 4px 12px' }}>Pay from</div>
+                    {p.sources.map(x => (
+                      <button key={x.id} type="button" onClick={() => { x.pick(); setPickFrom(false) }} aria-pressed={x.on}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', marginBottom: 8, borderRadius: 18, border: `1.5px solid ${x.on ? 'var(--nan-blue)' : 'var(--nan-bdr)'}`, background: x.on ? 'var(--nan-blue-dim)' : 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: SANS, textAlign: 'left', cursor: 'pointer' }}>
+                        {x.icon}
+                        <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{x.name}</span>
+                        <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{x.held}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )
+        })()}
 
         {/* A plain number pad. It takes the room that is left, and the page scrolls when a phone is short. */}
         <div style={{ flex: '1 0 232px', maxHeight: 320, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(0, 1fr))', margin: '6px 0' }}>
