@@ -176,7 +176,7 @@ export function RecipientStep(p: Props) {
             {p.holderState === 'bad' && p.holderError}
           </div>
         )}
-        {bank && p.rate && (() => {
+        {bank && p.rate && !p.inline && (() => {
           const r = successRate(p.rate)
           if (!r) return null
           const color = r.pct >= 95 ? GREEN : r.pct >= 85 ? '#F59E0B' : RED

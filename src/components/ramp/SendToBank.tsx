@@ -449,8 +449,7 @@ function SendFlow({ address }: { address: string }) {
               />
             </>
           )}
-          amount={amount} onAmount={setAmount} symbol={symbol} code={mode === 'ngn' ? 'NGN' : 'USD'}
-          onToggleCode={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setSource('balance'); setAmount('') }}
+          amount={amount} onAmount={setAmount} symbol={symbol}
           onMax={onMax} worth={worth} balanceText={balanceText} sources={sources}
           note={memo} onNote={setMemo}
           problem={problem || undefined}
