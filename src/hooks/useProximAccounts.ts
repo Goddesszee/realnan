@@ -19,7 +19,7 @@ export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', NGN2: 'Naira 
 export interface Portfolio {
   totalUsd?: number; totalNgn?: number; usdToNgnRate?: number; fiatHoldingUsd?: number; nairaVaBalanceNgn?: number
   onchain?: { total?: number; arcUsdc?: number; baseUsdc?: number; gatewayUsdc?: number; solanaSplUsdc?: number }
-  fiatBalances?: Array<{ currency: string; available: number; pending: number; accountRail?: string; accountType?: string }>
+  fiatBalances?: Array<{ currency: string; available: number; pending: number; accountRail?: string; accountType?: string; usdEquivalent?: number }>
   byAccount?: Record<string, unknown>
   /** Held money Proxim is converting to USDC right now. */
   pendingFiatToOnchainUsd?: number

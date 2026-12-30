@@ -6,7 +6,7 @@
  * The dedicated naira account's balance is also reported on its own as `nairaVaBalanceNgn`. This module keeps all of that straight, in one place.
  */
 
-export interface Pocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string }
+export interface Pocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string; /** Proxim's own dollar value of `available`. */ usdEquivalent?: number }
 
 const isNairaRail = (p: Pocket) => /naira|(^|_)va$/i.test(p.accountRail ?? '')
 
@@ -63,4 +63,24 @@ export function valueHeld(held: Record<string, number>, perUsd: Record<string, n
     else unpriced.push(code === 'NGN2' ? 'NGN' : code)
   }
   return { usd, unpriced: [...new Set(unpriced)] }
+}
+
+/**
+ * Proxim's own exchange rate for each held currency (units of the currency per US dollar), worked out from its pockets: what the pockets hold divided by the
+ * dollar value Proxim puts on them (`usdEquivalent`). Using it makes Nαn's totals agree with Proxim's, instead of drifting by a few cents against another rate source.
+ * A currency whose pockets carry no dollar value is left out, so the caller falls back to its own rate.
+ */
+export function proximRates(pockets: Pocket[]): Record<string, number> {
+  const sum: Record<string, { amount: number; usd: number }> = {}
+  for (const p of pockets) {
+    if (!(p.available > 0) || p.usdEquivalent === undefined || !(p.usdEquivalent > 0)) continue
+    const s = (sum[p.currency] ??= { amount: 0, usd: 0 })
+    s.amount += p.available; s.usd += p.usdEquivalent
+  }
+  const out: Record<string, number> = {}
+  for (const [code, s] of Object.entries(sum)) {
+    const rate = s.amount / s.usd
+    if (Number.isFinite(rate) && rate > 0) out[code] = rate
+  }
+  return out
 }

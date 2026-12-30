@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { heldLines, ngnHeld, valueHeld, type Pocket } from '../src/lib/held-pockets'
+import { heldLines, ngnHeld, proximRates, valueHeld, type Pocket } from '../src/lib/held-pockets'
 
 const p = (currency: string, available: number, accountRail?: string, accountType = 'personal', pending = 0): Pocket => ({ currency, available, pending, accountRail, accountType })
 
@@ -32,4 +32,16 @@ test('a currency with no exchange rate is named, never silently dropped; naira f
   expect(valueHeld({ NGN: 1500 }, {}, undefined)).toEqual({ usd: 0, unpriced: ['NGN'] })
   expect(valueHeld({ NGN2: 3000 }, {}, 1500)).toEqual({ usd: 2, unpriced: [] })
   expect(valueHeld({ USD: 0 }, { USD: 1 })).toEqual({ usd: 0, unpriced: [] })
+})
+
+test("held money is valued at Proxim's own rate, worked out from its pockets", () => {
+  // your live account: ₦18,456.50 is $12.50 and $0.75 is $0.75
+  const pockets: Pocket[] = [{ ...p('NGN', 18456.5, 'naira_only'), usdEquivalent: 12.5 }, { ...p('USD', 0.75, 'global', 'business'), usdEquivalent: 0.75 }, p('EUR', 5, 'global')]
+  const r = proximRates(pockets)
+  expect(r.NGN).toBeCloseTo(1476.52, 2)
+  expect(r.USD).toBe(1)
+  expect(r.EUR).toBeUndefined()
+  // the total is then exactly Proxim's: $12.50 + $0.75
+  expect(valueHeld({ NGN: 18456.5, USD: 0.75 }, { NGN: 1500, ...r }).usd).toBeCloseTo(13.25, 6)
+  expect(proximRates([p('NGN', 0, 'naira_only'), { ...p('USD', 5, 'global'), usdEquivalent: 0 }])).toEqual({})
 })

@@ -48,7 +48,7 @@ export function readPendingConversions(raw: unknown): PendingConversion[] {
   return out
 }
 
-export interface FiatPocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string }
+export interface FiatPocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string; /** Proxim's own dollar value of `available`, when it sends one. */ usdEquivalent?: number }
 /** Every held-money pocket in Proxim's balance reply: `fiatBalances` is a list of { currency, available, pending, accountRail, accountType } (a map is read too). */
 export function readFiatPockets(raw: unknown): FiatPocket[] {
   const out: FiatPocket[] = []
@@ -62,6 +62,8 @@ export function readFiatPockets(raw: unknown): FiatPocket[] {
     const rail = o?.accountRail ?? extra.accountRail, type = o?.accountType ?? extra.accountType
     if (typeof rail === 'string' && rail) pocket.accountRail = rail.slice(0, 40)
     if (typeof type === 'string' && type) pocket.accountType = type.slice(0, 20)
+    const usdEq = Number(o?.usdEquivalent)
+    if (o && o.usdEquivalent !== undefined && o.usdEquivalent !== null && o.usdEquivalent !== '' && Number.isFinite(usdEq) && usdEq >= 0) pocket.usdEquivalent = usdEq
     out.push(pocket)
   }
   if (Array.isArray(raw)) for (const e of raw) { if (isObj(e)) put(e.currency, e.available, e) }

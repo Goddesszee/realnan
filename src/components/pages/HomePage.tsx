@@ -45,7 +45,7 @@ import { BalanceOverview, type OverviewRow } from '../home/BalanceOverview'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
-import { heldLines, valueHeld } from '../../lib/held-pockets'
+import { heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
@@ -184,7 +184,9 @@ export function HomePage() {
   // What the bank accounts hold, in each account's own currency.
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const kesPerUsd = useFxRate('KES'), ghsPerUsd = useFxRate('GHS'), tzsPerUsd = useFxRate('TZS'), mxnPerUsd = useFxRate('MXN')
-  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd ?? prox.portfolio?.usdToNgnRate, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd }), [ngnPerUsd, prox.portfolio?.usdToNgnRate, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
+  // Held money is valued at Proxim's own rate when it gives one (each pocket carries its dollar value), so Nαn's totals agree with Proxim's; Nαn's own rate fills the rest.
+  const proxRates = useMemo(() => proximRates(prox.portfolio?.fiatBalances ?? []), [prox.portfolio?.fiatBalances])
+  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd ?? prox.portfolio?.usdToNgnRate, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd, ...proxRates }), [proxRates, ngnPerUsd, prox.portfolio?.usdToNgnRate, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
   // The naira held in the person's naira account, as Proxim reports it. It is never made up from a dollar balance, so naira is only ever counted once.
   const vaNgn = prox.portfolio?.nairaVaBalanceNgn
   const nairaBalance = prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined
