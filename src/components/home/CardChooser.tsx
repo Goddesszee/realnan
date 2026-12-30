@@ -86,14 +86,14 @@ export function CardChooser({ C, methods, onClose, label, closeLabel = 'Back to 
         <div style={{ fontSize: 13.5, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
       </div>
 
-      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', margin: 'clamp(12px, 2.4dvh, 24px) 0 clamp(10px, 2dvh, 18px)', padding: 6, borderRadius: 24, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
+      <div role="tablist" aria-label={label} style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', gap: 4, width: '100%', boxSizing: 'border-box', margin: 'clamp(10px, 2dvh, 18px) 0 clamp(8px, 1.6dvh, 14px)', padding: 4, borderRadius: 20, background: C.isDark ? C.surf2 : '#F2F3F6' }}>
         {methods.map((m, i) => {
           const on = i === idx
           return (
             <button key={m.id} role="tab" aria-selected={on} aria-label={m.title} onClick={() => go(i)} className="nan-home-hit"
-              style={{ width: 52, height: 52, borderRadius: 17, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontFamily: F,
-                border: `2px solid ${on ? C.blue : 'transparent'}`, background: on ? (C.isDark ? C.surf : '#fff') : 'transparent', color: on ? C.blue : C.t2, boxShadow: on ? '0 6px 14px rgba(18,89,245,0.16)' : 'none', transition: 'background .25s, border-color .25s, color .25s' }}>
-              <m.Icon size={22} strokeWidth={2} aria-hidden />
+              style={{ width: 42, height: 42, minHeight: 0, borderRadius: 14, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontFamily: F,
+                border: `1.5px solid ${on ? C.blue : 'transparent'}`, background: on ? (C.isDark ? C.surf : '#fff') : 'transparent', color: on ? C.blue : C.t2, boxShadow: on ? '0 4px 10px rgba(18,89,245,0.14)' : 'none', transition: 'background .25s, border-color .25s, color .25s' }}>
+              <m.Icon size={19} strokeWidth={2} aria-hidden />
             </button>
           )
         })}

@@ -26,6 +26,94 @@ function getClient() {
   return _client
 }
 
+type TransferLog = { address: string; args: { from?: string; to?: string; value?: bigint }; blockNumber: bigint | null; transactionHash: string | null; logIndex: number | null }
+
+/** Turns raw Transfer logs into activity entries, with the real time of each block. */
+async function itemsFromLogs(client: ReturnType<typeof getClient>, sentLogs: TransferLog[], receivedLogs: TransferLog[], decimals: number): Promise<{ sentItems: ActivityItem[]; receivedItems: ActivityItem[] }> {
+  const eurcAddr = EURC_ARC.toLowerCase()
+  const blockNums = [...new Set([...sentLogs, ...receivedLogs].map(l => l.blockNumber).filter(Boolean))] as bigint[]
+  const blockTimestamps = new Map<bigint, Date>()
+  await Promise.all(
+    blockNums.map(async (bn) => {
+      try {
+        const block = await client.getBlock({ blockNumber: bn })
+        blockTimestamps.set(bn, new Date(Number(block.timestamp) * 1000))
+      } catch {
+        blockTimestamps.set(bn, new Date())
+      }
+    }),
+  )
+  const chain = requireChain(ARC_ID)
+  const toItem = (log: TransferLog, isIn: boolean): ActivityItem => {
+    const val = log.args.value ?? 0n
+    const token: 'USDC' | 'EURC' = log.address.toLowerCase() === eurcAddr ? 'EURC' : 'USDC'
+    const amount = parseFloat(formatUnits(val, token === 'EURC' ? 6 : decimals))
+    const counterparty = isIn ? log.args.from : log.args.to
+    const ts = log.blockNumber ? (blockTimestamps.get(log.blockNumber) ?? new Date()) : new Date()
+    return {
+      id: log.transactionHash ?? `${log.blockNumber}-${log.logIndex}`,
+      type: isIn ? 'received' : 'sent',
+      description: isIn ? `Received ${token}` : `Sent ${token}`,
+      token,
+      amount,
+      sign: isIn ? '+' : '-',
+      timestamp: ts,
+      status: 'confirmed',
+      // The whole address: the list shortens it for display, and a name can only be looked up from the whole address.
+      counterparty: counterparty ?? undefined,
+      txHash: log.transactionHash ?? undefined,
+      chain: chain.name,
+    }
+  }
+  return { sentItems: sentLogs.map(l => toItem(l, false)), receivedItems: receivedLogs.map(l => toItem(l, true)) }
+}
+
+// ── Older history, read a little at a time ───────────────────────────────────
+const BACKFILL_DAYS_BLOCKS = 5_184_000n // about 30 days
+const BACKFILL_PAGES_PER_RUN = 24
+const FIRST_SCAN_BLOCKS = 172_800n
+
+/** Reads the next stretch of older payments (newest first) and remembers how far back it has got, so a long history fills in over a few minutes without hammering the network. */
+export async function fetchOlderActivity(address: string): Promise<{ items: ActivityItem[]; done: boolean }> {
+  const usdc = getUsdc(ARC_ID)
+  if (!usdc) return { items: [], done: true }
+  const client = getClient()
+  const addr = address.toLowerCase() as `0x${string}`
+  const key = `nan_activity_back_${addr}`
+  const latest = await client.getBlockNumber()
+  const floor = latest > BACKFILL_DAYS_BLOCKS ? latest - BACKFILL_DAYS_BLOCKS : 0n
+  let back: bigint
+  try { const saved = localStorage.getItem(key); back = saved ? BigInt(saved) : (latest > FIRST_SCAN_BLOCKS ? latest - FIRST_SCAN_BLOCKS : 0n) } catch { back = latest > FIRST_SCAN_BLOCKS ? latest - FIRST_SCAN_BLOCKS : 0n }
+  if (back <= floor) return { items: [], done: true }
+  const transferEvent = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)')
+  const PAGE = 4_000n
+  const sentLogs: TransferLog[] = [], receivedLogs: TransferLog[] = []
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+  let low = back
+  for (let n = 0; n < BACKFILL_PAGES_PER_RUN && low > floor; n++) {
+    const toBlock = low - 1n
+    const fromBlock = toBlock - PAGE + 1n > floor ? toBlock - PAGE + 1n : floor
+    let ok = false
+    for (let attempt = 0; attempt < 4 && !ok; attempt++) {
+      try {
+        const [s, r] = await Promise.all([
+          client.getLogs({ address: [usdc.address as `0x${string}`, EURC_ARC], event: transferEvent, args: { from: addr }, fromBlock, toBlock }),
+          client.getLogs({ address: [usdc.address as `0x${string}`, EURC_ARC], event: transferEvent, args: { to: addr }, fromBlock, toBlock }),
+        ])
+        sentLogs.push(...(s as TransferLog[])); receivedLogs.push(...(r as TransferLog[]))
+        ok = true
+      } catch { await sleep(1000 * (attempt + 1)) }
+    }
+    if (!ok) break
+    low = fromBlock
+    await sleep(120)
+  }
+  // Only the pages that were read count: a page that failed is tried again next time.
+  try { localStorage.setItem(key, low.toString()) } catch { /* ignore */ }
+  const { sentItems, receivedItems } = await itemsFromLogs(client, sentLogs, receivedLogs, usdc.decimals)
+  return { items: [...sentItems, ...receivedItems], done: low <= floor }
+}
+
 // ── Fetch onchain USDC transfers for an address ───────────────────────────────
 export async function fetchOnchainActivity(
   address: string,
@@ -42,7 +130,6 @@ export async function fetchOnchainActivity(
   const client = getClient()
   const addr = address.toLowerCase() as `0x${string}`
   const usdcAddr = usdc.address as `0x${string}`
-  const eurcAddr = EURC_ARC.toLowerCase()
   const tokenAddrs = [usdcAddr, EURC_ARC]
   const decimals = usdc.decimals
 
@@ -67,7 +154,6 @@ export async function fetchOnchainActivity(
     'event Transfer(address indexed from, address indexed to, uint256 value)',
   )
 
-  type TransferLog = { address: string; args: { from?: string; to?: string; value?: bigint }; blockNumber: bigint | null; transactionHash: string | null; logIndex: number | null }
   const sentLogs: TransferLog[] = []
   const receivedLogs: TransferLog[] = []
 
@@ -102,47 +188,7 @@ export async function fetchOnchainActivity(
     try { localStorage.setItem(cursorKey, latest.toString()) } catch { /* ignore */ }
   }
 
-  // Fetch block timestamps for all unique block numbers so we show real times
-  const blockNums = [...new Set([...sentLogs, ...receivedLogs].map(l => l.blockNumber).filter(Boolean))] as bigint[]
-  const blockTimestamps = new Map<bigint, Date>()
-  await Promise.all(
-    blockNums.map(async (bn) => {
-      try {
-        const block = await client.getBlock({ blockNumber: bn })
-        blockTimestamps.set(bn, new Date(Number(block.timestamp) * 1000))
-      } catch {
-        blockTimestamps.set(bn, new Date())
-      }
-    }),
-  )
-
-  const chain = requireChain(ARC_ID)
-
-  const toItem = (log: typeof sentLogs[0], isIn: boolean): ActivityItem => {
-    const val = log.args.value ?? 0n
-    const token: 'USDC' | 'EURC' = log.address.toLowerCase() === eurcAddr ? 'EURC' : 'USDC'
-    const amount = parseFloat(formatUnits(val, token === 'EURC' ? 6 : decimals))
-    const counterparty = isIn
-      ? (log.args.from)
-      : (log.args.to)
-    const ts = log.blockNumber ? (blockTimestamps.get(log.blockNumber) ?? new Date()) : new Date()
-    return {
-      id: log.transactionHash ?? `${log.blockNumber}-${log.logIndex}`,
-      type: isIn ? 'received' : 'sent',
-      description: isIn ? `Received ${token}` : `Sent ${token}`,
-      token,
-      amount,
-      sign: isIn ? '+' : '-',
-      timestamp: ts,
-      status: 'confirmed',
-      // The whole address: the list shortens it for display, and a name can only be looked up from the whole address.
-      counterparty: counterparty ?? undefined,
-      txHash: log.transactionHash ?? undefined,
-      chain: chain.name,
-    }
-  }
-
-  const receivedItems = receivedLogs.map(l => toItem(l, true))
+  const { sentItems, receivedItems } = await itemsFromLogs(client, sentLogs, receivedLogs, decimals)
   const newReceived: ActivityItem[] = []
 
   for (const item of receivedItems) {
@@ -162,7 +208,7 @@ export async function fetchOnchainActivity(
   }
 
   const items = [
-    ...sentLogs.map(l => toItem(l, false)),
+    ...sentItems,
     ...receivedItems,
   ].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
 

@@ -10,7 +10,7 @@
 import { useEffect } from 'react'
 import { useAccount } from 'wagmi'
 import { useAppStore, ActivityItem } from '../store/appStore'
-import { fetchOnchainActivity, recoverCounterparties, watchArcTransfers, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
+import { fetchOnchainActivity, fetchOlderActivity, recoverCounterparties, watchArcTransfers, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
 import { refreshBalancesNow } from '../lib/balance-refresh'
 import { workspaceNow } from '../lib/workspace-now'
 
@@ -39,6 +39,12 @@ function announceArrived(list: ActivityItem[]) {
   if (activeView === 'home' && workspaceNow() === 'personal') setActiveView('notifications')
 }
 
+/** A payment the app already recorded without its transaction hash (a bank payout, for one): same time and same value, so it must not be listed twice. */
+function recordedWithoutHash(item: ActivityItem): boolean {
+  const t = new Date(item.timestamp).getTime()
+  return useAppStore.getState().activity.some(a => a.sign === '-' && !a.txHash && Math.abs(new Date(a.timestamp).getTime() - t) < 10 * 60_000 && (Math.abs(Number(a.amount) - item.amount) < 0.011 || !!a.fiat || !!a.converted))
+}
+
 export function usePaymentWatcher() {
   const { address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
@@ -60,6 +66,22 @@ export function usePaymentWatcher() {
     let cancelled = false
     let running = false
     let again = false
+    // Sent payments seen on the chain but not yet recorded by the app, kept for a moment (see below).
+    const heldSent = new Map<string, ActivityItem>()
+    const HOLD_MS = 90_000
+    // Older history is read a little at a time, newest first, until about a month is covered.
+    let backfillDone = false
+    let backfilling = false
+    async function backfill() {
+      if (backfillDone || backfilling || cancelled) return
+      backfilling = true
+      try {
+        const { items, done } = await fetchOlderActivity(address!)
+        if (cancelled) return
+        if (items.length > 0) useAppStore.getState().mergeActivity(items.filter(i => i.sign !== '-' || !recordedWithoutHash(i)).map(({ id: _id, ...rest }) => ({ ...rest, scope: 'personal' as const })))
+        backfillDone = done
+      } catch { /* try again on the next round */ } finally { backfilling = false }
+    }
 
     async function poll() {
       if (cancelled) return
@@ -85,31 +107,32 @@ export function usePaymentWatcher() {
         // We detect "this was the first run" by checking newReceived is empty
         // AND isFirst is now false (just flipped above) — use a separate flag.
         if (wasFirst && items.length > 0) {
-          const existingKeys = new Set(activity.map((a: ActivityItem) => a.txHash ?? a.id))
+          const existingKeys = new Set(activity.map((a: ActivityItem) => (a.txHash ?? a.id).toLowerCase()))
           // Money that arrived while the person was away: told once, at the start of this session. A brand new device
           // (nothing saved yet) only fills its history, so a first sign-in is never a flood of alerts.
-          const arrivedAway: ActivityItem[] = []
-          // Iterate oldest-first so each addActivity prepend results in newest at top
-          ;[...items].reverse().forEach(item => {
-            if (!existingKeys.has(item.txHash ?? item.id)) {
-              if (existingActivity.length > 0 && item.sign === '+' && item.type === 'received') arrivedAway.push(item)
-              addActivity({
-                type: item.type,
-                description: item.description,
-                amount: item.amount,
-                sign: item.sign,
-                status: item.status,
-                counterparty: item.counterparty,
-                txHash: item.txHash,
-                token: item.token,
-                chain: item.chain,
-                timestamp: item.timestamp,
-                scope: 'personal',
-              } as Omit<ActivityItem, 'id'>)
-            }
-          })
+          const arrivedAway = items.filter(item => !existingKeys.has((item.txHash ?? item.id).toLowerCase()) && existingActivity.length > 0 && item.sign === '+' && item.type === 'received')
+          // History is filled in quietly: no alert for each old payment.
+          useAppStore.getState().mergeActivity(items.filter(i => i.sign !== '-' || !recordedWithoutHash(i)).map(({ id: _id, ...rest }) => ({ ...rest, scope: 'personal' as const })))
           if (arrivedAway.length > 0) announceArrived(arrivedAway)
           return
+        }
+
+        // Payments sent from somewhere else (another device, another wallet app) are added too. A payment sent from this app is added by
+        // the app itself a moment after it is confirmed, so a fresh one is held back briefly to avoid listing it twice.
+        const now = Date.now()
+        for (const item of items) {
+          if (item.sign !== '-') continue
+          const key = (item.txHash ?? item.id).toLowerCase()
+          if (useAppStore.getState().activity.some(a => (a.txHash ?? a.id).toLowerCase() === key) || recordedWithoutHash(item)) continue
+          if (now - new Date(item.timestamp).getTime() < HOLD_MS) heldSent.set(key, item)
+          else useAppStore.getState().mergeActivity([{ ...(({ id: _id, ...rest }) => rest)(item), scope: 'personal' }])
+        }
+        for (const [key, item] of heldSent) {
+          if (useAppStore.getState().activity.some(a => (a.txHash ?? a.id).toLowerCase() === key)) { heldSent.delete(key); continue }
+          if (now - new Date(item.timestamp).getTime() >= HOLD_MS) {
+            heldSent.delete(key)
+            useAppStore.getState().mergeActivity([{ ...(({ id: _id, ...rest }) => rest)(item), scope: 'personal' }])
+          }
         }
 
         // On subsequent polls: notify + add only genuinely new received items
@@ -145,6 +168,7 @@ export function usePaymentWatcher() {
       } finally {
         running = false
         if (again && !cancelled) { again = false; void poll() }
+        else if (!cancelled) void backfill()
       }
     }
 

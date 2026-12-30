@@ -418,6 +418,8 @@ export interface AppState {
 
   activity: ActivityItem[]
   addActivity: (item: Omit<ActivityItem, 'id' | 'timestamp'>) => void
+  /** Adds entries read from the chain (older history, payments made elsewhere) without alerts or server tracking. Entries already held, by transaction hash, are skipped. */
+  mergeActivity: (items: Array<Omit<ActivityItem, 'id'>>) => void
   /** Fills in details of an entry already kept (for example the whole address behind a shortened one). */
   patchActivity: (id: string, patch: Partial<Pick<ActivityItem, 'counterparty'>>) => void
 
@@ -590,6 +592,17 @@ export const useAppStore = create<AppState>()(
 
       activity: [],
       patchActivity: (id, patch) => set((s) => ({ activity: s.activity.map(a => (a.id === id ? { ...a, ...patch } : a)) })),
+      mergeActivity: (items) => set((s) => {
+        const have = new Set(s.activity.map(a => a.txHash?.toLowerCase()).filter(Boolean) as string[])
+        const fresh: ActivityItem[] = []
+        for (const it of items) {
+          const key = it.txHash?.toLowerCase()
+          if (key) { if (have.has(key)) continue; have.add(key) }
+          fresh.push({ ...it, scope: it.scope ?? 'personal', id: `act-${key ?? Date.now()}-${Math.random().toString(36).slice(2, 7)}`, timestamp: new Date(it.timestamp) })
+        }
+        if (fresh.length === 0) return s
+        return { activity: [...s.activity, ...fresh].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()) }
+      }),
       addActivity: (item) => {
         // Every entry belongs to one space. An agent's stays in the agent space, otherwise it is the workspace that is open (a caller can say otherwise).
         const agentItem = !!item.agentInitiated || item.type === 'agent_purchase'
