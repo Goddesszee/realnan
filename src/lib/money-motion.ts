@@ -57,7 +57,7 @@ export function buildMotion(i: MotionInput): MotionItem[] {
     const shown = amount ? money(code, amount) : `${acct(code)} money`
     if (c.actionNeeded) out.push({ id: `act:${code}:${amount ?? ''}`, kind: 'action', code, amount, title: `${shown} needs your reply`, text: `${c.rfiDescription ? `${c.rfiDescription} ` : ''}The bank asked for more information before it can turn this into USDC. Open the account to answer.`, tone: 'act' })
     else if (c.inReview) out.push({ id: `rev:${code}:${amount ?? ''}`, kind: 'review', code, amount, title: `${shown} is being checked`, text: 'The bank is checking this conversion. It finishes by itself, usually within a few hours.', tone: 'wait' })
-    else out.push({ id: `conv:${code}:${amount ?? ''}`, kind: 'converting', code, amount, title: `${shown} is turning into USDC`, text: 'It leaves your account now and reaches your wallet in about a minute.', tone: 'wait' })
+    else out.push({ id: `conv:${code}:${amount ?? ''}`, kind: 'converting', code, amount, title: `${shown} is turning into USDC`, text: `It leaves your account now and reaches your wallet in about a minute.${code === 'NGN' ? '' : ' Nαn\'s 3% fee is taken from it as it converts.'}`, tone: 'wait' })
   }
 
   for (const p of i.fiatBalances ?? []) {

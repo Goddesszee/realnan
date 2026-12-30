@@ -60,7 +60,7 @@ import { BusinessVerifyGate } from '../cards/BusinessVerifyGate'
 import { useBusinessVerified } from '../../hooks/useBusinessVerified'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
-import { bankStatus } from '../../lib/tx-status'
+import { bankActivity } from '../../lib/bank-activity'
 
 type MotionRefund = NonNullable<MotionInput['refunds']>[number]
 const ARC = 5042
@@ -303,15 +303,10 @@ export function HomePage() {
   const onBank = bank !== 'wallet'
   // Deposits and payments on the bank accounts, shaped like wallet activity so History and the Financial overview can show them.
   // `amount` is the dollar value (for the unified view); `fiat` keeps the amount in the account's own currency.
-  const bankItems = useMemo<ActivityItem[]>(() => prox.transactions.map(t => {
-    const rate = perUsd[t.code]
-    return {
-      id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
-      amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
-      ...(() => { const b = bankStatus(t.status); return { status: b.status, ...(b.label ? { statusLabel: b.label } : {}) } })(),
-      counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
-    }
-  }), [prox.transactions, perUsd])
+  const bankItems = useMemo<ActivityItem[]>(() => bankActivity(prox.transactions, perUsd), [prox.transactions, perUsd])
+  // History also reads the OTHER account's bank side (the business's while personal is open, and the other way round), only while History is open.
+  const otherProx = useProximAccounts(historyOpen && bank === 'wallet' ? proxAddress : '', isBiz ? 'personal' : 'business')
+  const otherBankItems = useMemo<ActivityItem[]>(() => bankActivity(otherProx.transactions, perUsd, isBiz ? 'bank account' : 'business account'), [otherProx.transactions, perUsd, isBiz])
   // A bank tab lists only that account's activity; Unified lists the wallet and every bank account together.
   // The business account shows only its own activity, never the personal wallet's.
   // The business wallet's own USDC and EURC payments (on Arc) join the bank side in the business workspace.
@@ -418,6 +413,21 @@ export function HomePage() {
     const local = localCcy.localNumber(inUsd)
     return local ? `≈ ${currencySymbol(localCcy.code)}${local}` : null
   }
+  // History by space: the person's own, the business account, and the agent wallet. Each reads only its own records, so one space's money never shows in another's totals.
+  const historySpaces = useMemo(() => {
+    const personalWith = (bank: ActivityItem[]) => {
+      const mine = onlyActivity(activity, 'personal')
+      return [...mine, ...dropShownTwice(bank.filter(i => i.fiat?.code === 'NGN'), mine), ...bank.filter(i => i.fiat?.code !== 'NGN')]
+    }
+    const personal = personalWith(isBiz ? otherBankItems : bankItems)
+    const business = isBiz ? [...bizChainItems, ...bankItems] : [...onlyActivity(activity, 'business'), ...otherBankItems]
+    const agent = onlyActivity(activity, 'agent')
+    return [
+      { id: 'personal' as const, label: 'Personal', items: personal },
+      ...(isBiz || business.length > 0 ? [{ id: 'business' as const, label: 'Business', items: business }] : []),
+      ...(agent.length > 0 ? [{ id: 'agent' as const, label: 'Agent wallet', items: agent }] : []),
+    ]
+  }, [activity, isBiz, bankItems, otherBankItems, bizChainItems])
   const recent = useMemo(
     () => [...source].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
     [source],
@@ -552,7 +562,7 @@ export function HomePage() {
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
 
       {historyOpen && (
-        <TransactionsPage C={C} fmt={fmtTx} equiv={equivTx} money={money} valueOf={historyValue} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
+        <TransactionsPage C={C} fmt={fmtTx} equiv={equivTx} money={money} valueOf={historyValue} items={recent} spaces={onBank ? undefined : historySpaces} initialSpace={isBiz ? 'business' : 'personal'} ownAddress={address} onClose={() => setHistoryOpen(false)} />
       )}
 
       {selectedTx && (

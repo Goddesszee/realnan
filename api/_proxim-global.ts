@@ -38,7 +38,7 @@ const ALIASES = {
 } as const
 
 /** Names that are about the account itself, not deposit details, so they are never shown as extra rows. */
-const SKIP = new Set(['balancengn', 'availablengn', 'currentbalance', 'ledgerbalance', 'balanceamount', 'id', 'accountid', 'userid', 'walletid', 'externalid', 'status', 'state', 'currency', 'ccy', 'code', 'createdat', 'updatedat', 'created', 'updated', 'type', 'balance', 'available', 'availablebalance', 'ledgerbalance', 'metadata', 'success', 'requestid', 'idempotencykey', 'customerid', 'providerid', 'accountstatus'])
+const SKIP = new Set(['balancengn', 'availablengn', 'currentbalance', 'ledgerbalance', 'balanceamount', 'id', 'accountid', 'userid', 'walletid', 'externalid', 'status', 'state', 'currency', 'ccy', 'code', 'createdat', 'updatedat', 'created', 'updated', 'type', 'balance', 'available', 'availablebalance', 'ledgerbalance', 'metadata', 'success', 'requestid', 'idempotencykey', 'customerid', 'providerid', 'accountstatus', 'accounttype', 'accountrail', 'ispending', 'isinactive', 'monthlyfee', 'entityid'])
 
 const label = (k: string) => {
   const s = k.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase()
