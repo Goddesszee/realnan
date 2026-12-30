@@ -115,9 +115,9 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
     const code = useSource ? text(e.sourceCurrency).toUpperCase() : Number.isFinite(usd) ? 'USD' : text(e.currency).toUpperCase()
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
     // A naira account funding or settlement is money in, and a negative amount is money out. Anything still unclear is dropped, never guessed.
-    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
+    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|offramp|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund|fund|settle|virtual|naira|va\b/.test(dir) ? 'credit' : plain < 0 ? 'debit' : null
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
-    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed', note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
+    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: (text(e.status) || 'completed').toLowerCase(), note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterpartyName) || text(e.counterparty) || text(e.merchant) || text(e.beneficiaryName) || text(e.recipientName) || text(e.receiverName) || text(e.accountName) || text(e.creditorName), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
   }
   return out
 }
@@ -133,7 +133,7 @@ export function readNairaVaTransactions(raw: unknown): WalletTx[] {
   for (const e of (list as unknown[]).slice(0, 100)) {
     if (!isObj(e)) continue
     const id = text(e.id) || text(e.transactionId) || text(e.reference) || text(e.sessionId) || text(e.sessionID)
-    const at = text(e.createdAt) || text(e.created_at) || text(e.paidAt) || text(e.settledAt) || text(e.date) || text(e.timestamp)
+    const at = text(e.createdAt) || text(e.created_at) || text(e.paidAt) || text(e.settledAt) || text(e.time) || text(e.date) || text(e.timestamp)
     // A naira deposit that Proxim already turned into USDC names the naira side as its source (`sourceCurrency` NGN, `sourceAmount`), so it stays in History as naira.
     const fromNgn = text(e.sourceCurrency).toUpperCase() === 'NGN'
     const amount = Math.abs(Number(fromNgn ? e.amountNgn ?? e.sourceAmount : e.amountNgn ?? e.amount ?? e.sourceAmount))
@@ -141,10 +141,12 @@ export function readNairaVaTransactions(raw: unknown): WalletTx[] {
     const kind: 'credit' | 'debit' = /out|debit|payout|withdraw|sent|send|spend|fee/.test(dir) ? 'debit' : 'credit'
     const cur = text(e.currency || e.sourceCurrency).toUpperCase()
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || amount <= 0 || (cur && cur !== 'NGN' && !fromNgn)) continue
+    // The other side of a row is an object ({ accountName, bankName }) on the naira account's own history.
+    const cp = isObj(e.counterparty) ? e.counterparty : null
     out.push({
-      id, code: 'NGN', at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed',
+      id, code: 'NGN', at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: (text(e.status) || 'completed').toLowerCase(),
       note: text(e.narration) || text(e.description) || (kind === 'credit' ? 'Naira deposit' : 'Naira payout'),
-      from: text(e.senderName) || text(e.sender_name) || text(e.counterparty) || text(e.payerName) || '',
+      from: text(e.senderName) || text(e.sender_name) || (cp ? text(cp.accountName) || text(cp.name) || text(cp.bankName) : text(e.counterparty)) || text(e.payerName) || '',
     })
   }
   return out

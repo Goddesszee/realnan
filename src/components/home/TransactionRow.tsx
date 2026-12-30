@@ -86,9 +86,10 @@ export function TransactionRow({ C, item, onClick, divider, compact, history, on
   const inc = item.sign === '+'
   const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#EF4444'
   const goodBg = C.isDark ? 'rgba(16,185,129,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
-  const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Successful'
+  const failedWord = item.statusLabel ?? 'Failed'
+  const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? failedWord : 'Successful'
   if (history) {
-    const pill = st === 'pending' ? { fg: C.isDark ? '#F5C451' : '#9A6B00', bg: C.isDark ? 'rgba(245,196,81,0.16)' : '#FFF1CC', text: 'Pending' } : st === 'failed' ? { fg: bad, bg: badBg, text: 'Failed' } : { fg: good, bg: goodBg, text: 'Success' }
+    const pill = st === 'pending' ? { fg: C.isDark ? '#F5C451' : '#9A6B00', bg: C.isDark ? 'rgba(245,196,81,0.16)' : '#FFF1CC', text: 'Pending' } : st === 'failed' ? { fg: bad, bg: badBg, text: failedWord } : { fg: good, bg: goodBg, text: 'Success' }
     return (
       <button
         onClick={onClick}

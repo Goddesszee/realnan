@@ -46,6 +46,7 @@ import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
 import { heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
+import { dropShownTwice } from '../../lib/history-dedupe'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
 import { BankTransferChoice } from '../home/BankTransferChoice'
@@ -59,6 +60,7 @@ import { BusinessVerifyGate } from '../cards/BusinessVerifyGate'
 import { useBusinessVerified } from '../../hooks/useBusinessVerified'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
+import { bankStatus } from '../../lib/tx-status'
 
 type MotionRefund = NonNullable<MotionInput['refunds']>[number]
 const ARC = 5042
@@ -306,7 +308,7 @@ export function HomePage() {
     return {
       id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
       amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
-      status: /fail|declin|reject|cancel|revers|expire/.test(t.status) ? 'failed' : /pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress/.test(t.status) ? 'pending' : 'confirmed',
+      ...(() => { const b = bankStatus(t.status); return { status: b.status, ...(b.label ? { statusLabel: b.label } : {}) } })(),
       counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
     }
   }), [prox.transactions, perUsd])
@@ -314,7 +316,13 @@ export function HomePage() {
   // The business account shows only its own activity, never the personal wallet's.
   // The business wallet's own USDC and EURC payments (on Arc) join the bank side in the business workspace.
   const bizChainItems = useBusinessWalletActivity(isBiz ? (bizWallet?.address ?? '') : '')
-  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? [...bizChainItems, ...bankItems] : [...onlyActivity(activity, 'personal'), ...bankItems], [onBank, bank, bankItems, activity, isBiz, bizChainItems])
+  const source = useMemo(() => {
+    if (onBank) return bankItems.filter(i => i.fiat?.code === bank)
+    if (isBiz) return [...bizChainItems, ...bankItems]
+    // A naira payout sent from the wallet is already saved as a wallet payment: its bank row is not listed a second time.
+    const mine = onlyActivity(activity, 'personal')
+    return [...mine, ...dropShownTwice(bankItems.filter(i => i.fiat?.code === 'NGN'), mine), ...bankItems.filter(i => i.fiat?.code !== 'NGN')]
+  }, [onBank, bank, bankItems, activity, isBiz, bizChainItems])
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.

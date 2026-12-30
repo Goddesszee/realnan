@@ -24,7 +24,7 @@ function Line({ C, k, children }: { C: NanTheme; k: string; children: React.Reac
 /** Details for one transaction, with the explorer link and receipt actions the activity page already offers. */
 export function TxDetailSheet({ C, item, ownAddress, onClose, fmt, equiv }: { C: NanTheme; item: ActivityItem; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null }) {
   const st = txStatus(item)
-  const statusText = st === 'done' ? 'Completed' : st === 'pending' ? 'Pending' : 'Failed'
+  const statusText = st === 'done' ? 'Completed' : st === 'pending' ? 'Pending' : item.statusLabel ?? 'Failed'
   const statusColor = st === 'done' ? C.green : st === 'pending' ? C.gold : C.red
   const when = new Date(item.timestamp)
   const cp = item.counterparty?.trim()
