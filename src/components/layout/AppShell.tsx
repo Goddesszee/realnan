@@ -227,7 +227,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         {/* Search input row */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
           <Search size={16} color={C.t3} style={{ flexShrink: 0 }} />
-          <input
+          <input className="nan-bare-input"
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}

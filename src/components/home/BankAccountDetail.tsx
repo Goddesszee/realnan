@@ -51,8 +51,8 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
         </>
       )}
       {!hideRest && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <FlagBadge code={cur} size={48} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: accountOnly ? 8 : 14 }}>
+          <FlagBadge code={cur} size={accountOnly ? 34 : 48} />
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
@@ -63,14 +63,14 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
       )}
 
       {acct && !hideRest && (
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 16px' }}>
-          <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>
+        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: accountOnly ? '2px 14px' : '4px 16px' }}>
+          <div style={{ padding: accountOnly ? '8px 0 0' : '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>
           {acct.rows.map(([k, v], i) => (
-            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
+            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: accountOnly ? '7px 0' : '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, color: C.text, fontWeight: 600, fontFamily: COPY_ROWS.has(k) ? MONO : F, textAlign: 'right', wordBreak: 'break-all' }}>
                 {v}
-                <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: C.surf2, padding: 0, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+                <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ width: accountOnly ? 30 : 34, height: accountOnly ? 30 : 34, minHeight: 0, borderRadius: 17, border: 'none', background: C.surf2, padding: 0, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
                   {copied === v ? <Check size={15} /> : <Copy size={15} />}
                 </button>
               </span>
@@ -83,7 +83,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
 
       {acct && !hideRest && (
         <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"
-          style={{ width: '100%', height: 52, marginTop: 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          style={{ width: '100%', height: accountOnly ? 46 : 52, marginTop: accountOnly ? 10 : 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Copy size={16} /> Copy formatted bank details
         </button>
       )}

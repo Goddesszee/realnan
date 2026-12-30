@@ -4,23 +4,27 @@
  *  2. Hold naira, spend naira: the person's own naira account number. Money sent to it stays as naira and is spent as naira.
  * Both stay mounted while the switch moves, so a transfer that is open is never lost.
  */
-import { useState, type ElementType } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Landmark, Wallet } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { useFxRates } from '../../lib/display-currency'
 import { RoundBack } from '../ui/RoundBack'
+import { TokenLogo } from '../ui/TokenLogo'
+import { NgFlag } from '../ramp/NgFlag'
 import { NairaToUsdc } from '../ramp/NairaToUsdc'
 import { BankAccountDetail } from './BankAccountDetail'
 import { F, NUM } from './shared'
 
 type Way = 'usdc' | 'naira'
 
-const WAYS: Array<{ id: Way; tab: string; title: string; sub: string; Icon: ElementType }> = [
-  { id: 'usdc', tab: 'Receive USDC', title: 'Add naira, receive USDC', sub: 'Pay in naira with a one-time bank transfer. The dollars land in your wallet as USDC.', Icon: Wallet },
-  { id: 'naira', tab: 'Hold naira', title: 'Hold naira, spend naira', sub: 'Your own naira account number. Money sent to it stays as naira, and you spend it as naira.', Icon: Landmark },
+const WAYS: Array<{ id: Way; tab: string; line: string; title: string; sub: string }> = [
+  { id: 'usdc', tab: 'Receive USDC', line: 'Naira in, USDC out', title: 'Add naira, receive USDC', sub: 'Pay in naira with a one-time bank transfer. The dollars land in your wallet as USDC.' },
+  { id: 'naira', tab: 'Hold naira', line: 'Naira in, naira kept', title: 'Hold naira, spend naira', sub: 'Your own naira account number. Money sent to it stays as naira, and you spend it as naira.' },
 ]
+
+/** The mark for each way: the USDC logo, or the Nigerian flag. */
+const mark = (id: Way, size: number) => (id === 'usdc' ? <TokenLogo symbol="USDC" size={size} /> : <NgFlag size={size} />)
 
 /** The page content, without a frame, so it sits inside any page. */
 export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanTheme; address: string; acct?: Acct; held?: number; onChanged: () => void }) {
@@ -34,7 +38,7 @@ export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanThem
   return (
     <div style={{ fontFamily: F }}>
       {rate && (
-        <div role="status" aria-label="Live naira rate" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 14px', marginBottom: 14, borderRadius: 16, background: soft, border: `1px solid ${C.bdr}` }}>
+        <div role="status" aria-label="Live naira rate" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 14px', marginBottom: 10, borderRadius: 14, background: soft, border: `1px solid ${C.bdr}` }}>
           <span style={{ fontSize: 13, color: C.t2 }}>Live rate</span>
           <span style={{ fontSize: 14.5, fontWeight: 600, color: C.text, ...NUM }}>$1 = ₦{rate.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           {updatedAt && <span style={{ fontSize: 12, color: C.t3, ...NUM }}>{updatedAt.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}</span>}
@@ -43,16 +47,16 @@ export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanThem
 
       {/* The two ways, side by side. Hidden while a transfer is open so nothing pulls the person away from it. */}
       {!ordering && (
-        <div role="tablist" aria-label="How to add naira" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+        <div role="tablist" aria-label="How to add naira" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
           {WAYS.map(w => {
             const on = w.id === way
             return (
               <button key={w.id} role="tab" aria-selected={on} onClick={() => setWay(w.id)} className="nan-home-hit"
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 18, textAlign: 'left', cursor: 'pointer', fontFamily: F, color: C.text, border: `1.5px solid ${on ? C.blue : 'transparent'}`, background: on ? 'var(--nan-blue-dim)' : soft }}>
-                <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? C.blue : (C.isDark ? C.surf2 : '#fff'), color: on ? '#fff' : C.blue }}><w.Icon size={18} strokeWidth={1.9} /></span>
-                <span>
-                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600 }}>{w.tab}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: C.t2, marginTop: 2 }}>{w.id === 'usdc' ? <>₦ <ArrowRight size={11} aria-hidden /> USDC</> : <>₦ <ArrowRight size={11} aria-hidden /> ₦</>}</span>
+                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', minHeight: 0, borderRadius: 16, textAlign: 'left', cursor: 'pointer', fontFamily: F, color: C.text, border: `1.5px solid ${on ? C.blue : 'transparent'}`, background: on ? 'var(--nan-blue-dim)' : soft }}>
+                <span aria-hidden style={{ display: 'flex', flexShrink: 0 }}>{mark(w.id, 30)}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{w.tab}</span>
+                  <span style={{ display: 'block', fontSize: 11.5, color: C.t2, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{w.line}</span>
                 </span>
               </button>
             )
@@ -61,9 +65,9 @@ export function NairaDeposit({ C, address, acct, held, onChanged }: { C: NanThem
       )}
 
       {!ordering && (
-        <div style={{ margin: '0 2px 12px' }}>
-          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>{cur.title}</div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.45, color: C.t2, marginTop: 3 }}>{cur.sub}</div>
+        <div style={{ margin: '0 2px 10px' }}>
+          <div style={{ fontSize: 16.5, fontWeight: 600, letterSpacing: '-0.015em', color: C.text }}>{cur.title}</div>
+          <div style={{ fontSize: 13, lineHeight: 1.4, color: C.t2, marginTop: 2 }}>{cur.sub}</div>
         </div>
       )}
 

@@ -468,7 +468,7 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px',
         background: SURF, border: `1.5px solid ${BDR}`, borderRadius: 12, marginBottom: 10, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
         <span style={{ fontSize: 26, fontWeight: 600, color: TEXT3 }}>$</span>
-        <input type="number" min={0} value={raw} placeholder="0.00"
+        <input className="nan-bare-input" type="number" min={0} value={raw} placeholder="0.00"
           onChange={e => { setRaw(e.target.value); const n = parseFloat(e.target.value); if (!isNaN(n) && n > 0) onChange(n) }}
           style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 600,
             color: TEXT, background: 'transparent', fontFamily: MONO, minWidth: 0, letterSpacing: '-0.02em' }} />

@@ -17,7 +17,7 @@ export function RecipientCard({ chain, value, onChange, own, confirmed, onConfir
     <div style={{ margin: '12px 0 0', padding: 12, borderRadius: 14, background: c.surf, border: `1px solid ${c.bdr}` }}>
       <label htmlFor="bridge-recipient" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: c.t2, marginBottom: 6 }}>Receiving address on {chain}</label>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: c.surf2, border: `1px solid ${problem ? '#EF4444' : c.bdr}`, borderRadius: 12, padding: '0 6px 0 12px' }}>
-        <input id="bridge-recipient" value={value} onChange={e => onChange(e.target.value.trim())} disabled={disabled}
+        <input className="nan-bare-input" id="bridge-recipient" value={value} onChange={e => onChange(e.target.value.trim())} disabled={disabled}
           placeholder="0x…" autoComplete="off" autoCapitalize="off" spellCheck={false} inputMode="text"
           style={{ flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', color: c.text, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
         <button type="button" onClick={() => void paste()} disabled={disabled} aria-label="Paste address"

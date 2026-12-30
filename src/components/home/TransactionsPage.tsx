@@ -90,7 +90,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
         <div style={{ padding: '4px 16px 8px', background: C.isDark ? C.bg : '#FFFFFF' }}>
           <label style={{ height: 46, borderRadius: 23, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', color: C.t3, overflow: 'hidden' }}>
             <Search size={17} aria-hidden />
-            <input
+            <input className="nan-bare-input"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search transactions"

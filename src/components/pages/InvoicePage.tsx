@@ -861,7 +861,7 @@ export function InvoicePage() {
           <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: '20px 16px 18px', textAlign: 'center' }}>
             <div style={{ fontSize: 13, color: T2 }}>How much are you requesting?</div>
-            <input className="nan-amt" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount}
+            <input className="nan-amt nan-bare-input" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount}
               onChange={e => setForm(f => ({ ...f, quickAmount: e.target.value }))} placeholder="0.00" aria-label="Amount"
               style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', textAlign: 'center', color: TEXT, fontSize: 'clamp(40px, 13vw, 56px)', fontWeight: 600, letterSpacing: '-0.04em', fontFamily: F, margin: '8px 0 12px', fontVariantNumeric: 'tabular-nums' }} />
             {errors.quickAmount && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{errors.quickAmount}</div>}

@@ -85,7 +85,7 @@ export function CurrencyConverterPage() {
         <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>You have</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(from, 'from')}
-          <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
+          <input className="nan-bare-input" value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
             style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(from)}</div>

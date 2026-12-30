@@ -79,7 +79,7 @@ export function BankAmountPage(p: BankAmountProps) {
           <div style={{ minHeight: 16, fontSize: 13, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{p.worth ?? ''}</div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, width: 'min(300px, 86%)', height: 38, marginTop: 6, padding: '0 14px', borderRadius: 19, background: 'var(--nan-surface2)', color: 'var(--nan-text3)', boxSizing: 'border-box' }}>
             <PencilLine size={15} aria-hidden style={{ flexShrink: 0 }} />
-            <input value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="What is it for? (optional)" aria-label="Note for the receiver" maxLength={40}
+            <input className="nan-bare-input" value={p.note} onChange={e => p.onNote(e.target.value.slice(0, 40))} placeholder="What is it for? (optional)" aria-label="Note for the receiver" maxLength={40}
               style={{ flex: 1, minWidth: 0, height: 36, padding: 0, border: 'none', outline: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14, textAlign: 'left', boxShadow: 'none', borderRadius: 0 }} />
           </label>
           {p.problem && <div role="alert" style={{ fontSize: 13, lineHeight: 1.4, color: '#EF4444', maxWidth: 320, marginTop: 4 }}>{p.problem}</div>}

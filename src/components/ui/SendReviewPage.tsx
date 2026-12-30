@@ -86,7 +86,7 @@ export function SendReviewPage(p: SendReviewPageProps) {
         </div>
 
         <label style={{ flexShrink: 0, height: 46, margin: '10px 0 0', padding: '0 16px', borderRadius: 23, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <input value={p.note} maxLength={100} onChange={e => p.onNote(e.target.value)} placeholder="Add a note (optional)" aria-label="Note"
+          <input className="nan-bare-input" value={p.note} maxLength={100} onChange={e => p.onNote(e.target.value)} placeholder="Add a note (optional)" aria-label="Note"
             style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--nan-text)', fontFamily: SANS }} />
           <span style={{ fontSize: 11.5, color: 'var(--nan-text3)', fontVariantNumeric: 'tabular-nums' }}>{p.note.length}/100</span>
         </label>
@@ -103,7 +103,7 @@ export function SendReviewPage(p: SendReviewPageProps) {
           <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: 'var(--nan-bg, #fff)', color: 'var(--nan-text)', borderRadius: '28px 28px 0 0', padding: '16px 16px max(16px, env(safe-area-inset-bottom, 0px))' }}>
             <div style={{ fontSize: 17, fontWeight: 600, textAlign: 'center', letterSpacing: '-0.01em', marginBottom: 14 }}>Edit amount</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 6px 18px', borderRadius: 20, background: 'var(--nan-surface2)', border: `1.5px solid ${bad ? '#EF4444' : 'transparent'}` }}>
-              <input autoFocus inputMode="decimal" value={p.amount} aria-label="Amount to send" placeholder="0"
+              <input className="nan-bare-input" autoFocus inputMode="decimal" value={p.amount} aria-label="Amount to send" placeholder="0"
                 onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (/^\d*\.?\d{0,6}$/.test(v)) p.onAmount(v) }}
                 style={{ flex: 1, minWidth: 0, height: 52, border: 'none', outline: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }} />
               <button type="button" onClick={() => setCoinOpen(true)} aria-label={`Coin: ${p.symbol}. Tap to change`}
