@@ -4,7 +4,7 @@ import { BUSINESS_TOOL_VIEWS } from '../home/BusinessTools'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Settings, ChevronRight,
-  Layers, Bot, Wallet,
+  Layers, Bot, Wallet, Send,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
+import { BottomNav } from './BottomNav'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 
@@ -736,6 +737,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const go = (id: string) => {
     setActiveView(id)
   }
+  // A tap on a bottom bar page: closes any open rewards sheet and tells pages that a tab was tapped.
+  const navTo = (id: string) => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); go(id) }
   // The business has no Split bill (it is a personal feature).
   useEffect(() => { if (business && activeView === 'split-bill') setActiveView('home') }, [business, activeView, setActiveView])
   // On a computer, History is the same screen a phone shows (Home's History), never the older Activity page.
@@ -982,51 +985,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: it floats over the page with nothing under it, so the page runs to the bottom edge. A white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
-      {/* Mobile bottom nav, as in the reference: a white floating pill (icon over name, the page you are on has a soft blue bubble)
-          and a round Profile button beside it. Nothing is drawn behind them, so the page shows through the gaps. */}
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 22px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 440, margin: '0 auto' }}>
-          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 58, padding: 4, boxSizing: 'border-box', borderRadius: 29, background: C.isDark ? 'rgba(9,11,16,0.82)' : '#FFFFFF', border: C.isDark ? `1px solid ${C.bdr}` : 'none', backdropFilter: C.isDark ? 'blur(14px)' : undefined, WebkitBackdropFilter: C.isDark ? 'blur(14px)' : undefined, boxShadow: C.isDark ? 'none' : '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}>
-            {[
-              { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
-              { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
-              business
-                ? { id: 'business-report', label: 'Reports',   Icon: ChartColumn, active: navActive('business-report'), onClick: () => go('business-report') }
-                : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-              business
-                ? { id: 'more',      label: 'More',         Icon: LayoutGrid, active: BUSINESS_TOOL_VIEWS.includes(activeView), onClick: () => go('more') }
-                : { id: 'more',      label: 'More',         Icon: LayoutGrid, active: activeView === 'more',     onClick: () => go('more') },
-            ].map(({ id, label, Icon, active: pageActive, onClick }) => {
-              const active = pageActive
-              return (
-                <button
-                  key={id}
-                  onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); onClick() }}
-                  aria-label={label}
-                  aria-current={active ? 'page' : undefined}
-                  className="nan-home-hit"
-                  style={{ flex: id === 'agent-wallet' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
-                >
-                  <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? (C.isDark ? C.surf : C.blueDim) : 'transparent', color: active ? (C.isDark ? C.text : C.blue) : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
-                    <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />
-                    <span style={{ fontSize: 10.5, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <button
-            onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); go('profile') }}
-            aria-label="Profile"
-            aria-current={navActive('profile') ? 'page' : undefined}
-            className="nan-home-hit"
-            style={{ pointerEvents: 'auto', width: 48, height: 48, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 24, background: navActive('profile') ? (C.isDark ? C.surf : C.blueDim) : (C.isDark ? 'rgba(9,11,16,0.82)' : '#FFFFFF'), color: navActive('profile') ? (C.isDark ? C.text : C.blue) : (C.isDark ? C.t2 : '#2B2F38'), display: 'flex', alignItems: 'center', justifyContent: 'center', border: C.isDark ? `1px solid ${C.bdr}` : 'none', backdropFilter: C.isDark ? 'blur(14px)' : undefined, WebkitBackdropFilter: C.isDark ? 'blur(14px)' : undefined, boxShadow: C.isDark ? 'none' : '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}
-          >
-            <User size={20} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
-          </button>
-        </div>
-      </nav>
+      {/* Mobile bottom nav: a floating bar with two pages, a round Nαn blue button in the middle (Send, Add money, Trade), and two more pages. */}
+      <BottomNav
+        C={C}
+        navRef={navRef}
+        onOpenMenu={() => setRewardsOpen(false)}
+        left={[
+          { id: 'home', label: 'Home', Icon: Home, active: navActive('home'), onClick: () => navTo('home') },
+          { id: 'cards', label: 'Cards', Icon: CreditCard, active: navActive('cards'), onClick: () => navTo('cards') },
+        ]}
+        right={[
+          business
+            ? { id: 'business-report', label: 'Reports', Icon: ChartColumn, active: navActive('business-report'), onClick: () => navTo('business-report') }
+            : { id: 'agent-wallet', label: 'Agent', Icon: Wallet, active: navActive('agent-wallet'), onClick: () => navTo('agent-wallet') },
+          { id: 'more', label: 'More', Icon: LayoutGrid, active: business ? BUSINESS_TOOL_VIEWS.includes(activeView) : activeView === 'more', onClick: () => navTo('more') },
+        ]}
+        actions={[
+          { id: 'send', label: 'Send', Icon: Send, onClick: () => goFromSearch('send') },
+          { id: 'add-money', label: 'Add money', Icon: Plus, onClick: () => goFromSearch('add-money') },
+          ...(business ? [] : [{ id: 'trade', label: 'Trade', Icon: ArrowLeftRight, onClick: () => go('trade') }]),
+        ]}
+      />
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>

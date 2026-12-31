@@ -160,7 +160,19 @@ const DUR_OPTS: { val: Dur; label: string; price: string; sub: string }[] = [
 
 // ── Main component ────────────────────────────────────────────────────────────
 /** The name shown as a Nαn card: flat brand blue, the logo, and the @name in large type. */
-function NameCard({ handle, placeholder, label, badge, children }: { handle: string; placeholder?: string; label: string; badge?: string; children?: React.ReactNode }) {
+function NameCard({ handle, placeholder, label, badge, light, children }: { handle: string; placeholder?: string; label: string; badge?: string; /** A white card with a thin border instead of the blue one. */ light?: boolean; children?: React.ReactNode }) {
+  const C = useNanTheme()
+  if (light) {
+    return (
+      <div style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E4E8F7'}`, borderRadius: 32, padding: '22px 24px', minHeight: 'min(190px, 24dvh)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontFamily: F }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <NanMark height={24} />
+          {badge && <span style={{ fontSize: 15, fontWeight: 600, color: C.t2 }}>{badge}</span>}
+        </div>
+        <div aria-label={label} style={{ marginTop: 16, fontSize: 'clamp(34px, 11vw, 46px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05, color: C.text, overflowWrap: 'anywhere' }}>@{handle || placeholder}</div>
+      </div>
+    )
+  }
   return (
     <div style={{ background: '#1259F5', color: '#fff', borderRadius: 22, padding: '18px 20px', fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -678,10 +690,10 @@ export function NanNamePage() {
 
       {/* ── Register form ── */}
       {(step === 'lookup' || step === 'approving' || step === 'committing' || step === 'waitingBlocks' || step === 'registering') && (
-        <div style={{ marginBottom: 24 }}>
-          <NameCard handle={newHandle} placeholder="yourname" label={business ? 'Business name' : 'Your name'} badge={DUR_OPTS.find(d => d.val === duration)?.price} />
+        <div style={{ marginBottom: 8, display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 110px)' }}>
+          <NameCard handle={newHandle} placeholder="yourname" label={business ? 'Business name' : 'Your name'} badge={DUR_OPTS.find(d => d.val === duration)?.label.toLowerCase()} light />
 
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '20px 0 8px' }}>Choose your name</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '24px 0 8px' }}>Choose your name</div>
           <div style={{ position: 'relative' }}>
             <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'var(--nan-blue)', pointerEvents: 'none' }}>@</span>
             <input
@@ -691,9 +703,9 @@ export function NanNamePage() {
               placeholder="yourname" aria-label="Your name" maxLength={32} disabled={isBusy}
               autoCapitalize="none" autoCorrect="off" spellCheck={false}
               style={{
-                width: '100%', height: 52, paddingLeft: 34, paddingRight: 16, background: C.surf,
-                border: `1px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : C.bdr}`,
-                borderRadius: 14, color: C.text, fontSize: 16, fontWeight: 500, fontFamily: F,
+                width: '100%', height: 58, paddingLeft: 38, paddingRight: 16, background: C.isDark ? C.surf : '#FFFFFF',
+                border: `2px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : (C.isDark ? C.bdr : '#E4E8F7')}`,
+                borderRadius: 22, color: C.text, fontSize: 17, fontWeight: 500, fontFamily: F,
                 outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s', opacity: isBusy ? 0.6 : 1,
               }}
             />
@@ -705,11 +717,11 @@ export function NanNamePage() {
             {DUR_OPTS.map(d => (
               <button key={d.val} onClick={() => !isBusy && setDuration(d.val)} aria-pressed={duration === d.val}
                 style={{
-                  flex: 1, borderRadius: 14, padding: '12px 6px', cursor: isBusy ? 'not-allowed' : 'pointer', fontFamily: F,
-                  background: duration === d.val ? 'rgba(18,89,245,0.08)' : C.surf,
-                  border: `1px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`, transition: 'all 0.15s',
+                  flex: 1, borderRadius: 22, padding: '16px 6px', cursor: isBusy ? 'not-allowed' : 'pointer', fontFamily: F,
+                  background: duration === d.val ? 'rgba(18,89,245,0.10)' : (C.isDark ? C.surf : '#FFFFFF'),
+                  border: `2px solid ${duration === d.val ? 'var(--nan-blue)' : (C.isDark ? C.bdr : '#E4E8F7')}`, transition: 'all 0.15s',
                 }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label.toLowerCase()}</div>
                 <div style={{ fontSize: 13, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
               </button>
             ))}
@@ -722,23 +734,24 @@ export function NanNamePage() {
             </div>
           )}
 
+          <div style={{ flex: 1, minHeight: 16 }} />
           <button onClick={handleSubmit} disabled={isBusy || !newHandle.trim()}
             style={{
-              width: '100%', height: 52, borderRadius: 14, marginTop: 20, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600,
-              background: 'var(--nan-blue)', color: '#fff', opacity: (isBusy || !newHandle.trim()) ? 0.5 : 1,
-              cursor: (isBusy || !newHandle.trim()) ? 'not-allowed' : 'pointer',
+              width: '100%', height: 58, borderRadius: 29, marginTop: 16, border: 'none', fontFamily: F, fontSize: 17, fontWeight: 700, flexShrink: 0,
+              background: newHandle.trim() ? 'var(--nan-blue)' : (C.isDark ? C.surf2 : '#EDF0F8'), color: newHandle.trim() ? '#fff' : C.t2,
+              opacity: isBusy ? 0.6 : 1, cursor: (isBusy || !newHandle.trim()) ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             }}>
             {isBusy
               ? <><Loader2 size={16} style={{ animation: 'nan-spin 0.8s linear infinite' }} /> {stepLabel ?? 'Working…'}</>
-              : <>Claim @{newHandle || 'name'} · {DUR_OPTS.find(d => d.val === duration)?.price}</>}
+              : newHandle.trim() ? <>Claim @{newHandle} · {DUR_OPTS.find(d => d.val === duration)?.price}</> : 'Enter a name'}
           </button>
           {isBusy && <SendingScreen title="Registering" detail={`@${newHandle}`} note={stepLabel ?? undefined} percent={({ approving: 15, committing: 35, waitingBlocks: 60, registering: 85 } as Record<string, number>)[step as string] ?? 10} />}
         </div>
       )}
 
       {/* ── Search / availability checker ── */}
-      {(step === 'lookup' || step === 'registered') && registrySet && (
+      {step === 'registered' && registrySet && (
         <div style={{ borderTop: `1px solid ${C.bdr}`, paddingTop: 18, marginBottom: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 8 }}>Check if a name is free</div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -768,7 +781,7 @@ export function NanNamePage() {
             <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 10, padding: '10px 14px' }}>
               <CheckCircle2 size={15} color="#10B981" />
               <span style={{ fontSize: 13, color: '#10B981', fontWeight: 600, flex: 1 }}>@{searchInput} is available!</span>
-              {step === 'lookup' && (
+              {step === 'registered' && (
                 <button onClick={() => { setNewHandle(searchInput); setStep('lookup') }}
                   style={{ fontSize: 12, fontWeight: 600, color: '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
                   Register it
