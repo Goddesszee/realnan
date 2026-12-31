@@ -123,6 +123,10 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   if (err.status === 409 && (err.code === 'identity_already_exists' || err.canLinkWithOtp)) {
     return fail(res, 409, 'identity_already_exists', 'This identity already exists. Link it with the code sent to your email.', { canLinkWithOtp: err.canLinkWithOtp !== false })
   }
+  // Documents sent before the identity check was registered: say so, and never show the partner's wording.
+  if (err.status === 404 && /No personal verification profile/i.test(err.message)) {
+    return fail(res, 404, 'kyc_not_started', 'Your identity check has not been started yet. Send your details first, or link your existing account if you are already verified.')
+  }
   if (err.status === 401) {
     // Proxim answers 401 for a wrong wallet PIN. On any other action it means our own key was refused.
     // A wallet linked to the business owner's own Proxim account is spent with that account's PIN (set on Proxim), not a NAN PIN.

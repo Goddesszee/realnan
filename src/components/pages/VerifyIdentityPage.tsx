@@ -154,8 +154,13 @@ export function VerifyIdentityPage() {
         } catch (e) {
           // Proxim says this person is already on file. If that record is this wallet's own, the documents go through below; if it belongs
           // to another account, uploading is refused and the person is told so.
-          if (/already exists/i.test(errText(e))) existing = true
-          else throw e
+          if (!/already exists/i.test(errText(e))) throw e
+          // Only a check that is really on file for this wallet can take documents. When there is none, the identity belongs to another
+          // account: stop here and offer to link it, instead of sending documents that the partner can only refuse.
+          const again = await callCustomer<Status>(address, 'global-status').catch(() => null)
+          const onFile = !!again && !/^(none|not_started|)$/.test(String(again.kyc?.status ?? 'none').toLowerCase())
+          if (!onFile) throw e
+          existing = true
         }
       }
       try {
