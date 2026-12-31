@@ -37,7 +37,7 @@ interface Earnings {
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 20, padding: '16px 16px' }
 const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 12px', minHeight: 34, borderRadius: 10, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
 
-/** One headline number: a tinted icon, the label, a big value and a short line under it. Sits half over the dark band at the top. */
+/** One headline number: a tinted icon, the label, a big value and a short line under it.  */
 function Kpi({ icon, title, value, sub, accent, onClick }: { icon: React.ReactNode; title: string; value: string; sub?: string; accent?: string; onClick?: () => void }) {
   const tone = accent ?? 'var(--nan-blue)'
   return (
@@ -169,7 +169,7 @@ export function AdminCommandCentre({ d, busy, onRefresh, goTo }: { d: CommandDat
   const waiting = d.support.open + d.support.inProgress
   return (
     <div style={{ marginBottom: 20 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, color: '#fff' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, color: 'var(--nan-text)' }}>
         <div>
           <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Dashboard</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, opacity: 0.75, marginTop: 2 }}>
@@ -177,7 +177,7 @@ export function AdminCommandCentre({ d, busy, onRefresh, goTo }: { d: CommandDat
             Live · {new Date(d.generatedAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
-        <button type="button" onClick={onRefresh} disabled={busy} style={{ ...ghost, background: 'rgba(255,255,255,0.10)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}><RefreshCw size={13} /> {busy ? 'Refreshing' : 'Refresh'}</button>
+        <button type="button" onClick={onRefresh} disabled={busy} style={ghost}><RefreshCw size={13} /> {busy ? 'Refreshing' : 'Refresh'}</button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(150px, 1fr))', gap: 10, overflowX: 'auto', scrollSnapType: 'x proximity', padding: '2px 2px 14px', margin: '0 -2px 6px', scrollbarWidth: 'none' }}>

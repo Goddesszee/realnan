@@ -1050,7 +1050,6 @@ const TAB_GROUPS: Array<{ id: string; label: string; tabs: Array<{ id: TabId; la
   { id: 'system', label: 'System', tabs: [{ id: 'audit', label: 'Audit Log' }] },
 ]
 
-const NAVY = '#0B1424'
 const ALL_TABS = TAB_GROUPS.flatMap(g => g.tabs.map(t => ({ ...t, group: g.label })))
 
 function AdminDashboardInner() {
@@ -1063,19 +1062,19 @@ function AdminDashboardInner() {
 
   return (
     <div style={{ height: '100dvh', background: 'var(--nan-bg)', fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      {/* Dark top: back, search across every admin page, sign out, and the sections */}
-      <div style={{ background: NAVY, color: '#fff', flexShrink: 0, position: 'relative', zIndex: 50 }}>
+      {/* Top: back, search across every admin page, sign out, and the sections */}
+      <div style={{ background: 'var(--nan-bg)', color: 'var(--nan-text)', borderBottom: `1px solid ${B}`, flexShrink: 0, position: 'relative', zIndex: 50 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px 8px' }}>
           <button onClick={() => setActiveView('home')} aria-label="Back to app"
-            style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
-            <ArrowLeft size={17} color="#fff" />
+            style={{ background: S, border: `1px solid ${B}`, borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <ArrowLeft size={17} color="var(--nan-text)" />
           </button>
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}>
-              <Search size={16} color="rgba(255,255,255,0.6)" aria-hidden />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 20, background: S, border: `1px solid ${B}` }}>
+              <Search size={16} color="var(--nan-text3)" aria-hidden />
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search pages" aria-label="Search admin pages"
                 onKeyDown={e => { if (e.key === 'Enter' && hits[0]) go(hits[0].id) }}
-                style={{ flex: 1, minWidth: 0, height: 38, background: 'transparent', border: 'none', outline: 'none', boxShadow: 'none', padding: 0, color: '#fff', fontSize: 14, fontFamily: SANS }} />
+                style={{ flex: 1, minWidth: 0, height: 38, background: 'transparent', border: 'none', outline: 'none', boxShadow: 'none', padding: 0, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS }} />
             </label>
             {q.trim() && (
               <div role="listbox" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, background: S, color: 'var(--nan-text)', border: `1px solid ${B}`, borderRadius: 16, boxShadow: '0 14px 34px rgba(9,11,16,0.28)', overflow: 'hidden', zIndex: 60 }}>
@@ -1089,8 +1088,8 @@ function AdminDashboardInner() {
             )}
           </div>
           <button onClick={adminLogout} aria-label="Sign out"
-            style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
-            <LogOut size={16} color="#fff" />
+            style={{ background: S, border: `1px solid ${B}`, borderRadius: 19, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <LogOut size={16} color="var(--nan-text)" />
           </button>
         </div>
 
@@ -1104,20 +1103,20 @@ function AdminDashboardInner() {
                 style={{
                   flexShrink: 0, minHeight: 36, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   borderRadius: 18, fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent',
-                  border: `1px solid ${on ? '#fff' : 'rgba(255,255,255,0.16)'}`,
-                  background: on ? '#fff' : 'transparent',
-                  color: on ? NAVY : 'rgba(255,255,255,0.78)',
+                  border: `1px solid ${on ? 'var(--nan-text)' : B}`,
+                  background: on ? 'var(--nan-text)' : 'transparent',
+                  color: on ? 'var(--nan-bg)' : 'var(--nan-text2)',
                 }}>{g.label}</button>
             )
           })}
         </div>
         {group.tabs.length > 1 && (
-          <div role="tablist" aria-label={`${group.label} pages`} style={{ display: 'flex', gap: 22, overflowX: 'auto', padding: '0 16px', scrollbarWidth: 'none', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div role="tablist" aria-label={`${group.label} pages`} style={{ display: 'flex', gap: 22, overflowX: 'auto', padding: '0 16px', scrollbarWidth: 'none', borderTop: `1px solid ${B}` }}>
             {group.tabs.map(t => {
               const on = tab === t.id
               return (
                 <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                  style={{ flexShrink: 0, minHeight: 42, padding: '0 2px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none', border: 'none', borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, color: on ? '#fff' : 'rgba(255,255,255,0.6)', fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{t.label}</button>
+                  style={{ flexShrink: 0, minHeight: 42, padding: '0 2px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none', border: 'none', borderBottom: `2px solid ${on ? 'var(--nan-text)' : 'transparent'}`, color: on ? 'var(--nan-text)' : 'var(--nan-text3)', fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{t.label}</button>
               )
             })}
           </div>
@@ -1125,9 +1124,7 @@ function AdminDashboardInner() {
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
-      {/* The dark band carries on under the headline cards on Overview, so they sit half on it */}
-      {tab === 'overview' && <div aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 132, background: NAVY }} />}
-      <div style={{ position: 'relative', padding: tab === 'overview' ? '6px 16px 40px' : '18px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ position: 'relative', padding: '14px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
 
         {/* ── OVERVIEW ── */}
         {tab === 'overview' && <AdminOverviewPanel goTo={(t) => setTab(t as typeof tab)} />}
