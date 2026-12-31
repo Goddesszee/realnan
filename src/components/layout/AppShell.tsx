@@ -985,7 +985,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: one floating bar, lifted off the bottom edge, with every page in it and Profile attached. */}
+      {/* Mobile bottom nav: a plain full-width bar touching the bottom of the screen. */}
       <BottomNav
         C={C}
         navRef={navRef}
@@ -994,7 +994,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           { id: 'cards', label: 'Cards', Icon: CreditCard, active: navActive('cards'), onClick: () => navTo('cards') },
           business
             ? { id: 'business-report', label: 'Reports', Icon: ChartColumn, active: navActive('business-report'), onClick: () => navTo('business-report') }
-            : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet, active: navActive('agent-wallet'), onClick: () => navTo('agent-wallet'), wide: true },
+            : { id: 'agent-wallet', label: 'Agent', Icon: Bot, active: navActive('agent-wallet'), onClick: () => navTo('agent-wallet') },
           { id: 'more', label: 'More', Icon: LayoutGrid, active: business ? BUSINESS_TOOL_VIEWS.includes(activeView) : activeView === 'more', onClick: () => navTo('more') },
           { id: 'profile', label: 'Profile', Icon: User, active: navActive('profile'), onClick: () => navTo('profile') },
         ]}
