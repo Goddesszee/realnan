@@ -4,7 +4,7 @@
  * a dashed tear line. The Nαn logo and "Borderless payment" sit at the top of the card, so they print with it. No blue header block.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { Lock } from 'lucide-react'
+import { Lock, ShieldCheck } from 'lucide-react'
 import { NanMark } from '../NanMark'
 
 export const PAY = { blue: '#1259F5', ink: '#0B1220', muted: '#6B7280', line: '#E6EAF2', page: '#F3F5F9', tint: 'rgba(18,89,245,0.08)', tintStrong: 'rgba(18,89,245,0.16)' } as const
@@ -29,7 +29,9 @@ export function PayBrand() {
 export function PayPrintStyles() {
   return (
     <style>{`
+      .pay-printonly { display: none; }
       @media print {
+        .pay-printonly { display: block !important; }
         html, body, #root { background: #fff !important; height: auto !important; overflow: visible !important; }
         .pay-noprint, [aria-label="Language"] { display: none !important; }
         .pay-page { background: #fff !important; min-height: 0 !important; overflow: visible !important; }
@@ -130,6 +132,20 @@ export function PayFooter() {
       <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: PAY.muted, fontSize: 11.5 }}>
         <NanMark height={13} color={PAY.muted} />
         <span>Borderless payment · Powered by Nαn</span>
+      </div>
+    </div>
+  )
+}
+
+/** Who is being paid, and the plain safety facts, right under the amount: the name, that the amount is fixed, and that Nαn never asks for a PIN by message. */
+export function PaySafety({ name, handle, fixedAmount = true }: { name: string; handle?: string; fixedAmount?: boolean }) {
+  const clean = handle?.replace(/^@/, '')
+  return (
+    <div className="pay-noprint" role="note" style={{ margin: '0 24px 18px', padding: '10px 12px', borderRadius: 14, background: 'rgba(16,185,129,0.08)', display: 'flex', gap: 10, alignItems: 'flex-start', fontFamily: F }}>
+      <ShieldCheck size={18} color="#047857" aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
+      <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#065F46' }}>
+        <b style={{ fontWeight: 600 }}>You are paying {name}{clean ? ` (@${clean})` : ''}.</b>{' '}
+        {fixedAmount ? 'The amount is set by them and cannot be changed here. ' : ''}Only pay someone you know. Nαn never asks for your PIN by message or call.
       </div>
     </div>
   )

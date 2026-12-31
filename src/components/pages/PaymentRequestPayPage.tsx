@@ -15,9 +15,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { useAppStore, PaymentRequest } from '../../store/appStore'
 import { NanLogo } from '../NanLogo'
-import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
+import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, PaySafety, TearLine } from '../pay/PayParts'
+import { PayMethodPicker } from '../pay/PayMethodPicker'
+import { PayInPanel } from '../pay/PayInPanel'
 import { PayBankDetails } from '../pay/PayBankDetails'
-import { PayNairaPanel } from '../pay/PayNairaPanel'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { usePublicPage } from '../../hooks/usePublicPage'
@@ -79,30 +80,6 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     </div>
   )
   return null
-}
-
-// ── Method tab button ──────────────────────────────────────────────────────────
-function MethodTab({
-  icon, label, active, onClick,
-}: {
-  icon: React.ReactNode; label: string; active: boolean; onClick: () => void
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-        padding: '12px 4px', borderRadius: 12, cursor: 'pointer', transition: 'all 0.15s',
-        background: active ? '#fff' : 'transparent',
-        border: active ? '1px solid #e0e0e0' : '1px solid transparent',
-        boxShadow: active ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-        color: active ? '#111' : '#888',
-      }}
-    >
-      <div style={{ color: active ? BLUE : '#aaa', transition: 'color 0.15s' }}>{icon}</div>
-      <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, fontFamily: F, letterSpacing: '0.01em' }}>{label}</span>
-    </button>
-  )
 }
 
 // ── Connect-wallet panel ───────────────────────────────────────────────────────
@@ -663,6 +640,7 @@ export function PaymentRequestPayPage({
           currency={req.currency}
           chip={req.dueDate && isActive ? <PayChip tone="amber"><Clock size={13} /> Due {new Date(req.dueDate).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</PayChip> : undefined}
         />
+        <PaySafety name={req.creatorName || req.title || 'this person'} handle={(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle} />
         <TearLine />
 
         {/* Request info */}
@@ -700,33 +678,23 @@ export function PaymentRequestPayPage({
               <div style={{ flex: 1, height: 1, background: BDR }} />
             </div>
 
-            {/* Method tabs — 3 primary */}
-            <div style={{ display: 'flex', gap: 6, background: '#F3F5F9', borderRadius: 14, padding: 4, marginBottom: 14 }}>
-              <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
-              <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
-              <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 16, fontWeight: 600, lineHeight: '18px' }}>₦</span>} label="Naira" active={method === 'naira'} onClick={() => setMethod('naira')} />
-              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 600, lineHeight: '18px' }}>N</span>} label="Nαn" active={method === 'nan'} onClick={() => setMethod('nan')} />
-            </div>
-
-            {/* Secondary: QR + Copy */}
-            <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
-              <button onClick={() => setMethod('qr')}
-                style={{ flex: '1 1 auto', minWidth: 0, padding: '0 8px', whiteSpace: 'nowrap', height: 36, borderRadius: 10, cursor: 'pointer', fontFamily: F,
-                  background: method === 'qr' ? BLUE_L : SURF2,
-                  border: `1px solid ${method === 'qr' ? 'rgba(0,102,255,0.35)' : BDR}`,
-                  color: method === 'qr' ? BLUE : '#8A8F9E', fontSize: 12, fontWeight: 600,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                <Smartphone size={13} /> Scan QR
-              </button>
-              <button onClick={() => setMethod('copy')}
-                style={{ flex: '1 1 auto', minWidth: 0, padding: '0 8px', whiteSpace: 'nowrap', height: 36, borderRadius: 10, cursor: 'pointer', fontFamily: F,
-                  background: method === 'copy' ? BLUE_L : SURF2,
-                  border: `1px solid ${method === 'copy' ? 'rgba(0,102,255,0.35)' : BDR}`,
-                  color: method === 'copy' ? BLUE : '#8A8F9E', fontSize: 12, fontWeight: 600,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                <Copy size={13} /> Copy address
-              </button>
+            {/* Three clear choices; everything else is under "More ways to pay" */}
+            <div style={{ marginBottom: 18 }}>
+              <PayMethodPicker
+                active={method}
+                onChange={id => setMethod(id as Method)}
+                primary={[
+                  { id: 'nan', title: 'Pay with my Nαn account', hint: 'Sign in and confirm with your PIN', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>N</span> },
+                  { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
+                  { id: 'card', title: 'Pay by card', hint: 'Debit or credit card', icon: <CreditCard size={18} /> },
+                ]}
+                more={[
+                  { id: 'wallet', label: 'Wallet', icon: <Wallet size={14} /> },
+                  { id: 'universal', label: 'Any chain', icon: <Globe size={14} /> },
+                  { id: 'qr', label: 'Scan QR', icon: <Smartphone size={14} /> },
+                  { id: 'copy', label: 'Copy address', icon: <Copy size={14} /> },
+                ]}
+              />
             </div>
 
             {/* Panel content */}
@@ -738,7 +706,7 @@ export function PaymentRequestPayPage({
             {method === 'copy'   && <CopyPanel req={req} />}
             {method === 'wallet' && <WalletPanel req={req} onSuccess={setSuccessHash} />}
             {method === 'nan'    && <NanPanel req={req} />}
-            {method === 'naira'  && <PayNairaPanel address={req.creatorAddress} amount={req.amount} currency={req.currency} />}
+            {method === 'naira'  && <PayInPanel address={req.creatorAddress} amount={req.amount} currency={req.currency} />}
 
           </div>
         )}

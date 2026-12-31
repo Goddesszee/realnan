@@ -52,7 +52,8 @@ export function PayBankDetails({ address }: { address?: string | null }) {
     </div>
   )
   return (
-    <div style={{ padding: '4px 24px 22px', fontFamily: F }}>
+    // On screen the "Bank transfer" choice shows these one currency at a time; the full list is kept for the printed copy.
+    <div className="pay-printonly" style={{ padding: '4px 24px 22px', fontFamily: F }}>
       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue }}>Other ways to pay: bank transfer</div>
       <div style={{ fontSize: 12.5, color: PAY.muted, lineHeight: 1.5, marginTop: 4 }}>
         Pay by bank transfer to any account below. The money arrives in their Nαn account.

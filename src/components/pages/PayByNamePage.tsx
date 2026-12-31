@@ -28,9 +28,11 @@ import { erc20Abi, isAddress } from 'viem'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
-import { PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
+import { PayDocument, PayFooter, PayIssuer, PayPage, PaySafety, TearLine } from '../pay/PayParts'
 import { PayBankDetails } from '../pay/PayBankDetails'
-import { PayNairaPanel } from '../pay/PayNairaPanel'
+import { PayInPanel } from '../pay/PayInPanel'
+import { PayMethodPicker } from '../pay/PayMethodPicker'
+import { PayWithNan, nanPayUrl } from '../pay/PayWithNan'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { createPublicClient } from 'viem'
@@ -594,7 +596,7 @@ function ProofFailedScreen({ handle, message }: { handle: string; message: strin
 }
 
 // ── Main page ──────────────────────────────────────────────────────────────────
-type PayMethod = 'card' | 'wallet' | 'universal' | 'naira' | 'qr' | 'copy'
+type PayMethod = 'card' | 'wallet' | 'universal' | 'naira' | 'qr' | 'copy' | 'nan'
 type ResolveState = 'loading' | 'found' | 'notfound' | 'noregistry'
 
 function getUrlAmount(): { amount: number; fixed: boolean } {
@@ -629,7 +631,6 @@ export function PayByNamePage({ handle }: { handle: string }) {
   const [proofParam]                    = useState(() => { try { const h = new URLSearchParams(window.location.search).get('proof') ?? ''; return /^0x[0-9a-fA-F]{64}$/.test(h) ? h : '' } catch { return '' } })
   const [proofCheck, setProofCheck]     = useState<'idle' | 'checking' | 'failed'>(proofParam ? 'checking' : 'idle')
   const [proofError, setProofError]     = useState('')
-  const [showMore, setShowMore]         = useState(false)
   // Only payments that arrive from a little before this page opened can be matched to it.
   const [openedAt]                      = useState(() => Date.now() - 10 * 60 * 1000)
 
@@ -714,7 +715,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
 
   // ── Main pay page ──────────────────────────────────────────────────────────
   return (
-    <Shell head={<><PayIssuer label="Pay to" name={`@${cleanHandle}`} initial={cleanHandle[0]} /><div style={{ height: 22 }} /><TearLine /></>} bankFor={toAddress}>
+    <Shell head={<><PayIssuer label="Pay to" name={`@${cleanHandle}`} initial={cleanHandle[0]} /><div style={{ height: 14 }} /><PaySafety name={`@${cleanHandle}`} fixedAmount={fixedAmount} /><TearLine /></>} bankFor={toAddress}>
       {/* Amount */}
       <AmountPicker value={amount} onChange={setAmount} fixed={fixedAmount} />
 
@@ -725,8 +726,27 @@ export function PayByNamePage({ handle }: { handle: string }) {
         </div>
       )}
 
-      {/* Primary CTA: Card */}
+      {/* Three clear choices; every other way is under "More ways to pay" */}
       <div style={{ marginTop: 16 }}>
+        <PayMethodPicker
+          active={method}
+          onChange={id => setMethod(id as PayMethod)}
+          primary={[
+            { id: 'nan', title: 'Pay with my Nαn account', hint: 'Open Nαn and confirm with your PIN', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>N</span> },
+            { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
+            { id: 'card', title: 'Pay by card', hint: 'Debit or credit card', icon: <CreditCard size={18} /> },
+          ]}
+          more={[
+            { id: 'wallet', label: 'Wallet', icon: <Wallet size={14} /> },
+            { id: 'universal', label: 'Any chain', icon: <Globe size={14} /> },
+            { id: 'qr', label: 'Scan QR', icon: <Smartphone size={14} /> },
+            { id: 'copy', label: 'Copy address', icon: <Copy size={14} /> },
+          ]}
+        />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        {method === 'nan' && <PayWithNan name={`@${cleanHandle}`} url={nanPayUrl({ handle: cleanHandle, amount, note })} />}
         {method === 'card' && (
           <OnrampCardPanel toAddress={toAddress} amount={amount} recipientLabel={`@${cleanHandle}`} />
         )}
@@ -737,7 +757,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
           <UniversalPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onSuccess={setSuccessHash} />
         )}
         {method === 'naira' && (
-          <PayNairaPanel address={toAddress} amount={amount} />
+          <PayInPanel address={toAddress} amount={amount} />
         )}
         {method === 'qr' && (
           <QrTab toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={(proof, hash) => setVerified({ proof, hash })} />
@@ -746,68 +766,8 @@ export function PayByNamePage({ handle }: { handle: string }) {
           <CopyAddressPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={(proof, hash) => setVerified({ proof, hash })} />
         )}
 
-        {/* Primary method pills: Card + Wallet + Any Chain */}
-        {method !== 'card' && method !== 'wallet' && method !== 'universal' && method !== 'naira' ? null : (
-          <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
-            {(['card', 'wallet', 'universal', 'naira'] as PayMethod[]).map(id => (
-              <button key={id} onClick={() => setMethod(id)}
-                style={{ flex: 1, height: 40, borderRadius: 10,
-                  background: method === id ? BLUE : SURF2,
-                  color: method === id ? '#fff' : TEXT2,
-                  border: `1px solid ${method === id ? BLUE : BDR}`,
-                  fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: F,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-                  transition: 'all 0.12s' }}>
-                {id === 'card'
-                  ? <><CreditCard size={13} />Card</>
-                  : id === 'wallet'
-                    ? <><Wallet size={13} />Arc</>
-                    : id === 'naira'
-                      ? <>₦ Naira</>
-                      : <><Globe size={13} />Any chain</>}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {(method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
+        {(method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira' || method === 'nan') && (
           <AlreadyPaid toAddress={toAddress} handle={cleanHandle} amount={amount} since={openedAt} onVerified={(proof, hash) => setVerified({ proof, hash })} />
-        )}
-
-        {/* "More options" toggle */}
-        {(method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
-          <button onClick={() => setShowMore(v => !v)}
-            style={{ width: '100%', marginTop: 10, height: 36, borderRadius: 10, background: 'none',
-              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
-              cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center',
-              justifyContent: 'center', gap: 5 }}>
-            {showMore ? <><ChevronUp size={13} />Hide other options</> : <><ChevronDown size={13} />More options (QR, copy address)</>}
-          </button>
-        )}
-
-        {/* Secondary options: QR + Copy */}
-        {showMore && (method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
-          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-            {(['qr', 'copy'] as PayMethod[]).map(id => (
-              <button key={id} onClick={() => setMethod(id)}
-                style={{ flex: 1, height: 40, borderRadius: 10, background: SURF2,
-                  color: TEXT2, border: `1px solid ${BDR}`,
-                  fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: F,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                {id === 'qr' ? <><Smartphone size={14} />Scan QR</> : <><Copy size={14} />Copy</>}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Back button when in QR/copy mode */}
-        {(method === 'qr' || method === 'copy') && (
-          <button onClick={() => { setMethod('card'); setShowMore(false) }}
-            style={{ width: '100%', marginTop: 12, height: 36, borderRadius: 10, background: 'none',
-              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
-              cursor: 'pointer', fontFamily: F }}>
-            ← Back to payment options
-          </button>
         )}
       </div>
 

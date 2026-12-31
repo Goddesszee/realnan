@@ -14,6 +14,7 @@ import { fetchOnchainActivity, fetchOlderActivity, recoverCounterparties, watchA
 import { refreshBalancesNow } from '../lib/balance-refresh'
 import { workspaceNow } from '../lib/workspace-now'
 import { arrivedWhileAway, readLastOpen, stampLastOpen } from '../lib/arrival'
+import { matchRequest, matchSplit, usedHashes } from '../lib/pay-match'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
@@ -42,6 +43,26 @@ function announceArrived(list: ActivityItem[]) {
   if (newest.length > 4) addLocalNotification({ type: 'payment', workspace: 'personal', createdAt: newest[4] ? iso(newest[4].timestamp) : undefined, title: `${newest.length - 4} more payments received`, body: 'Open your history to see them.' })
   // The money went to the personal wallet, so a business workspace is left as it is.
   if (activeView === 'home' && workspaceNow() === 'personal') setActiveView('notifications')
+}
+
+/** A payment that arrives for an open payment request or split share marks it paid, and tells the person who paid. */
+function settleOpenRequests(item: ActivityItem, own: string) {
+  try {
+    const st = useAppStore.getState()
+    const used = usedHashes(st.paymentRequests, st.groupPaymentRequests)
+    const incoming = { amount: item.amount, token: item.token, txHash: item.txHash, timestamp: item.timestamp }
+    const share = matchSplit(st.groupPaymentRequests, incoming, used, own)
+    if (share && item.txHash) {
+      st.markGroupSplitPaid(share.groupId, share.splitId, item.txHash)
+      st.addLocalNotification({ type: 'payment', workspace: 'personal', title: 'Split share paid', body: `${share.name} paid their share of ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}.` })
+      return
+    }
+    const req = matchRequest(st.paymentRequests, incoming, used, own)
+    if (req && item.txHash) {
+      st.markPaymentRequestPaid(req.id, item.txHash, item.amount)
+      st.addLocalNotification({ type: 'payment', workspace: 'personal', title: 'Payment request paid', body: `${req.id ? 'Your request' : 'A request'} for ${req.amount.toFixed(2)} ${req.currency} was paid.` })
+    }
+  } catch { /* marking is a convenience: it never gets in the way of the payment itself */ }
 }
 
 /** A payment the app already recorded without its transaction hash (a bank payout, for one): same time and same value, so it must not be listed twice. */
@@ -123,6 +144,7 @@ export function usePaymentWatcher() {
           const arrivedAway = items.filter(item => !existingKeys.has((item.txHash ?? item.id).toLowerCase()) && existingActivity.length > 0 && item.sign === '+' && item.type === 'received' && arrivedWhileAway(item, lastOpen, existingActivity))
           // History is filled in quietly: no alert for each old payment.
           useAppStore.getState().mergeActivity(items.filter(i => i.sign !== '-' || !recordedWithoutHash(i)).map(({ id: _id, ...rest }) => ({ ...rest, scope: 'personal' as const })))
+          for (const a of arrivedAway) settleOpenRequests(a, address!)
           if (arrivedAway.length > 0) announceArrived(arrivedAway)
           return
         }
@@ -166,6 +188,7 @@ export function usePaymentWatcher() {
               scope: 'personal',
             } as Omit<ActivityItem, 'id'>)
           }
+          settleOpenRequests(item, address!)
           addLocalNotification({
             type: 'payment',
             workspace: 'personal', // the personal wallet received it

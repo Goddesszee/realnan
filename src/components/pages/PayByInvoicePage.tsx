@@ -16,7 +16,9 @@ import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPrintStyles, PayTopBar, TearLine } from '../pay/PayParts'
 import { PayBankDetails } from '../pay/PayBankDetails'
-import { PayNairaPanel } from '../pay/PayNairaPanel'
+import { PayInPanel } from '../pay/PayInPanel'
+import { PayMethodPicker } from '../pay/PayMethodPicker'
+import { PaySafety } from '../pay/PayParts'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { PaymentSuccess } from '../ui/PaymentSuccess'
 import type { ReceiptData } from '../../lib/receipt'
@@ -303,32 +305,24 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         </button>
 
         {/* ── Payment section ── */}
+        <div className="pay-noprint" style={{ margin: '0 -24px' }}><PaySafety name={invoice.businessName || `Invoice ${invoice.number}`} fixedAmount /></div>
         <div className="pay-noprint" style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
           <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 14 }}>Pay with</div>
-            {/* Tab bar */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
-              {([
-                ['card',      <CreditCard key="c" size={14} />, 'Card'],
-                ['address',   <QrCode     key="q" size={14} />, 'Crypto'],
-                ['universal', <Globe      key="u" size={14} />, 'Any chain'],
-                ['naira',     <span key="ng" style={{ fontSize: 15, fontWeight: 600, lineHeight: '14px' }}>₦</span>, 'Naira'],
-                ['nan',       <Wallet     key="n" size={14} />, 'Nαn'],
-              ] as const).map(([id, icon, label]) => (
-                <button key={id} onClick={() => setTab(id)} style={{
-                  height: 54, borderRadius: 12, padding: '0 2px',
-                  background: tab === id ? BLUE : SURF,
-                  color: tab === id ? '#fff' : GREY,
-                  border: `1.5px solid ${tab === id ? BLUE : BORDER}`,
-                  fontSize: 11.5, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
-                  transition: 'all 0.15s',
-                  boxShadow: tab === id ? '0 4px 12px rgba(18,89,245,0.25)' : 'none',
-                }}>
-                  {icon}{label}
-                </button>
-              ))}
-            </div>
+            {/* Three clear choices; the rest are under "More ways to pay" */}
+            <PayMethodPicker
+              active={tab}
+              onChange={id => setTab(id as Tab)}
+              primary={[
+                { id: 'nan', title: 'Pay with my Nαn account', hint: 'Open Nαn and confirm with your PIN', icon: <Wallet size={18} /> },
+                { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
+                { id: 'card', title: 'Pay by card', hint: 'Debit or credit card', icon: <CreditCard size={18} /> },
+              ]}
+              more={[
+                { id: 'universal', label: 'Any chain', icon: <Globe size={14} /> },
+                { id: 'address', label: 'Crypto', icon: <QrCode size={14} /> },
+              ]}
+            />
           </div>
 
           <div style={{ padding: '20px' }}>
@@ -348,7 +342,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             )}
 
             {/* ── Naira tab ── */}
-            {tab === 'naira' && <PayNairaPanel address={invoice.payToAddress} amount={invoice.amountDue} currency={invoice.currency} />}
+            {tab === 'naira' && <PayInPanel address={invoice.payToAddress} amount={invoice.amountDue} currency={invoice.currency} />}
 
             {/* ── Any chain tab ── */}
             {tab === 'universal' && (
