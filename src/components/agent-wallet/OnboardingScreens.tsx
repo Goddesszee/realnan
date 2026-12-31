@@ -304,16 +304,19 @@ export function WelcomeScreen({ onStart, C }: { onStart: (cap: number) => void; 
   const pct = ((cap - CAP_MIN) / (CAP_MAX - CAP_MIN)) * 100
   const track = C.isDark ? 'rgba(255,255,255,0.18)' : '#EAEEF6'
   return (
-    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 520 }}>
+    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', minHeight: 'max(560px, calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px))' }}>
       <style>{`
-        .nan-cap { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border-radius: 6px; outline: none; cursor: pointer; margin: 0; border: 1px solid rgba(120,130,160,0.25); box-sizing: content-box; }
-        .nan-cap::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
-        .nan-cap::-moz-range-thumb { width: 22px; height: 22px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
+        /* The app's global input rules (padding, 46px minimum height, border) would swell a slider into a box, so they are reset here. */
+        input.nan-cap[type="range"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; height: 14px !important; min-height: 0 !important; padding: 0 !important; margin: 0; border: 1px solid rgba(120,130,160,0.28) !important; border-radius: 7px; outline: none; cursor: pointer; }
+        input.nan-cap[type="range"]::-webkit-slider-runnable-track { height: 12px; background: transparent; border: none; }
+        input.nan-cap[type="range"]::-moz-range-track { height: 12px; background: transparent; border: none; }
+        input.nan-cap[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 14px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(18,89,245,0.45); }
+        input.nan-cap[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 14px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(18,89,245,0.45); }
       `}</style>
       <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 4.4dvh, 34px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text }}>How much can your AI spend?</h1>
       <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.4, color: C.t2 }}>It pays from its own separate wallet, up to the cap you set.</p>
 
-      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 0, margin: '14px 0', borderRadius: 40, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E4E8F7'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 22px', textAlign: 'center' }}>
+      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 340, margin: '14px 0', padding: '28px 22px', borderRadius: 40, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E4E8F7'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
         <span style={{ width: 88, height: 88, borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.28)' }}>
           <AgentRobot size={64} mood="wave" label="Nαn AI robot" />
         </span>
