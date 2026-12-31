@@ -294,9 +294,9 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 // ── SCREEN: Welcome (what it does, one tap to start) ─────────────────────────
 
 export const CAP_MIN = 5
-export const CAP_MAX = 500
+export const CAP_MAX = 100
 export const CAP_STEP = 5
-export const CAP_DEFAULT = 50
+export const CAP_DEFAULT = 20
 
 /** The first step: how much the AI may spend. The cap is saved as the wallet's spending limit once it is created. */
 export function WelcomeScreen({ onStart, C }: { onStart: (cap: number) => void; C: ReturnType<typeof useNanTheme> }) {
@@ -306,26 +306,20 @@ export function WelcomeScreen({ onStart, C }: { onStart: (cap: number) => void; 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 520 }}>
       <style>{`
-        .nan-cap { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 7px; outline: none; cursor: pointer; margin: 0; }
+        .nan-cap { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border-radius: 6px; outline: none; cursor: pointer; margin: 0; border: 1px solid rgba(120,130,160,0.25); box-sizing: content-box; }
         .nan-cap::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
         .nan-cap::-moz-range-thumb { width: 22px; height: 22px; border-radius: 13px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(18,89,245,0.4); }
       `}</style>
       <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 4.4dvh, 34px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text }}>How much can your AI spend?</h1>
       <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.4, color: C.t2 }}>It pays from its own separate wallet, up to the cap you set.</p>
 
-      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 0, margin: '14px 0', borderRadius: 32, overflow: 'hidden', background: C.isDark ? C.surf2 : '#EEF3FE', display: 'flex', flexDirection: 'column' }}>
-        {/* The line the robot sits on, with the lighter blue below it */}
-        <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 54, bottom: 0, background: C.isDark ? 'rgba(18,89,245,0.28)' : '#C0D3FD', borderTop: '4px solid #1259F5' }} />
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', paddingTop: 0, marginTop: 10 }}>
-          <span style={{ width: 88, height: 88, borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 22px rgba(18,89,245,0.3)' }}>
-            <AgentRobot size={64} mood="wave" label="Nαn AI robot" />
-          </span>
-        </div>
-        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div aria-live="polite" style={{ fontSize: 'min(84px, 11dvh)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: C.text }}>${cap.toLocaleString('en')}</div>
-          <div style={{ marginTop: 4, fontSize: 16, fontWeight: 600, color: C.text }}>USDC spending cap</div>
-        </div>
-        <div style={{ position: 'relative', padding: '0 22px 26px' }}>
+      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 0, margin: '14px 0', borderRadius: 40, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E4E8F7'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 22px', textAlign: 'center' }}>
+        <span style={{ width: 88, height: 88, borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.28)' }}>
+          <AgentRobot size={64} mood="wave" label="Nαn AI robot" />
+        </span>
+        <div aria-live="polite" style={{ marginTop: 'min(22px, 3dvh)', fontSize: 'min(88px, 11dvh)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: C.text }}>${cap.toLocaleString('en')}</div>
+        <div style={{ marginTop: 6, fontSize: 16, fontWeight: 600, color: C.text }}>USDC spending cap</div>
+        <div style={{ width: '100%', marginTop: 'min(32px, 4dvh)' }}>
           <input className="nan-cap" type="range" min={CAP_MIN} max={CAP_MAX} step={CAP_STEP} value={cap} onChange={e => setCap(Number(e.target.value))} aria-label="Spending cap in USDC"
             style={{ background: `linear-gradient(to right, #1259F5 ${pct}%, ${track} ${pct}%)` }} />
         </div>

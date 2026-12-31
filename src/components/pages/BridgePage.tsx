@@ -37,7 +37,7 @@ import { useAppStore } from '../../store/appStore'
 import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 import { getPasskeyAdapter } from '../CirclePasskeyLogin'
 import { bridgeFee, BRIDGE_FEE_BPS, bpsToPercent } from '../../lib/fees'
-import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/circle-session'
+import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG, sessionExpiredMessage } from '../../lib/circle-session'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { NetworkLogo } from '../ui/NetworkLogo'
@@ -855,14 +855,18 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
     // Circle UCW (email / Google) path
     if (isCircleUser && wagmiAddress === undefined) {
+      // The session token is kept in memory only, so after a reload or a long pause it is empty until the server gives a fresh one.
+      // Ask for it first (quietly), and use that same token for every call below, not the old one from before the refresh.
+      const first = await ensureCircleCreds()
       const authState = useAppStore.getState().auth
-      if (!authState?.userToken) { setErrMsg('Please sign in again to continue. Your money is safe.'); setStatus('error'); return }
+      const sessionToken = first.userToken ?? authState?.userToken
+      if (!authState || !sessionToken) { setErrMsg(sessionExpiredMessage()); setStatus('error'); return }
 
       let resolvedWalletId  = authState.circleWalletId
       let resolvedAddress   = authState.circleWalletAddress
       if (!resolvedWalletId || !resolvedAddress) {
         try {
-          const wr = await fetch('/api/wallet', { headers: { 'x-user-token': authState.userToken } })
+          const wr = await fetch('/api/wallet', { headers: { 'x-user-token': sessionToken } })
           const wd = await safeJson<{ wallets?: { id: string; address: string }[]; error?: string }>(wr)
           const w  = wd.wallets?.[0]
           resolvedWalletId = w?.id
@@ -885,7 +889,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         if (!bc) { setErrMsg(`Bridging from ${fromChain.label} with an email wallet isn't supported yet. Connect MetaMask or another browser wallet instead.`); setStatus('error'); return }
         try {
           const creds = await ensureCircleCreds()
-          const tok = creds.userToken ?? authState.userToken
+          const tok = creds.userToken ?? sessionToken
           const list = async () => {
             const r = await fetch('/api/wallet', { headers: { 'x-user-token': tok } })
             const d = await safeJson<{ wallets?: { id: string; address: string; blockchain?: string; accountType?: string }[]; error?: string }>(r)
@@ -912,7 +916,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               address: w.address,
               walletId: w.id,
               arcWalletId: resolvedWalletId ?? '',
-              userToken: creds.userToken ?? authState.userToken,
+              userToken: creds.userToken ?? sessionToken,
               encryptionKey: creds.encryptionKey,
             })
             return
@@ -933,7 +937,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         if (!dbc) { setErrMsg(`Email wallets can't bridge to ${toChain.label} yet. Connect MetaMask or another browser wallet instead.`); setStatus('error'); return }
         try {
           const creds = await ensureCircleCreds()
-          const tok = creds.userToken ?? authState.userToken
+          const tok = creds.userToken ?? sessionToken
           const listD = async () => {
             const r = await fetch('/api/wallet', { headers: { 'x-user-token': tok } })
             const d = await safeJson<{ wallets?: { id: string; address: string; blockchain?: string; accountType?: string }[]; error?: string }>(r)
@@ -975,7 +979,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         const appId = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
         const sdk = new W3SSdk({ appSettings: { appId } })
         await primeCircleSdk(sdk)
-        sdk.setAuthentication({ userToken: creds.userToken ?? authState.userToken, encryptionKey: creds.encryptionKey })
+        sdk.setAuthentication({ userToken: creds.userToken ?? sessionToken, encryptionKey: creds.encryptionKey })
 
         updateStep('approve', { status: 'active' })
 
@@ -984,7 +988,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'ucw-bridge-stream',
-            userToken: authState.userToken,
+            userToken: creds.userToken ?? sessionToken,
             walletAddress: userAddress,
             walletId,
             fromChain: fromChain.kitName,

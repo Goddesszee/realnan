@@ -572,7 +572,10 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       // forwarder mint to the user's Arc address, so no wallet/gas is needed on the destination.
       const useFwd = srcChain !== dstChain && /^0x[0-9a-fA-F]{40}$/.test(String(recipientAddress ?? ''))
       const isSameChain = srcChain === dstChain
-      const adapter = walletAccountType === 'EOA'
+      // Ask Circle what kind of wallet this is rather than trusting the page: a business wallet is a plain (EOA) account, and
+      // signing it as a smart account fails.
+      const acctType: 'EOA' | 'SCA' = walletAccountType === 'EOA' ? 'EOA' : await ucwAccountType(String(userToken), String(walletId))
+      const adapter = acctType === 'EOA'
         ? await createCircleUserWalletAdapter({
             apiKey: key, userToken,
             wallet: { id: walletId, address: walletAddress as `0x${string}`, accountType: 'EOA', blockchain: toCircleBlockchain(srcChain as never) },
