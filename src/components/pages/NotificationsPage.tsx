@@ -1,6 +1,6 @@
 /**
  * NotificationsPage: three tabs (Transactions, Services, Activities) and a stack of soft cards. Each card has a round icon with a red dot while
- * it is unread, the title, the whole message, and under a thin line the time on the left and "View" on the right. The three dots at the top
+ * it is unread, the title, the whole message, and the time on the left and "View" on the right, which opens the details right there. The three dots at the top
  * mark everything as read or clear what was read. The page header with the back arrow comes from the shell around it.
  */
 import { useEffect, useMemo, useState, type ElementType } from 'react'
@@ -39,6 +39,13 @@ export function stamp(iso: string, now = new Date()): string {
   return `${d.toLocaleDateString('en', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })}, ${time}`
 }
 
+/** "Wed, 31 Dec 2026, 22:42:06": the exact moment, for the details. */
+export function fullDate(iso: string): string {
+  const d = new Date(iso)
+  if (!Number.isFinite(d.getTime())) return ''
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`
+}
+
 /** The picture for a notification: money in, money out, a problem, an invoice, a support reply, or a general update. */
 function kindOf(n: AppNotification): { Icon: ElementType; red: boolean } {
   if (/fail|declin|reject/i.test(n.title)) return { Icon: AlertTriangle, red: true }
@@ -54,6 +61,7 @@ export function NotificationsPage() {
   const { kind, items: notifications, unread: unreadCount } = useVisibleNotifications()
   const [tab, setTab] = useState<Tab>('transactions')
   const [menu, setMenu] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => { void fetchNotifications() }, [fetchNotifications])
 
@@ -79,6 +87,8 @@ export function NotificationsPage() {
     if (n.type === 'payment') return () => setActiveView('activity')
     return null
   }
+  /** What the link in the details says it opens. */
+  const goLabel = (n: AppNotification): string => (n.type === 'invoice_paid' || n.type === 'invoice_claimed' ? 'Open invoice' : n.ticketId ? 'Open conversation' : 'Open in history')
   const view = (n: AppNotification, go: () => void) => { if (!n.read) markNotificationRead(n.id); go() }
 
   return (
@@ -122,29 +132,47 @@ export function NotificationsPage() {
       ) : shown.length === 0 ? (
         <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 14.5, color: 'var(--nan-text2)' }}>Nothing under {TABS.find(t => t.id === tab)?.label} yet.</div>
       ) : (
-        <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {shown.map(n => {
             const { Icon, red } = kindOf(n)
             const go = destination(n)
+            const open = openId === n.id
+            const toggle = () => { if (!n.read) markNotificationRead(n.id); setOpenId(cur => (cur === n.id ? null : n.id)) }
             return (
               <div key={n.id} role="listitem" onClick={() => { if (!n.read) markNotificationRead(n.id) }}
-                style={{ borderRadius: 22, background: 'var(--nan-surface)', padding: '18px 18px 6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span aria-hidden style={{ position: 'relative', width: 44, height: 44, borderRadius: 22, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: red ? 'rgba(239,68,68,0.12)' : 'var(--nan-blue-dim)', color: red ? '#EF4444' : 'var(--nan-blue)' }}>
-                    <Icon size={21} strokeWidth={1.9} />
-                    {!n.read && <span style={{ position: 'absolute', top: -1, right: -1, width: 11, height: 11, borderRadius: '50%', background: '#EF4444', border: '2px solid var(--nan-surface)' }} />}
+                style={{ borderRadius: 16, background: 'var(--nan-surface)', padding: '12px 14px 4px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span aria-hidden style={{ position: 'relative', width: 36, height: 36, borderRadius: 18, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: red ? 'rgba(239,68,68,0.12)' : 'var(--nan-blue-dim)', color: red ? '#EF4444' : 'var(--nan-blue)' }}>
+                    <Icon size={17} strokeWidth={1.9} />
+                    {!n.read && <span style={{ position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: '50%', background: '#EF4444', border: '2px solid var(--nan-surface)' }} />}
                   </span>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--nan-text)', overflowWrap: 'anywhere' }}>{n.title}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', overflowWrap: 'anywhere' }}>{n.title}</span>
                 </div>
-                <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: 'var(--nan-text2)', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{n.body}</div>
-                <div style={{ marginTop: 14, borderTop: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
-                  <span style={{ fontSize: 13.5, color: 'var(--nan-text3)' }}>{stamp(n.createdAt)}</span>
-                  {go && (
-                    <button onClick={e => { e.stopPropagation(); view(n, go) }} aria-label={`View ${n.title}`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 44, minHeight: 44, padding: '0 0 0 12px', border: 'none', background: 'none', color: 'var(--nan-blue)', fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
-                      View <ChevronRight size={17} aria-hidden />
+                <div style={{ marginTop: 6, fontSize: 13.5, lineHeight: 1.45, color: 'var(--nan-text2)', whiteSpace: 'pre-line', overflowWrap: 'anywhere',
+                  ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+                  {open ? n.body : n.body.replace(/\s*\n\s*/g, ' · ')}
+                </div>
+                {open && (
+                  <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--nan-bdr)', fontSize: 13, color: 'var(--nan-text2)', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
+                    <span style={{ color: 'var(--nan-text3)' }}>Type</span><span style={{ color: 'var(--nan-text)' }}>{TABS.find(t => t.id === tabOf(n))?.label.replace(/s$/, '')}</span>
+                    <span style={{ color: 'var(--nan-text3)' }}>When</span><span style={{ color: 'var(--nan-text)' }}>{fullDate(n.createdAt)}</span>
+                    <span style={{ color: 'var(--nan-text3)' }}>Status</span><span style={{ color: 'var(--nan-text)' }}>{n.read ? 'Read' : 'New'}</span>
+                  </div>
+                )}
+                <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 }}>
+                  <span style={{ fontSize: 12.5, color: 'var(--nan-text3)' }}>{stamp(n.createdAt)}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    {open && go && (
+                      <button onClick={e => { e.stopPropagation(); view(n, go) }}
+                        style={{ height: 44, minHeight: 44, margin: '-7px 0', padding: '0 10px', border: 'none', background: 'none', color: 'var(--nan-text2)', fontFamily: SANS, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+                        {goLabel(n)}
+                      </button>
+                    )}
+                    <button onClick={e => { e.stopPropagation(); toggle() }} aria-expanded={open} aria-label={`${open ? 'Hide' : 'View'} details: ${n.title}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 44, minHeight: 44, margin: '-7px 0', padding: '0 0 0 10px', border: 'none', background: 'none', color: 'var(--nan-blue)', fontFamily: SANS, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                      {open ? 'Hide' : 'View'} <ChevronRight size={16} aria-hidden style={{ transform: open ? 'rotate(-90deg)' : 'none', transition: 'transform .15s' }} />
                     </button>
-                  )}
+                  </span>
                 </div>
               </div>
             )

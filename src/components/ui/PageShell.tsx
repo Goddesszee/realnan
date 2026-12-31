@@ -57,7 +57,7 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
               <RoundBack onClick={onBack} />
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
+              {title ? <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1> : null}
             </div>
             {action}
           </div>
