@@ -1,5 +1,5 @@
 /** Your Proxim bank accounts for the Home page: naira plus USD, EUR, GBP, CAD and AED. Quiet when not set up. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { notifyNewDeposits } from '../lib/notify'
 import { readLedger, rememberBankTx } from '../lib/bank-ledger'
 import { callCustomer, fetchCustomerStatus, getToken, settleToWallet, worthSettling, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
@@ -109,6 +109,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   const [balanceError, setBalanceError] = useState('')
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
+  /** The next full read asks Proxim to read the money again (a reload, a reported change, or coming back to the app). */
+  const freshNext = useRef(false)
 
   // Switching account clears the other account's figures at once, so one account's money is never shown under the other's name.
   useEffect(() => {
@@ -165,9 +167,11 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (!on || !s.configured || !getToken(address)) return
       // A business account that is not opened yet has no balance to read. That is not a failure.
       let notOpened = false
-      const ask = (quick: boolean) => callCustomer<Bal>(address, 'balance', { accountKind: kind, ...(quick ? { quick: true } : {}) }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
+      const ask = (quick: boolean, fresh = false) => callCustomer<Bal>(address, 'balance', { accountKind: kind, ...(quick ? { quick: true } : {}), ...(fresh && !quick ? { fresh: true } : {}) }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
       // The money comes first and fast; the full answer (with the history) follows and fills in the rest. Both are asked together, so the slow one never holds the quick one back.
-      const fullAsk = ask(false)
+      // A read caused by a reload, a change Proxim reported or coming back to the app asks Proxim to read the money again; the quiet 90-second read does not.
+      const wantFresh = freshNext.current; freshNext.current = false
+      const fullAsk = ask(false, wantFresh)
       const quickAsk = ask(true)
       const q = await quickAsk
       if (!on) return
@@ -182,10 +186,10 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     const t = setTimeout(() => { void read() }, 0)
     // Proxim tells the server when something changed (a deposit, a payout, an approval). One shared, slow check for that answer replaces
     // re-reading Proxim on a timer: the balance and accounts reload only when the answer moves. A full read every 90 seconds is the safety net.
-    const unwatch = watchChanges(address, kind, () => { if (on) setTick(t => t + 1) })
+    const unwatch = watchChanges(address, kind, () => { if (on) { freshNext.current = true; setTick(t => t + 1) } })
     const id = setInterval(() => { void read() }, 90_000)
     // Coming back to the app (or the tab) reads it straight away, so a new deposit shows without waiting.
-    const back = () => { if (document.visibilityState === 'visible') void read() }
+    const back = () => { if (document.visibilityState === 'visible') { freshNext.current = true; void read() } }
     document.addEventListener('visibilitychange', back)
     window.addEventListener('focus', back)
     return () => { on = false; clearTimeout(t); clearInterval(id); unwatch(); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
@@ -199,7 +203,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
 
   return { debit, balanceError, kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, portfolio, readOnly, transactions, balanceFailed, reload: () => {
     // Proxim can take a moment to show a new deposit or payment, so a reload also reads again a few seconds later.
+    freshNext.current = true
     setTick(t => t + 1)
-    setTimeout(() => setTick(t => t + 1), 4_000)
+    setTimeout(() => { freshNext.current = true; setTick(t => t + 1) }, 4_000)
   } }
 }

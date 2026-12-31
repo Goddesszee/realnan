@@ -1040,7 +1040,7 @@ test('the owner business workspace shows the company USDC even when Proxim answe
       const u = String(url), json = (b: unknown, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { 'content-type': 'application/json' } })
       const r = reply(u)
       if (r) return json(r)
-      if (u.endsWith('/balance')) return json({ success: true, arcUsdc: 0, totalUsdc: 0, fiatBalances: [] })
+      if (u.split('?')[0].endsWith('/balance')) return json({ success: true, arcUsdc: 0, totalUsdc: 0, fiatBalances: [] })
       return json({ success: true, accounts: [] })
     }) as unknown as typeof fetch
     return call({ action: 'balance', address: ME, token: linked.token, accountKind: 'business', fresh: true })
@@ -1052,7 +1052,7 @@ test('the owner business workspace shows the company USDC even when Proxim answe
   r = await run(u => (scoped(u) ? { success: true, accountType: 'business', onchainUsdc: 5.02, fiatBalances: [] } : null))
   expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
   // 3. The business-only read says nothing useful: the whole account is read once and its business block is used.
-  r = await run(u => (scoped(u) ? { success: true, fiatBalances: [] } : u.endsWith('/wallets/-2430174323/balance') ? { success: true, accountType: 'all', arcUsdc: 5.03, byAccount: { personal: { arcUsdc: 0.01 }, business: { arcUsdc: 5.02 } } } : null))
+  r = await run(u => (scoped(u) ? { success: true, fiatBalances: [] } : u.split('?')[0].endsWith('/wallets/-2430174323/balance') ? { success: true, accountType: 'all', arcUsdc: 5.03, byAccount: { personal: { arcUsdc: 0.01 }, business: { arcUsdc: 5.02 } } } : null))
   expect(Number(r.body?.arcUsdc)).toBeCloseTo(5.02, 2)
   // 4. The usual shape (a byAccount block on the business-only read) still counts once.
   r = await run(u => (scoped(u) ? { success: true, byAccount: { business: { arcUsdc: 5.02 } }, fiatBalances: [] } : null))

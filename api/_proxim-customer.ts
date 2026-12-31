@@ -1396,13 +1396,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // `quick`: just the money (the balance, the pockets and the account list), without the slow history and statement reads. The screen asks for this first so the
         // balance shows at once, then asks for the full answer to fill in History. A quick answer is never saved as the full one.
         const quick = b.quick === true
+        // Proxim keeps its own short-lived copy of a balance. It is asked to read the money again (`?refresh=true`, in its docs) whenever the person asked for the
+        // latest figure, or Proxim said something changed since the last read, so a new deposit or a payment shows now and not a few minutes later.
+        let refresh = b.fresh === true && !quick
         if (b.fresh !== true) {
           const saved = await kv.get<unknown>(cacheKey).catch(() => null)
           try {
             const hit = (typeof saved === 'string' ? JSON.parse(saved) : saved) as { at?: number; mark?: number; body?: unknown } | null
             if (hit && typeof hit.at === 'number' && Number(hit.mark ?? 0) >= mark && Date.now() - hit.at < 60_000 && hit.body) return res.status(200).json(hit.body)
+            if (hit && typeof hit.at === 'number' && Number(hit.mark ?? 0) < mark && !quick) refresh = true
           } catch { /* an unreadable saved balance is simply read again */ }
         }
+        const balPath = (id: string | number) => `/wallets/${id}/balance${refresh ? '?refresh=true' : ''}`
         type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown; totalUsd?: number; totalNgn?: number; usdToNgnRate?: number; baseUsdc?: number; gatewayUsdc?: number; fiatHoldingUsd?: number; byAccount?: unknown; linkedIdentity?: boolean }
         // The independent reads go out together, not one after the other: this balance is read often, and each Proxim call takes a moment.
         const linkedWallet = String(uid) !== String(gid)
@@ -1426,10 +1431,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           ? Promise.all([get<Bal>(`/wallets/${ownerId0}/balance?accountType=business`).catch(() => null), get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null)])
           : Promise.resolve(null)
         const [r, own, accRead, ownerBiz] = await Promise.all([
-          readBalanceWithRetry(`/wallets/${gid}/balance`),
+          readBalanceWithRetry(balPath(gid)),
           // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
           // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
-          linkedWallet ? get<Bal>(`/wallets/${uid}/balance`).catch(() => null) : Promise.resolve(null),
+          linkedWallet ? get<Bal>(balPath(uid)).catch(() => null) : Promise.resolve(null),
           accountsRead,
           ownerBizRead,
         ])

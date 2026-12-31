@@ -48,7 +48,7 @@ beforeEach(() => {
     calls.push({ method: init?.method ?? 'GET', url, headers: (init?.headers ?? {}) as Record<string, string>, body: init?.body ? JSON.parse(String(init.body)) : undefined })
     const custom = respond(url, init); if (custom) return custom
     if (url.endsWith('/wallets')) return json({ success: true, userId: -777, addresses: { arc: '0x2222222222222222222222222222222222222222' } }, 201)
-    if (url.endsWith('/wallets/-777/balance')) return json(balance)
+    if (url.split('?')[0].endsWith('/wallets/-777/balance')) return json(balance)
     if (url.includes('/global/accounts/-777') && !url.includes('statements')) return json({ success: true, accounts: [{ currency: 'USC', status: 'active' }, { currency: 'USD', status: 'active', accountNumber: '111' }] })
     if (url.endsWith('/offramp/rates')) return json({ success: true, offRampRate: 1500 })
     if (url.endsWith('/naira/banks/resolve')) return json({ success: true, accountName: 'ADA OKAFOR' })
@@ -317,7 +317,7 @@ test('the personal view of an owner-linked account leaves out business-tagged po
 
 test('a balance read is served from the saved one until money moves or Proxim reports a change, and `fresh` always reads again', async () => {
   const token = await activate()
-  const reads = () => calls.filter(c => c.url.endsWith('/wallets/-777/balance')).length
+  const reads = () => calls.filter(c => c.url.split('?')[0].endsWith('/wallets/-777/balance')).length
   calls = []
   await call({ action: 'balance', address: ME, token })
   const first = reads()
@@ -403,4 +403,33 @@ test('account and identity events never throw, whoever they are for, and unrelat
     await expect(pushAccountEvent(e, { data: { userId: -424242, currency: 'USD' } }, 'wh_t1')).resolves.toBeUndefined()
   }
   await expect(pushAccountEvent('account.ready', null, 'wh_t2')).resolves.toBeUndefined()
+})
+
+const balanceUrls = () => calls.filter(c => /\/wallets\/-777\/balance/.test(c.url)).map(c => c.url)
+
+test('a latest-figure balance read asks Proxim to read the money again; a plain one does not', async () => {
+  const token = await activate()
+  calls = []
+  await call({ action: 'balance', address: ME, token, fresh: true })
+  expect(balanceUrls().some(u => u.endsWith('/balance?refresh=true'))).toBe(true)
+  calls = []; store.clear(); store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 10_000_000)
+  const t2 = await activate()
+  calls = []
+  await call({ action: 'balance', address: ME, token: t2 })
+  expect(balanceUrls().length).toBeGreaterThan(0)
+  expect(balanceUrls().some(u => u.includes('refresh=true'))).toBe(false)
+})
+
+test('a change Proxim reported since the last read makes the next read ask Proxim to read again', async () => {
+  const token = await activate()
+  await call({ action: 'balance', address: ME, token })
+  store.set('proxim:changed:-777', Date.now() + 5_000)
+  calls = []
+  await call({ action: 'balance', address: ME, token })
+  expect(balanceUrls().some(u => u.endsWith('/balance?refresh=true'))).toBe(true)
+  // the quick read stays quick: it never asks Proxim to refresh
+  store.set('proxim:changed:-777', Date.now() + 9_000)
+  calls = []
+  await call({ action: 'balance', address: ME, token, quick: true })
+  expect(balanceUrls().some(u => u.includes('refresh=true'))).toBe(false)
 })
