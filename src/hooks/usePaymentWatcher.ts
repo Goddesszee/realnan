@@ -13,6 +13,7 @@ import { useAppStore, ActivityItem } from '../store/appStore'
 import { fetchOnchainActivity, fetchOlderActivity, recoverCounterparties, watchArcTransfers, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
 import { refreshBalancesNow } from '../lib/balance-refresh'
 import { workspaceNow } from '../lib/workspace-now'
+import { arrivedWhileAway, readLastOpen, stampLastOpen } from '../lib/arrival'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
@@ -66,6 +67,10 @@ export function usePaymentWatcher() {
     const seen: Set<string> = new Set(
       existingActivity.map(a => a.txHash ?? a.id).filter(Boolean)
     )
+    // When the app was last open. Only money that arrived after that is news; everything older is history and is filled in quietly.
+    const lastOpen = readLastOpen(address)
+    const stamp = () => stampLastOpen(address)
+    window.addEventListener('pagehide', stamp)
     let isFirst = true
     let cancelled = false
     let running = false
@@ -97,6 +102,7 @@ export function usePaymentWatcher() {
         const { items, newReceived } = await fetchOnchainActivity(address!, seen, isFirst, !isFirst || existingActivity.length > 0)
         isFirst = false
         if (cancelled) return
+        stamp()
 
         const { addActivity, addLocalNotification, activity, patchActivity } = useAppStore.getState()
 
@@ -114,7 +120,7 @@ export function usePaymentWatcher() {
           const existingKeys = new Set(activity.map((a: ActivityItem) => (a.txHash ?? a.id).toLowerCase()))
           // Money that arrived while the person was away: told once, at the start of this session. A brand new device
           // (nothing saved yet) only fills its history, so a first sign-in is never a flood of alerts.
-          const arrivedAway = items.filter(item => !existingKeys.has((item.txHash ?? item.id).toLowerCase()) && existingActivity.length > 0 && item.sign === '+' && item.type === 'received')
+          const arrivedAway = items.filter(item => !existingKeys.has((item.txHash ?? item.id).toLowerCase()) && existingActivity.length > 0 && item.sign === '+' && item.type === 'received' && arrivedWhileAway(item, lastOpen, existingActivity))
           // History is filled in quietly: no alert for each old payment.
           useAppStore.getState().mergeActivity(items.filter(i => i.sign !== '-' || !recordedWithoutHash(i)).map(({ id: _id, ...rest }) => ({ ...rest, scope: 'personal' as const })))
           if (arrivedAway.length > 0) announceArrived(arrivedAway)
@@ -187,6 +193,7 @@ export function usePaymentWatcher() {
     return () => {
       cancelled = true
       _forceRefresh = null
+      window.removeEventListener('pagehide', stamp)
       clearInterval(timer)
       stopWatching()
     }

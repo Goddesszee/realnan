@@ -12,8 +12,8 @@ import { HistorySummary, type Side } from './HistorySummary'
 import { TxDetailSheet } from './TxDetailSheet'
 import { ActivityDownload } from './ActivityDownload'
 
-type Filter = 'all' | 'income' | 'expenses' | 'pending'
-const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expenses', label: 'Expenses' }, { id: 'pending', label: 'Pending' }]
+type Filter = 'all' | 'income' | 'expenses' | 'pending' | 'failed'
+const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'income', label: 'Income' }, { id: 'expenses', label: 'Expenses' }, { id: 'pending', label: 'Pending' }, { id: 'failed', label: 'Failed' }]
 
 function dayLabel(d: Date): string {
   const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1)
@@ -68,7 +68,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
     const q = query.trim().toLowerCase()
     const list = [...items]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-      .filter(i => filter === 'income' ? i.sign === '+' : filter === 'expenses' ? i.sign !== '+' : filter === 'pending' ? txStatus(i) === 'pending' : true)
+      .filter(i => filter === 'income' ? i.sign === '+' : filter === 'expenses' ? i.sign !== '+' : filter === 'pending' ? txStatus(i) === 'pending' : filter === 'failed' ? txStatus(i) === 'failed' : true)
       .filter(i => !q || [i.counterparty, i.description, label(i), String(i.amount)].some(v => v?.toLowerCase().includes(q)))
     const out: { key: string; label: string; rows: ActivityItem[] }[] = []
     for (const i of list) {
@@ -106,22 +106,22 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, mo
               const on = filter === f.id
               return (
                 <button key={f.id} role="tab" aria-selected={on} onClick={() => pick(f.id)} className="nan-home-hit"
-                  style={{ flex: 1, minWidth: 0, height: 34, minHeight: 0, padding: '0 8px', borderRadius: 17, border: `1px solid ${on ? C.blue : C.bdr}`, fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.blue : cardBg, color: on ? '#fff' : C.text }}>
+                  style={{ flex: 1, minWidth: 0, height: 34, minHeight: 0, padding: '0 4px', borderRadius: 17, border: `1px solid ${on ? C.blue : C.bdr}`, fontFamily: F, fontSize: 'clamp(11.5px, 3.3vw, 13px)', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', background: on ? C.blue : cardBg, color: on ? '#fff' : C.text }}>
                   {f.label}
                 </button>
               )
             })}
           </div>
-          <div style={{ marginTop: 10 }}>
+          {filter !== 'failed' && <div style={{ marginTop: 10 }}>
             <HistorySummary C={C} pending={onlyPending} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
-          </div>
+          </div>}
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '2px 16px 12px' }}>
           <div style={{ margin: '4px 2px 6px', fontSize: 15, fontWeight: 600, color: C.text }}>Transaction history</div>
 
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? 'No transactions here yet' : 'Nothing matches'}</div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? (filter === 'failed' ? 'No failed transactions' : filter === 'pending' ? 'Nothing is pending' : 'No transactions here yet') : 'Nothing matches'}</div>
               {items.length === 0 || !query ? 'When you send or receive money, it shows up here.' : 'Try a different search.'}
             </div>
           ) : groups.map(g => (
