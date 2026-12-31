@@ -433,3 +433,21 @@ test('a change Proxim reported since the last read makes the next read ask Proxi
   await call({ action: 'balance', address: ME, token, quick: true })
   expect(balanceUrls().some(u => u.includes('refresh=true'))).toBe(false)
 })
+
+test('a stolen device token with someone else\'s sign-in cannot start a naira transfer or read its bank details for this wallet', async () => {
+  const token = await activate()
+  respond = url => (url.endsWith('/onramp/bank-transfer') ? json({ success: true, orderId: 'onramp_77', status: 'awaiting_payment', estimatedUsdc: 3.4, rate: 1470, virtualAccount: { bankName: 'Wema', accountNumber: '0123456789', accountName: 'N', amountNgn: 5000, expiresAt: new Date(Date.now() + 3600_000).toISOString() } }) : null)
+  const mine = await call({ action: 'onramp-create', address: ME, token, amountNgn: 5000 })
+  expect(mine.code).toBe(200)
+  const other = '0x1111111111111111111111111111111111111111'
+  const asOther = (body: Record<string, unknown>) => {
+    const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
+    return handleProximCustomer({ method: 'POST', body, headers: { cookie: signedInCookie(store, [other], 'someone-else') } } as never, res as never).then(() => res)
+  }
+  calls = []
+  const create = await asOther({ action: 'onramp-create', address: ME, token, amountNgn: 5000 })
+  expect(create.code).toBe(401)
+  const read = await asOther({ action: 'onramp-order', address: ME, token, id: 'onramp_77' })
+  expect(read.code).toBe(401)
+  expect(calls.length).toBe(0)
+})
