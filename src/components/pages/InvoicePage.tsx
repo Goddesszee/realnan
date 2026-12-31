@@ -284,7 +284,8 @@ export function InvoicePage() {
   const [form,        setForm]        = useState<DraftForm>(() => emptyForm(walletAddress))
   const [errors,      setErrors]      = useState<Partial<Record<keyof DraftForm | 'items', string>>>({})
   const [delConfirm,  setDelConfirm]  = useState<string | null>(null)
-  const [filterStatus, setFilterStatus] = useState<InvoiceStatus | 'all' | 'unpaid'>('all')
+  const [filterStatus] = useState<InvoiceStatus | 'all' | 'unpaid'>('all')
+  const [showAll, setShowAll] = useState(false)
 
   const selected = useMemo(() => invoices.find(i => i.id === selectedId) ?? null, [invoices, selectedId])
   const totals   = useMemo(() => computeTotals(form.items), [form.items])
@@ -478,27 +479,13 @@ export function InvoicePage() {
   // VIEW: LIST
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === 'list') {
-  const openStatuses = ['sent', 'viewed', 'partially_paid', 'overdue']
-  const outstanding = scoped.filter(i => openStatuses.includes(i.status)).reduce((sum, i) => sum + i.amountDue, 0)
-  const fmt0 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const chips: { id: InvoiceStatus | 'all' | 'unpaid'; label: string; n: number }[] = [
-    { id: 'all',     label: 'All',     n: stats.total },
-    { id: 'unpaid',  label: 'Unpaid',  n: stats.unpaid },
-    { id: 'paid',    label: 'Paid',    n: scoped.filter(i => i.status === 'paid').length },
-    { id: 'overdue', label: 'Overdue', n: stats.overdue },
-    { id: 'draft',   label: 'Drafts',  n: scoped.filter(i => i.status === 'draft').length },
-  ]
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
   const startQuick = () => { openNew(); setNewMode('quick') }
-  const startFull = () => { openNew(); setNewMode('full') }
-  // One main action. With nothing yet it sits at the bottom of the screen; once there is a list it sits right under the summary, so the list is never hidden behind it.
+  // One main action, at the bottom of the screen.
   const cta = (
     <div style={{ marginTop: 'auto', padding: desktop ? '16px 0 8px' : '16px 16px calc(16px + env(safe-area-inset-bottom, 0px))' }}>
       <button onClick={startQuick} style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
         Request money
-      </button>
-      <button onClick={startFull} style={{ width: '100%', minHeight: 44, marginTop: 4, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-        Need items, tax and a PDF? Create a full invoice
       </button>
     </div>
   )
@@ -517,45 +504,9 @@ export function InvoicePage() {
           Ask for an amount, share the link and see when it&apos;s paid.
         </p>
 
-        {scoped.length > 0 && (
-          <div style={{ marginTop: 22, padding: '14px 16px', background: SURF, ...look, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: 12.5, color: T2 }}>Waiting to be paid</div>
-              <div style={{ marginTop: 2, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: TEXT }}>{fmt0(outstanding)}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, color: T2 }}>
-              <span><b style={{ color: TEXT }}>{stats.unpaid}</b> unpaid</span>
-              <span><b style={{ color: TEXT }}>{stats.overdue}</b> overdue</span>
-              <span><b style={{ color: TEXT }}>{fmt0(stats.revenue)}</b> collected</span>
-            </div>
-          </div>
-        )}
-
-        {scoped.length > 0 && <div style={{ margin: desktop ? '14px 0 0' : '18px -16px 0' }}>{cta}</div>}
-
-        <div style={{ marginTop: scoped.length > 0 ? 6 : 0 }}>
-      {scoped.length > 0 && (
-        <>
-          <div role="tablist" aria-label="Filter" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 14px', padding: '0 16px', scrollbarWidth: 'none' }}>
-            {chips.map(c => {
-              const on = filterStatus === c.id
-              return (
-                <button key={c.id} role="tab" aria-selected={on} onClick={() => setFilterStatus(c.id)}
-                  style={{ flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 999, border: 'none', background: on ? BLUE : SURF, color: on ? '#fff' : T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', boxShadow: on || C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)' }}>
-                  {c.label} {c.n > 0 && <span style={{ fontSize: 11.5, fontWeight: 600, opacity: on ? 0.85 : 0.55 }}>{c.n}</span>}
-                </button>
-              )
-            })}
-          </div>
-          <button onClick={() => showIncomeStatement(scoped)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
-        </>
-      )}
-
+        <div style={{ marginTop: scoped.length > 0 ? 22 : 0 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {filtered.map(inv => {
+        {filtered.slice(0, showAll ? undefined : 3).map(inv => {
           const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
           const meta = STATUS_META[inv.status] ?? STATUS_META.draft
           const who = (inv.customerName || 'Customer').trim()
@@ -637,13 +588,18 @@ export function InvoicePage() {
           )
         })}
       </div>
-      {filtered.length === 0 && scoped.length > 0 && (
-        <div style={{ textAlign: 'center', padding: '32px 0', color: T3, fontSize: 13 }}>No items match this filter.</div>
+      {filtered.length > 3 && !showAll && (
+        <button onClick={() => setShowAll(true)} style={{ width: '100%', minHeight: 48, marginTop: 8, border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+          Show all {filtered.length}
+        </button>
+      )}
+      {stats.revenue > 0 && (
+        <button onClick={() => showIncomeStatement(scoped)} style={{ minHeight: 44, marginTop: 4, padding: 0, background: 'none', border: 'none', color: T2, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
       )}
         </div>
       </div>
 
-      {scoped.length === 0 && cta}
+      {cta}
     </div>
   )
   }
@@ -875,6 +831,9 @@ export function InvoicePage() {
               <Zap size={15} /> Create &amp; share
             </button>
           </div>
+          <button onClick={() => setNewMode('full')} style={{ minHeight: 44, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+            Need items, tax and a PDF? Create a full invoice
+          </button>
         </div>
       </div>
     )
