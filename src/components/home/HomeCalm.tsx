@@ -130,7 +130,7 @@ export function HomeCalm(p: Props) {
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header on the phone: hello, balance. On desktop the balance stands alone. */}
       {desktop ? <DesktopBalance p={p} /> : (
-      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 56px' : cardMode ? '12px 16px clamp(56px, 8dvh, 66px)' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
+      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 56px' : cardMode ? '12px 16px clamp(50px, 7dvh, 60px)' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
@@ -192,10 +192,10 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <div style={{ marginTop: 18 }} />
+            <div style={{ marginTop: 14 }} />
             <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
-            <div style={{ marginTop: 18 }}>
+            <div style={{ marginTop: 14 }}>
               <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} incomeBars={p.incomeBars} spendBars={p.spendBars} />
             </div>
 

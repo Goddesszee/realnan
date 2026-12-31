@@ -11,7 +11,8 @@ const STANDALONE_ROWS = 3
 function useRows() {
   const [h, setH] = useState(() => (typeof window === 'undefined' ? 700 : window.innerHeight))
   useEffect(() => { const f = () => setH(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
-  return Math.max(STANDALONE_ROWS, Math.min(8, STANDALONE_ROWS + Math.floor((h - 760) / 64)))
+  // Two rows on a short phone, so the Financial overview below is not pushed under the bottom bar.
+  return Math.max(2, Math.min(8, STANDALONE_ROWS + Math.floor((h - 740) / 64)))
 }
 
 /** Latest transactions inside the balance card, with "See all" opening the full page. */

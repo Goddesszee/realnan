@@ -119,15 +119,15 @@ function FlowCard({ C, insight, hidden, pct, bars, caption }: { C: NanTheme; ins
         <span style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, background: C.isDark ? C.bg : '#FFFFFF', color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={15} strokeWidth={2.2} /></span>
         <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
-      <div style={{ marginTop: 6, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
-      <div style={{ marginTop: 3, height: 20, display: 'flex', alignItems: 'center' }}>
+      <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, minHeight: 20 }}>
+        <div style={{ minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
         {pill && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 20, padding: '0 8px', borderRadius: 10, fontSize: 11, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
-            {up ? <ArrowUp size={12} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={12} strokeWidth={2.4} aria-hidden />}{pill.text}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 18, padding: '0 6px', borderRadius: 9, flexShrink: 0, fontSize: 10.5, fontWeight: 600, color: '#fff', background: pill.color, ...NUM }}>
+            {up ? <ArrowUp size={11} strokeWidth={2.4} aria-hidden /> : <ArrowDown size={11} strokeWidth={2.4} aria-hidden />}{pill.text}
           </span>
         )}
       </div>
-      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 4, height: H }}>
+      <div role="img" aria-label={`${insight.label}, ${caption}`} style={{ position: 'relative', marginTop: 8, height: H }}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }}>
           <defs>
             <linearGradient id={`fo${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -155,7 +155,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   const spend = insights.find(i => i.tone === 'spend')
   return (
     <section aria-label="Financial overview" style={{ marginBottom: 6, fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
         <h2 title={caption} style={{ margin: 0, fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Financial overview</h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 18, background: soft, flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {
