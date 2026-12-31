@@ -926,7 +926,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               return (
                 <div style={{
                   padding: dashLike ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
-                  maxWidth: dashLike ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 1140 : activeView === 'business-report' ? 1100 : 860,
+                  maxWidth: dashLike ? 1440 : activeView === 'agent' ? 900 : activeView === 'home' ? 1140 : activeView === 'business-report' ? 1100 : 860,
                   width: '100%',
                   margin: '0 auto',
                   boxSizing: 'border-box',

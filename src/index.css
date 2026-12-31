@@ -2130,3 +2130,29 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
   .nan-fill-wallet, .nan-fill-faucet { min-height: 0; }
   .nan-fill-support { height: calc(100dvh - 200px); }
 }
+
+
+/* ══ DEVICE FIT ═══════════════════════════════════════════════════════════
+   Phones of every size, tablets and big screens. The shell already switches to the sidebar at 769px and centres a 540px column on small tablets;
+   these rules add what was missing: no text inflation when a phone turns, the narrowest phones (folded foldables), and very large screens. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Pictures and wide content never push a page sideways. */
+img, svg, video, canvas { max-width: 100%; }
+
+/* The narrowest screens (a folded foldable is about 280px): tighter padding, smaller type, nothing clipped. */
+@media (max-width: 340px) {
+  .home-bal-num, #homeBalAmt { font-size: 1.8rem !important; }
+  .card { padding: 10px !important; }
+  .nav-btn span, .nav-btn .nl { font-size: 0.6rem !important; }
+  .bottom-nav { padding-left: 2px !important; padding-right: 2px !important; }
+}
+
+/* Tall, narrow phones (about 20:9 and longer): keep the content clear of the rounded corners and the gesture bar. */
+@media (max-width: 480px) and (max-aspect-ratio: 9/19) {
+  #root { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+/* iPad and other tablets held upright: sheets and pickers keep a comfortable width instead of stretching the whole screen. */
+@media (min-width: 481px) and (max-width: 1024px) {
+  div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] > div { max-width: 560px !important; }
+}

@@ -79,10 +79,10 @@ interface Props {
 }
 
 
-/** One action tile inside the white card: icon above the label. The first one (Send) is solid blue, the others a soft blue. */
-function Pill({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
+/** One action tile inside the white card: icon above the label. Send, Add money and Trade are all solid blue. The size follows the screen, so it fits a small phone and a tall one. */
+function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 60, borderRadius: 16, border: 'none', background: primary ? C.blue : C.blueDim, color: primary ? '#fff' : C.blue, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 4px', fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 'clamp(54px, 8dvh, 66px)', borderRadius: 16, border: 'none', background: C.blue, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 4px', fontFamily: F, fontSize: 'clamp(11.5px, 3.4vw, 13.5px)', fontWeight: 600, whiteSpace: 'nowrap' }}>
       <Icon size={19} strokeWidth={1.8} /> {label}
     </button>
   )
@@ -167,7 +167,7 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', flex: 1, marginTop: desktop || cardMode ? 0 : -26, background: sheet, borderRadius: desktop || cardMode ? 0 : '30px 30px 0 0', padding: cardMode ? '0 16px 16px' : '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 8, padding: 8, marginTop: cardMode ? -40 : 0, borderRadius: 24, background: C.isDark ? C.surf : '#FFFFFF', border: desktop || C.isDark ? `1px solid ${C.bdr}` : 'none', boxShadow: desktop || C.isDark ? 'none' : '0 10px 30px rgba(9,11,16,0.12)' }}>
-            <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} primary />
+            <Pill C={C} Icon={Send} label="Send" onClick={p.onSend} />
             <Pill C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
             {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />}
           </div>
