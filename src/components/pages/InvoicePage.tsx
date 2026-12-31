@@ -11,29 +11,24 @@ import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useState, useMemo, useCallback } from 'react'
 import {
-  FileText, Plus, Download, Share2, Printer, Copy,
-  Trash2, X, Check, AlertCircle,
-  ArrowRight, CheckCircle2, Clock, ExternalLink,
-  ChevronDown, Eye, RefreshCw,
+  Plus, X, Check, AlertCircle,
+  ArrowRight, Clock, ExternalLink,
+  ChevronDown, RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, type Invoice, type InvoiceLineItem, type InvoiceStatus, type RecurringTask } from '../../store/appStore'
-import { downloadInvoicePdf, shareInvoice, printInvoice, invoicePaymentLink } from '../../lib/invoice-pdf'
 import { NanDatePicker } from '../ui/NanSelect'
 import { useDisplayCurrency } from '../../lib/display-currency'
 import { showIncomeStatement } from '../../lib/income-statement'
-import { shareOnWhatsApp, invoiceChaseText, isInvoiceOverdue } from '../../lib/whatsapp'
 import { useAccount } from 'wagmi'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
-import { RoundBack as NavBack } from '../ui/RoundBack'
 import { InvoiceStepFlow } from './InvoiceStepFlow'
 import { RequestMoneyFlow } from './RequestMoneyFlow'
-import { RequestDetail } from './RequestDetail'
-import { Brand } from '../../lib/share-sheet'
-import { siWhatsapp } from 'simple-icons'
+import { InvoiceDetailScreen } from './InvoiceDetailScreen'
+import { InvoiceList } from './InvoiceList'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const AMBER = '#F59E0B'
@@ -84,18 +79,6 @@ function computeTotals(items: InvoiceLineItem[]) {
     return s + base * ((i.tax ?? 0) / 100)
   }, 0)
   return { subtotal, discountTotal, taxTotal, total: taxBase + taxTotal }
-}
-
-function makeStatusMeta(blue: string, green: string, red: string, t3: string, surf2: string): Record<InvoiceStatus, { label: string; color: string; bg: string }> {
-  return {
-    draft:          { label: 'Draft',     color: t3,    bg: surf2 },
-    sent:           { label: 'Sent',      color: blue,  bg: 'rgba(18,89,245,0.10)' },
-    viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(18,89,245,0.10)' },
-    partially_paid: { label: 'Partial',   color: AMBER, bg: 'rgba(245,158,11,0.10)' },
-    paid:           { label: 'Paid',      color: green, bg: 'rgba(16,185,129,0.10)' },
-    overdue:        { label: 'Overdue',   color: red,   bg: 'rgba(239,68,68,0.10)' },
-    cancelled:      { label: 'Cancelled', color: t3,    bg: surf2 },
-  }
 }
 
 // ── Shared sub-components ────────────────────────────────────────────────────
@@ -246,7 +229,6 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   const T3    = C.t3
   const GREEN = C.green
   const RED   = C.red
-  const STATUS_META = makeStatusMeta(BLUE, GREEN, RED, T3, SURF2)
 
   const inputBase: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box', padding: '12px 16px', minHeight: 50,
@@ -290,9 +272,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   const [selectedId,  setSelectedId]  = useState<string | null>(null)
   const [form,        setForm]        = useState<DraftForm>(() => emptyForm(walletAddress))
   const [errors,      setErrors]      = useState<Partial<Record<keyof DraftForm | 'items', string>>>({})
-  const [delConfirm,  setDelConfirm]  = useState<string | null>(null)
   const [filterStatus] = useState<InvoiceStatus | 'all' | 'unpaid'>('all')
-  const [showAll, setShowAll] = useState(false)
 
   const selected = useMemo(() => invoices.find(i => i.id === selectedId) ?? null, [invoices, selectedId])
   const totals   = useMemo(() => computeTotals(form.items), [form.items])
@@ -456,12 +436,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
     setView('edit')
   }
 
-  const doShare = (inv: Invoice) => { void shareInvoice(inv) }
 
-  const copyLink = (inv: Invoice) => {
-    const link = invoicePaymentLink(inv)
-    navigator.clipboard.writeText(link).then(() => toast.success('Pay link copied')).catch(() => toast.error('Copy failed'))
-  }
 
   const updateItem = (id: string, patch: Partial<InvoiceLineItem>) =>
     setForm(f => ({ ...f, items: f.items.map(it => it.id === id ? { ...it, ...patch } : it) }))
@@ -487,214 +462,30 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   // VIEW: LIST
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === 'list') {
-  const pageBg = C.isDark ? C.bg : '#FFFFFF'
-  const startNew = () => { openNew() }
-  // One main action. With nothing yet it sits at the bottom of the screen; with a list it follows the list.
-  const cta = (
-    <div style={{ marginTop: scoped.length === 0 ? 'auto' : 20, padding: desktop ? '16px 0 8px' : `0 16px calc(16px + env(safe-area-inset-bottom, 0px))` }}>
-      <button onClick={startNew} className="nan-btn nan-btn-primary nan-btn-lg nan-btn-full">{isRequestPage ? 'Request money' : 'New invoice'}</button>
-    </div>
-  )
-  return (
-    <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: scoped.length === 0 ? 1 : undefined, padding: desktop ? '4px 0 8px' : '8px 16px 8px', display: 'flex', flexDirection: 'column' }}>
-        {!desktop && <div style={{ marginBottom: 14 }}><NavBack onClick={isRequestPage ? startNew : goBackFromInvoices} /></div>}
-        <h1 className="nan-display" style={{ margin: 0, color: TEXT, textWrap: 'balance' }}>
-          {isRequestPage ? <>Get paid with <span style={{ color: BLUE }}>one link.</span></> : <>Send an invoice, <span style={{ color: BLUE }}>get paid.</span></>}
-        </h1>
-        <p className="nan-body" style={{ margin: '8px 0 0', color: T2, maxWidth: 420, textWrap: 'pretty' }}>
-          {isRequestPage ? 'Ask for an amount, share the link and see when it\u2019s paid.' : 'Add items and tax, share the link and see when it\u2019s paid.'}
-        </p>
-
-        <div style={{ marginTop: scoped.length > 0 ? 18 : 0 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {filtered.slice(0, showAll ? undefined : 3).map(inv => {
-          const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
-          const meta = STATUS_META[inv.status] ?? STATUS_META.draft
-          const who = (inv.customerName || 'Customer').trim()
-          const hue = [...who].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 360
-          const amountStr = inv.total.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-          const iconBg = `hsl(${hue},55%,${C.isDark ? '22%' : '88%'})`
-          const iconColor = `hsl(${hue},60%,${C.isDark ? '72%' : '38%'})`
-          const actionBtn: React.CSSProperties = {
-            height: 34, padding: '0 10px', borderRadius: 17,
-            border: '1px solid transparent', background: fieldFill(C.isDark, SURF2), color: T2,
-            fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center',
-            gap: 5, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap', flexShrink: 0,
-          }
-          return (
-            <div key={inv.id} style={{
-              background: SURF, ...look,
-              overflow: 'hidden',
-              display: 'flex',
-            }}>
-              {/* ── Card content ── */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-              {/* ── Clickable row ── */}
-              <button
-                onClick={() => { setSelectedId(inv.id); setView('detail') }}
-                style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', padding: '16px 16px 12px', textAlign: 'left', fontFamily: F, display: 'flex', alignItems: 'center', gap: 12 }}
-              >
-                {/* Avatar */}
-                <div style={{ position: 'relative', width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: iconColor }}>
-                  {who[0]?.toUpperCase() ?? '?'}
-                </div>
-                {/* Name + ref + type pill */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(18,89,245,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                      {isQuick ? 'REQUEST' : 'INVOICE'}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.customerName}</div>
-                  <div style={{ fontSize: 11, color: T3, marginTop: 1 }}>{inv.number}</div>
-                </div>
-                {/* Status dot */}
-                <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', borderRadius: 13, background: meta.bg, fontSize: 12, fontWeight: 600, color: meta.color }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
-                  {meta.label}
-                </span>
-              </button>
-
-              {/* ── Amount + due row ── */}
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, padding: '0 16px 12px', flexWrap: 'wrap' }}>
-                <div style={{ fontSize: 17, fontWeight: 600, color: inv.status === 'paid' ? GREEN : TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-                  {amountStr} <span style={{ fontSize: 11, fontWeight: 500, color: T3 }}>{inv.currency}</span>
-                </div>
-                <div style={{ fontSize: 11, color: inv.status === 'overdue' ? RED : T3 }}>
-                  {inv.amountDue > 0 && inv.amountDue < inv.total ? `${fmtAmt(inv.amountDue, inv.currency)} left · ` : ''}Due {fmtDate(inv.dueDate)}
-                </div>
-              </div>
-
-              {/* ── Action row ── */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: delConfirm === inv.id ? 'wrap' : 'nowrap', gap: 6, padding: '10px 16px 12px', borderTop: `1px solid ${BDR}` }}>
-                <button onClick={() => copyLink(inv)} style={{ ...actionBtn, flex: 1, padding: '0 6px', justifyContent: 'center', background: C.blueDim, borderColor: C.blueBd, color: BLUE }}>
-                  <Copy size={13} style={{ flexShrink: 0 }} /> Copy link
-                </button>
-                <button onClick={() => doShare(inv)} style={{ ...actionBtn, flex: 1, padding: '0 6px', justifyContent: 'center' }}>
-                  <Share2 size={13} style={{ flexShrink: 0 }} /> Share
-                </button>
-                <button onClick={() => printInvoice(inv)} aria-label="Print" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center' }}><Printer size={13} /></button>
-                <button onClick={() => shareOnWhatsApp(invoiceChaseText(inv, invoicePaymentLink(inv)))} aria-label="Send on WhatsApp" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center', color: '#25D366', borderColor: 'rgba(37,211,102,0.3)', background: 'rgba(37,211,102,0.10)' }}><Brand icon={siWhatsapp} size={15} color="#25D366" /></button>
-                {delConfirm === inv.id ? (
-                  <>
-                    <button onClick={() => setDelConfirm(null)} style={actionBtn}>Cancel</button>
-                    <button onClick={() => { removeInvoice(inv.id); setDelConfirm(null); toast.success('Deleted') }} style={{ ...actionBtn, background: RED, borderColor: RED, color: '#fff' }}>Delete</button>
-                  </>
-                ) : (
-                  <button onClick={() => setDelConfirm(inv.id)} aria-label="Delete" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center' }}><Trash2 size={13} /></button>
-                )}
-              </div>
-              </div>{/* end flex-1 content wrapper */}
-            </div>
-          )
-        })}
-      </div>
-      {filtered.length > 3 && !showAll && (
-        <button onClick={() => setShowAll(true)} style={{ width: '100%', minHeight: 48, marginTop: 8, border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
-          Show all {filtered.length}
-        </button>
-      )}
-      {stats.revenue > 0 && (
-        <button onClick={() => showIncomeStatement(scoped)} style={{ minHeight: 44, marginTop: 4, padding: 0, background: 'none', border: 'none', color: T2, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
-      )}
-        </div>
-      </div>
-
-      {cta}
-    </div>
-  )
+    return (
+      <InvoiceList items={filtered} isRequest={isRequestPage} desktop={desktop}
+        onBack={isRequestPage ? openNew : goBackFromInvoices} onOpen={id => { setSelectedId(id); setView('detail') }} onNew={openNew}
+        hasPaid={stats.revenue > 0} onStatement={() => showIncomeStatement(scoped)} />
+    )
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
   // VIEW: DETAIL
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === 'detail' && selected) {
-    const payLink = invoicePaymentLink(selected)
     const isQuick = (selected as Invoice & { mode?: string }).mode === 'quick'
     return (
-      <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
-        {renderHeader(isQuick ? `Request ${selected.number}` : selected.number, () => setView('list'))}
-
-        {isQuick && (
-          <RequestDetail
-            inv={selected}
-            theme={{ surf: SURF, surf2: SURF2, bdr: BDR, blue: BLUE, text: TEXT, t2: T2, t3: T3, green: GREEN, red: RED, statusLabel: (STATUS_META[selected.status] ?? STATUS_META.draft).label }}
-            localApprox={(selected.currency === 'USDC' || selected.currency === 'USD') ? localCcy.approx(selected.total) || undefined : undefined}
-            onUpdate={patch => updateInvoice(selected.id, { ...patch, updatedAt: new Date().toISOString() })}
-            onEdit={() => openEdit(selected)}
-          />
-        )}
-        {!isQuick && <>
-
-        {(() => {
-          const meta = STATUS_META[selected.status] ?? STATUS_META.draft
-          const who = (selected.customerName || 'Customer').trim()
-          const amountStr = selected.total.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-          return (
-            <div style={{ background: SURF, ...look, borderRadius: 20, padding: '16px 16px 14px', marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: BLUE, fontSize: 16, fontWeight: 600 }}>{who[0]?.toUpperCase() ?? '?'}</div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{isQuick ? 'Requesting from' : 'Bill to'}</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, overflowWrap: 'anywhere' }}>{selected.customerName}</div>
-                  {selected.customerEmail && <div style={{ fontSize: 12, color: T3, overflowWrap: 'anywhere' }}>{selected.customerEmail}</div>}
-                </div>
-                <span style={{ flexShrink: 0, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: SURF2, border: `1px solid ${BDR}`, color: T2, fontSize: 12, fontWeight: 600 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: selected.status === 'paid' ? GREEN : selected.status === 'overdue' ? RED : BLUE }} />{meta.label}
-                </span>
-              </div>
-              <div style={{ marginTop: 16, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 'clamp(28px, 9vw, 36px)', fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: T3 }}>{selected.currency}</span>
-              </div>
-              {(selected.currency === 'USDC' || selected.currency === 'USD') && localCcy.approx(selected.total) && (
-                <div style={{ fontSize: 13, color: T3, marginTop: 2 }}>{localCcy.approx(selected.total)}</div>
-              )}
-              {selected.amountDue > 0 && selected.amountDue < selected.total && (
-                <div style={{ fontSize: 13, color: '#F59E0B', marginTop: 4 }}>{fmtAmt(selected.amountDue, selected.currency)} remaining</div>
-              )}
-              <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, display: 'flex', gap: 28 }}>
-                <div><div style={{ fontSize: 12, color: T3 }}>Issued</div><div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginTop: 2 }}>{fmtDate(selected.issueDate)}</div></div>
-                <div><div style={{ fontSize: 12, color: T3 }}>Due</div><div style={{ fontSize: 14, fontWeight: 600, color: selected.status === 'overdue' ? RED : TEXT, marginTop: 2 }}>{fmtDate(selected.dueDate)}</div></div>
-              </div>
-            </div>
-          )
-        })()}
-
-        <div style={{ background: 'rgba(18,89,245,0.06)', border: `1px solid rgba(18,89,245,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginBottom: 8 }}>Payment link</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
-            <button onClick={() => copyLink(selected)} style={{ flexShrink: 0, height: 30, padding: '0 12px', background: BLUE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Copy size={11} /> Copy
-            </button>
-          </div>
-          {((selected as Invoice & { payToNanHandle?: string }).payToNanHandle || selected.payToAddress) && (
-            <div style={{ marginTop: 8, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              {(selected as Invoice & { payToNanHandle?: string }).payToNanHandle && (
-                <span style={{ fontSize: 11, color: BLUE, fontWeight: 600 }}>
-                  @{(selected as Invoice & { payToNanHandle?: string }).payToNanHandle}
-                </span>
-              )}
-              {selected.payToAddress && (
-                <span style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)' }}>
-                  {selected.payToAddress.slice(0, 10)}…{selected.payToAddress.slice(-6)}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {selected.notes && (
-          <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: T2, marginBottom: 4 }}>Note</div>
-            <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>{selected.notes}</div>
-          </div>
-        )}
-
-        {/* ── Autopay toggle ── */}
-        {!business && ['sent', 'viewed', 'partially_paid', 'overdue'].includes(selected.status) && (
+      <InvoiceDetailScreen
+        inv={selected}
+        approx={(selected.currency === 'USDC' || selected.currency === 'USD') ? localCcy.approx(selected.total) : null}
+        onBack={() => setView('list')}
+        onUpdate={patch => updateInvoice(selected.id, { ...patch, updatedAt: new Date().toISOString() })}
+        onEdit={() => openEdit(selected)}
+        onDelete={() => { removeInvoice(selected.id); setView('list'); toast.success('Deleted') }}
+        extra={!isQuick || selected.payments.length > 0 ? (
+          <>
+          {/* ── Autopay toggle ── */}
+          {!isQuick && !business && ['sent', 'viewed', 'partially_paid', 'overdue'].includes(selected.status) && (
           <AutopayToggle
             invoice={selected}
             recurringTasks={recurringTasks}
@@ -753,45 +544,9 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-          {selected.status === 'draft' && (
-            <button onClick={() => updateInvoice(selected.id, { status: 'sent', updatedAt: new Date().toISOString() })} style={{ ...btnPrimary, gridColumn: '1 / -1' }}>
-              <Eye size={15} /> Mark as Sent
-            </button>
-          )}
-          {['sent', 'viewed', 'overdue'].includes(selected.status) && (
-            <button onClick={() => updateInvoice(selected.id, { status: 'paid', amountPaid: selected.total, amountDue: 0, updatedAt: new Date().toISOString() })} style={btnPrimary}>
-              <CheckCircle2 size={15} /> Mark Paid
-            </button>
-          )}
-          {selected.status !== 'cancelled' && selected.status !== 'paid' && (
-            <button onClick={() => updateInvoice(selected.id, { status: 'cancelled', updatedAt: new Date().toISOString() })} style={btnGhost}>
-              <X size={15} /> Cancel
-            </button>
-          )}
-        </div>
-
-        {selected.status !== 'paid' && selected.status !== 'cancelled' && (
-          <button onClick={() => shareOnWhatsApp(invoiceChaseText(selected, payLink))}
-            style={{ width: '100%', height: 48, marginBottom: 10, background: '#25D366', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Brand icon={siWhatsapp} size={18} /> {isInvoiceOverdue(selected) ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}
-          </button>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
-          {[
-            { icon: <Download size={14} />, label: 'Download', action: () => downloadInvoicePdf(selected) },
-            { icon: <Share2 size={14} />, label: 'Share', action: () => doShare(selected) },
-            { icon: <Printer size={14} />, label: 'Print', action: () => printInvoice(selected) },
-            { icon: <FileText size={14} />, label: 'Edit', action: () => openEdit(selected) },
-          ].map(btn => (
-            <button key={btn.label} onClick={btn.action} style={{ height: 44, background: SURF, border: `1px solid ${BDR}`, borderRadius: 11, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
-              {btn.icon} {btn.label}
-            </button>
-          ))}
-        </div>
-        </>}
-      </div>
+          </>
+        ) : undefined}
+      />
     )
   }
 
