@@ -4,7 +4,7 @@ import { BUSINESS_TOOL_VIEWS } from '../home/BusinessTools'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Settings, ChevronRight,
-  Layers, Bot, Wallet, Send,
+  Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
@@ -985,25 +985,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: a floating bar with two pages, a round Nαn blue button in the middle (Send, Add money, Trade), and two more pages. */}
+      {/* Mobile bottom nav: one floating bar, lifted off the bottom edge, with every page in it and Profile attached. */}
       <BottomNav
         C={C}
         navRef={navRef}
-        onOpenMenu={() => setRewardsOpen(false)}
-        left={[
+        items={[
           { id: 'home', label: 'Home', Icon: Home, active: navActive('home'), onClick: () => navTo('home') },
           { id: 'cards', label: 'Cards', Icon: CreditCard, active: navActive('cards'), onClick: () => navTo('cards') },
-        ]}
-        right={[
           business
             ? { id: 'business-report', label: 'Reports', Icon: ChartColumn, active: navActive('business-report'), onClick: () => navTo('business-report') }
-            : { id: 'agent-wallet', label: 'Agent', Icon: Wallet, active: navActive('agent-wallet'), onClick: () => navTo('agent-wallet') },
+            : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet, active: navActive('agent-wallet'), onClick: () => navTo('agent-wallet'), wide: true },
           { id: 'more', label: 'More', Icon: LayoutGrid, active: business ? BUSINESS_TOOL_VIEWS.includes(activeView) : activeView === 'more', onClick: () => navTo('more') },
-        ]}
-        actions={[
-          { id: 'send', label: 'Send', Icon: Send, onClick: () => goFromSearch('send') },
-          { id: 'add-money', label: 'Add money', Icon: Plus, onClick: () => goFromSearch('add-money') },
-          ...(business ? [] : [{ id: 'trade', label: 'Trade', Icon: ArrowLeftRight, onClick: () => go('trade') }]),
+          { id: 'profile', label: 'Profile', Icon: User, active: navActive('profile'), onClick: () => navTo('profile') },
         ]}
       />
 
