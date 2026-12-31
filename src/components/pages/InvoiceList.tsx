@@ -51,13 +51,13 @@ export function InvoiceList({ items, isRequest, desktop, onBack, onOpen, onNew, 
     <div style={{ background: '#FFFFFF', margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, color: TEXT, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, padding: desktop ? '4px 0 8px' : '8px 24px 8px', display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 56 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 52 }}>
           {!desktop && (
             <button type="button" onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
               <ChevronLeft size={26} strokeWidth={2.2} />
             </button>
           )}
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{isRequest ? 'Requests' : 'Invoices'}</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{isRequest ? 'Requests' : 'Invoices'}</h1>
         </div>
 
         {items.length === 0 ? (
@@ -70,14 +70,14 @@ export function InvoiceList({ items, isRequest, desktop, onBack, onOpen, onNew, 
         ) : (
           <>
             {/* Waiting to be paid */}
-            <div style={{ marginTop: 8, borderRadius: 28, background: '#EDF4FF', padding: '20px 24px 22px' }}>
-              <div style={{ fontSize: 16, color: MUTED }}>Waiting to be paid</div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginTop: 4, color: DEEP }}>
-                <span style={{ fontSize: 'clamp(36px, 12vw, 52px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{money(main.amount)}</span>
-                <span style={{ fontSize: 22, fontWeight: 700 }}>{main.currency}</span>
+            <div style={{ marginTop: 4, borderRadius: 22, background: '#EDF4FF', padding: '14px 18px 14px' }}>
+              <div style={{ fontSize: 14, color: MUTED }}>Waiting to be paid</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginTop: 2, color: DEEP }}>
+                <span style={{ fontSize: 'clamp(28px, 9vw, 36px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{money(main.amount)}</span>
+                <span style={{ fontSize: 16, fontWeight: 700 }}>{main.currency}</span>
               </div>
-              {totals.length > 1 && <div style={{ fontSize: 15, color: MUTED, marginTop: 2 }}>{totals.slice(1).map(t => `+ ${money(t.amount)} ${t.currency}`).join('  ')}</div>}
-              <div style={{ fontSize: 16, color: MUTED, marginTop: 4 }}>{count} {noun}{count === 1 ? '' : 's'}</div>
+              {totals.length > 1 && <div style={{ fontSize: 13, color: MUTED, marginTop: 2 }}>{totals.slice(1).map(t => `+ ${money(t.amount)} ${t.currency}`).join('  ')}</div>}
+              <div style={{ fontSize: 13.5, color: MUTED, marginTop: 2 }}>{count} {noun}{count === 1 ? '' : 's'}</div>
             </div>
 
             {/* Rows by group */}
@@ -85,22 +85,22 @@ export function InvoiceList({ items, isRequest, desktop, onBack, onOpen, onNew, 
               const rows = sorted.filter(i => groupOf(i) === g)
               if (rows.length === 0) return null
               return (
-                <section key={g} aria-label={g} style={{ marginTop: 26 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: MUTED, marginBottom: 6 }}>{g}</div>
+                <section key={g} aria-label={g} style={{ marginTop: 16 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: MUTED, marginBottom: 2 }}>{g}</div>
                   {rows.map(inv => {
                     const who = (inv.customerName || 'Customer').trim()
                     const what = inv.notes?.trim() || ((inv as Invoice & { mode?: string }).mode === 'quick' ? '' : inv.items[0]?.name) || inv.number
                     const tail = inv.status === 'paid' ? 'paid' : inv.status === 'cancelled' ? 'cancelled' : inv.dueDate ? `due ${short(inv.dueDate)}` : ''
                     return (
                       <button key={inv.id} type="button" onClick={() => onOpen(inv.id)}
-                        style={{ width: '100%', minHeight: 76, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: F, color: TEXT }}>
-                        <span aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: '#E8EFFD', color: DEEP, fontSize: 20, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{who[0]?.toUpperCase() ?? '?'}</span>
+                        style={{ width: '100%', minHeight: 62, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: F, color: TEXT }}>
+                        <span aria-hidden style={{ width: 42, height: 42, borderRadius: '50%', background: '#E8EFFD', color: DEEP, fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{who[0]?.toUpperCase() ?? '?'}</span>
                         <span style={{ flex: 1, minWidth: 0 }}>
-                          <span style={{ display: 'block', fontSize: 18, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</span>
-                          <span style={{ display: 'block', marginTop: 2, fontSize: 15, color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[what, tail].filter(Boolean).join(' · ')}</span>
+                          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</span>
+                          <span style={{ display: 'block', marginTop: 1, fontSize: 13, color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[what, tail].filter(Boolean).join(' · ')}</span>
                         </span>
-                        <span style={{ fontSize: 18, fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0, color: inv.status === 'cancelled' ? MUTED : TEXT }}>{money(inv.total)}</span>
-                        <ChevronRight size={20} color="#8A94A6" aria-hidden style={{ flexShrink: 0 }} />
+                        <span style={{ fontSize: 15.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0, color: inv.status === 'cancelled' ? MUTED : TEXT }}>{money(inv.total)}</span>
+                        <ChevronRight size={18} color="#8A94A6" aria-hidden style={{ flexShrink: 0 }} />
                       </button>
                     )
                   })}
@@ -115,7 +115,7 @@ export function InvoiceList({ items, isRequest, desktop, onBack, onOpen, onNew, 
       </div>
 
       <div style={{ marginTop: 'auto', padding: desktop ? '16px 0 8px' : '12px 24px calc(16px + env(safe-area-inset-bottom, 0px))' }}>
-        <button type="button" onClick={onNew} style={{ width: '100%', height: 57, borderRadius: 29, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{isRequest ? 'Request money' : 'New invoice'}</button>
+        <button type="button" onClick={onNew} style={{ width: '100%', height: 54, borderRadius: 27, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>{isRequest ? 'Request money' : 'New invoice'}</button>
       </div>
     </div>
   )

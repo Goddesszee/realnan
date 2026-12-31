@@ -4,40 +4,25 @@
  */
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
-import { ArrowRight, CheckCircle2, MessageCircle, Share2 } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, Share2 } from 'lucide-react'
+import { siWhatsapp } from 'simple-icons'
 import { toast } from 'sonner'
 import { useAppStore, type GroupPaymentRequest, type GroupPaymentSplit } from '../../store/appStore'
 import { syncGprCreate } from '../../hooks/useBackendSync'
-import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
-import { shareLink } from '../../lib/share-sheet'
+import { shareLink, Brand } from '../../lib/share-sheet'
 import { SplitBillFlow } from './SplitBillFlow'
 import { shareOnWhatsApp } from '../../lib/whatsapp'
 import { splitMessage, splitLeft } from '../../lib/pay-messages'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
-const cardLook = (dark: boolean, bdr: string): React.CSSProperties => ({
-  border: dark ? `1px solid ${bdr}` : 'none',
-  boxShadow: dark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)',
-  borderRadius: 20,
-})
-
-function RoundBack({ onClick, bg, border, color }: { onClick: () => void; bg: string; border: string; color: string }) {
-  return (
-    <button onClick={onClick} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: bg, border, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
-      <ArrowRight size={18} color={color} style={{ transform: 'rotate(180deg)' }} />
-    </button>
-  )
-}
-
 // ── Split Bill form ──────────────────────────────────────────────────────────
-function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentRequest, onBack, C }: {
+function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentRequest, onBack }: {
   walletAddress: string
   groupPaymentRequests: GroupPaymentRequest[]
   addGroupPaymentRequest: (g: Omit<GroupPaymentRequest, 'id' | 'createdAt' | 'refNumber' | 'status' | 'totalAmount'>) => GroupPaymentRequest
   onBack: () => void
-  C: { SURF: string; SURF2: string; BDR: string; TEXT: string; T2: string; T3: string; BLUE: string; GREEN: string; RED: string; DARK: boolean }
 }) {
   const [title, setTitle]       = useState('')
   const [currency, setCurrency] = useState('USDC')
@@ -109,49 +94,48 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
     void navigator.clipboard.writeText(text).then(() => toast.success('All links copied')).catch(() => toast.error('Could not copy the links'))
   }
 
-  const look = cardLook(C.DARK, C.BDR)
-  const header = (text: string) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
-      <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: C.TEXT, letterSpacing: '-0.03em' }}>{text}</h1>
-    </div>
-  )
-
   if (created) return (
-    <div style={{ fontFamily: F, paddingBottom: 16 }}>
-      {header('Split created')}
-      <div role="status" style={{ background: C.SURF, ...look, padding: 20, marginBottom: 14, textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(16,185,129,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <CheckCircle2 size={26} color={C.GREEN} />
+    <div style={{ fontFamily: F, background: '#FFFFFF', margin: '-12px -16px -20px', minHeight: 'calc(100dvh - var(--nan-nav-h, 72px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', color: '#0A0F24' }}>
+      <div style={{ flex: 1, padding: '8px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 52 }}>
+          <button type="button" onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: '#0A0F24', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronLeft size={26} strokeWidth={2.2} /></button>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Split created</h1>
         </div>
-        <div style={{ fontSize: 17, fontWeight: 600, color: C.TEXT }}>{created.title}</div>
-        <div style={{ fontSize: 13.5, color: C.T2, marginTop: 4 }}>{created.splits.length} people · {total.toFixed(2)} {currency}</div>
-      </div>
-      <div style={{ background: C.SURF, ...look, padding: '4px 16px', marginBottom: 16 }}>
-        {created.splits.map((s2, i) => (
-          <div key={s2.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, borderTop: i === 0 ? 'none' : `1px solid ${C.BDR}` }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(18,89,245,0.10)', color: C.BLUE, fontWeight: 600, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
-              <div style={{ fontSize: 13, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
-            </div>
-            <button onClick={() => sendOne(s2)} aria-label={`Send ${s2.name} their link`}
-              style={{ height: 44, padding: '0 14px', borderRadius: 22, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Share2 size={14} aria-hidden /> Send
-            </button>
-            <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
-              style={{ height: 44, padding: '0 6px', background: 'none', border: 'none', fontSize: 12.5, fontWeight: 600, color: C.T2, cursor: 'pointer', fontFamily: F }}>
-              Copy
-            </button>
+        <div role="status" style={{ marginTop: 4, borderRadius: 22, background: '#EDF4FF', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <CheckCircle2 size={26} color="#15803D" aria-hidden style={{ flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{created.title}</div>
+            <div style={{ fontSize: 13.5, color: '#525C74', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{created.splits.length} {created.splits.length === 1 ? 'person' : 'people'} · {total.toFixed(2)} {currency}</div>
           </div>
-        ))}
+        </div>
+        <div style={{ marginTop: 12 }}>
+          {created.splits.map(s2 => (
+            <div key={s2.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 62, borderBottom: '1px solid #E3E8F4' }}>
+              <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: '50%', background: '#E8EFFD', color: '#1D4ED8', fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
+                <div style={{ fontSize: 13, color: '#525C74', fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
+              </div>
+              <button onClick={() => sendOne(s2)} aria-label={`Send ${s2.name} their link`}
+                style={{ height: 40, padding: '0 14px', borderRadius: 20, background: '#EEF4FF', border: 'none', fontSize: 13.5, fontWeight: 700, color: '#2563EB', cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Share2 size={14} aria-hidden /> Send
+              </button>
+              <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
+                style={{ height: 44, padding: '0 4px', background: 'none', border: 'none', fontSize: 13.5, fontWeight: 700, color: '#525C74', cursor: 'pointer', fontFamily: F }}>
+                Copy
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
-      <button onClick={sendGroup} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <MessageCircle size={17} aria-hidden /> Send to group
-      </button>
-      <button onClick={copyAll} style={{ width: '100%', height: 48, marginTop: 6, background: 'none', border: 'none', fontSize: 14, fontWeight: 600, color: C.T2, cursor: 'pointer', fontFamily: F }}>
-        Copy all links
-      </button>
+      <div style={{ padding: '12px 24px calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+        <button onClick={sendGroup} style={{ width: '100%', height: 54, borderRadius: 27, background: '#2563EB', color: '#fff', border: 'none', fontSize: 17, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          <Brand icon={siWhatsapp} size={20} /> Send to group
+        </button>
+        <button onClick={copyAll} style={{ width: '100%', minHeight: 48, marginTop: 4, background: 'none', border: 'none', fontSize: 16, fontWeight: 700, color: '#2563EB', cursor: 'pointer', fontFamily: F }}>
+          Copy all links
+        </button>
+      </div>
     </div>
   )
 
@@ -167,7 +151,6 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
 }
 
 export function SplitBillPage() {
-  const C = useNanTheme()
   const goBack = useGoBack('split-bill')
   const { address: wagmiAddress } = useAccount()
   const { auth, groupPaymentRequests, addGroupPaymentRequest } = useAppStore()
@@ -178,7 +161,6 @@ export function SplitBillPage() {
       groupPaymentRequests={groupPaymentRequests}
       addGroupPaymentRequest={g => addGroupPaymentRequest(g)}
       onBack={goBack}
-      C={{ SURF: C.surf, SURF2: C.surf2, BDR: C.bdr, TEXT: C.text, T2: C.t2, T3: C.t3, BLUE: C.blue, GREEN: C.green, RED: C.red, DARK: C.isDark }}
     />
   )
 }

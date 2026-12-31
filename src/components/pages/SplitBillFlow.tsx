@@ -4,7 +4,7 @@
  * ends in its own Create, so nothing about how a split is made or shared changes. It covers the whole screen, bottom bar included.
  */
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Delete, Plus, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Delete, Plus, X } from 'lucide-react'
 import { setBackOverride } from '../../lib/back-override'
 import { useVisibleViewport } from './InvoiceStepFlow'
 import { CurrencySheet, pressKey } from './RequestMoneyFlow'
@@ -44,6 +44,8 @@ export interface SplitFlowProps {
 
 const shortName = (n: string) => (/^0x[0-9a-fA-F]{20,}$/.test(n) ? `${n.slice(0, 6)}…${n.slice(-4)}` : n)
 const money = (n: number) => n.toFixed(2)
+/** 2027-01-30 as 01/30/2027, the way the date field reads it. */
+const shownDate = (ymd: string) => { const [y, m, d] = ymd.split('-'); return y && m && d ? `${m}/${d}/${y}` : ymd }
 
 function Avatar({ name, dim }: { name: string; dim?: boolean }) {
   return <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, background: '#EEF4FF', color: BLUE, fontWeight: 600, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: dim ? 0.5 : 1 }}>{(name[0] ?? '?').toUpperCase()}</span>
@@ -176,10 +178,16 @@ export function SplitBillFlow(p: SplitFlowProps) {
                 </div>
               )}
 
-              <div style={{ background: PALE, borderRadius: 20, padding: '0 16px', minHeight: 52, marginTop: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <label htmlFor="nan-split-due" style={{ fontSize: 16, color: MUTED }}>Due date (optional)</label>
-                <input id="nan-split-due" type="date" value={p.dueDate} min={new Date().toISOString().slice(0, 10)} onChange={e => p.setDueDate(e.target.value)} className="nan-bare-input"
-                  style={{ flexShrink: 0, width: 150, minHeight: 44, padding: 0, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', fontFamily: F, fontSize: 15, color: p.dueDate ? TEXT : MUTED }} />
+              <div style={{ position: 'relative', background: PALE, borderRadius: 20, padding: '0 16px', minHeight: 56, marginTop: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <span style={{ fontSize: 16, color: MUTED }}>Due date (optional)</span>
+                <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 15, color: p.dueDate ? TEXT : MUTED, fontVariantNumeric: 'tabular-nums' }}>
+                  {p.dueDate ? shownDate(p.dueDate) : 'mm/dd/yyyy'}
+                  <CalendarDays size={18} color={TEXT} />
+                </span>
+                {/* The real date field covers the whole card, so a tap anywhere on it opens the phone's calendar. */}
+                <input type="date" aria-label="Due date (optional)" value={p.dueDate} min={new Date().toISOString().slice(0, 10)} onChange={e => p.setDueDate(e.target.value)}
+                  onClick={e => { try { e.currentTarget.showPicker?.() } catch { /* the browser opens it on its own */ } }} className="nan-bare-input"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', minHeight: 56, opacity: 0, cursor: 'pointer', border: 'none', margin: 0, fontSize: 16 }} />
               </div>
             </div>
 
