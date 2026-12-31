@@ -86,13 +86,6 @@ function PageLoading() {
 }
 
 
-// Redirect old payment-requests view to the merged invoices page
-function PaymentRequestsRedirect() {
-  const setActiveView = useAppStore(s => s.setActiveView)
-  useEffect(() => { setActiveView('invoices') }, [setActiveView])
-  return null
-}
-
 export default function App() {
   // The admin dashboard has its own address (nanarc.xyz/admin). It asks for the admin password, which the server checks, so nothing opens without it.
   useEffect(() => {
@@ -402,11 +395,11 @@ export default function App() {
         {activeView === 'search' && <SearchPage />}
         {activeView === 'favorites' && <FavoritesPage />}
         {activeView === 'exports' && <ExportsPage />}
-        {activeView === 'payment-requests' && <PaymentRequestsRedirect />}
+        {activeView === 'payment-requests' && <InvoicePage kind="request" />}
         {activeView === 'contacts' && <ContactsPage />}
         {activeView === 'nan-name' && <NanNamePage />}
         {activeView === 'referral' && <ReferralPage />}
-        {activeView === 'invoices' && <InvoicePage />}
+        {activeView === 'invoices' && <InvoicePage kind="invoice" />}
         {activeView === 'payroll' && <BatchPayrollPage />}
         {activeView === 'business-report' && <Suspense fallback={<PageLoading />}><BusinessReportPage /></Suspense>}
         {activeView === 'business-customers' && <BusinessCustomersPage />}

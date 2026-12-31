@@ -4,7 +4,7 @@
  */
 import { useState, type ElementType, type ReactNode } from 'react'
 import { useAccount } from 'wagmi'
-import { AtSign, Banknote, FileDown, FileText, Gift, Layers, Users } from 'lucide-react'
+import { AtSign, Banknote, FileDown, FileText, Gift, Layers, Link2, Users } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { Sheet } from '../cards/Sheet'
 import { NanNameCard } from '../home/NanNameCard'
@@ -52,7 +52,8 @@ export function PersonalMore() {
 
   const rows: RowProps[] = [
     { label: 'Pay link', sub: 'Your link to get paid', icon: disc(AtSign), onClick: () => setPayLinkOpen(true) },
-    { label: 'Request money', sub: 'Ask anyone to pay you by card, bank or Nαn', icon: disc(FileText), onClick: () => setActiveView('invoices') },
+    { label: 'Payment requests', sub: 'Ask anyone to pay you with one link', icon: disc(Link2), onClick: () => setActiveView('payment-requests') },
+    { label: 'Invoices', sub: 'Send itemised invoices and track payment', icon: disc(FileText), onClick: () => setActiveView('invoices') },
     { label: 'Split bill', sub: 'Share the cost with friends', icon: disc(Users), onClick: () => setActiveView('split-bill') },
     { label: 'Nαn AI', sub: 'Ask, pay and plan with your assistant', icon: <AgentRobot size={34} mood="idle" label="Nαn AI robot" />, onClick: () => setActiveView('agent') },
     { label: 'Rewards', sub: 'Earn USDC for inviting friends', icon: disc(Gift), onClick: () => setRewardsOpen(true) },

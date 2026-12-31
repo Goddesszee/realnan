@@ -1,11 +1,11 @@
 /**
- * InvoicePage — unified Invoices & Requests hub.
+ * InvoicePage — the Payment requests page (kind 'request') and the Invoices page (kind 'invoice'). Two screens, one set of records.
  *
  * Quick Request mode  — amount + recipient + note. 10 seconds to create.
  * Full Invoice mode   — business info, line items, tax, Net terms, PDF.
  *
  * Both save as Invoice records (mode: 'quick' | 'full').
- * Payment Requests page is retired; this page replaces it entirely.
+ * Each screen lists and creates only its own kind: a request is a quick one, an invoice is a full one.
  */
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -28,6 +28,7 @@ import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { RoundBack as NavBack } from '../ui/RoundBack'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const AMBER = '#F59E0B'
@@ -224,8 +225,9 @@ function emptyForm(defaultAddress = '', who: SenderDefaults = { businessName: ''
 // ── Native-friendly date input (works on all Android/iOS browsers) ────────────
 // NativeDateInput replaced by NanDatePicker (mobile-friendly bottom sheet)
 
-export function InvoicePage() {
-  const goBackFromInvoices = useGoBack('invoices')
+export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request' }) {
+  const isRequestPage = kind === 'request'
+  const goBackFromInvoices = useGoBack(isRequestPage ? 'payment-requests' : 'invoices')
   // Desktop: the top bar names the page and the sidebar is the way back, so there is no blue header here.
   const desktop = useIsDesktop()
   const C = useNanTheme()
@@ -289,7 +291,8 @@ export function InvoicePage() {
 
   const selected = useMemo(() => invoices.find(i => i.id === selectedId) ?? null, [invoices, selectedId])
   const totals   = useMemo(() => computeTotals(form.items), [form.items])
-  const scoped = useMemo(() => invoices.filter(i => business ? i.workspace === 'business' : i.workspace !== 'business'), [invoices, business])
+  const scoped = useMemo(() => invoices.filter(i => (business ? i.workspace === 'business' : i.workspace !== 'business')
+    && (((i as Invoice & { mode?: string }).mode === 'quick') === isRequestPage)), [invoices, business, isRequestPage])
   const senderName = (business ? ws.info.businessName : '') || profile?.displayName?.trim() || ''
   const senderDefaults = useMemo<SenderDefaults>(() => ({
     businessName: senderName,
@@ -464,7 +467,7 @@ export function InvoicePage() {
     setFilledFor(senderKey)
     setForm(emptyForm(walletAddress, senderDefaults))
     setErrors({})
-    setNewMode('quick')
+    setNewMode(isRequestPage ? 'quick' : 'full')
     setView('new')
   }
 
@@ -480,31 +483,25 @@ export function InvoicePage() {
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === 'list') {
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
-  const startQuick = () => { openNew(); setNewMode('quick') }
-  // One main action, at the bottom of the screen.
+  const startNew = () => { openNew() }
+  // One main action. With nothing yet it sits at the bottom of the screen; with a list it follows the list.
   const cta = (
-    <div style={{ marginTop: 'auto', padding: desktop ? '16px 0 8px' : '16px 16px calc(16px + env(safe-area-inset-bottom, 0px))' }}>
-      <button onClick={startQuick} style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
-        Request money
-      </button>
+    <div style={{ marginTop: scoped.length === 0 ? 'auto' : 20, padding: desktop ? '16px 0 8px' : `0 16px calc(16px + env(safe-area-inset-bottom, 0px))` }}>
+      <button onClick={startNew} className="nan-btn nan-btn-primary nan-btn-lg nan-btn-full">{isRequestPage ? 'Request money' : 'New invoice'}</button>
     </div>
   )
   return (
     <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1, padding: desktop ? '8px 0 24px' : '12px 16px 24px', display: 'flex', flexDirection: 'column' }}>
-        {!desktop && (
-          <button onClick={goBackFromInvoices} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -10, padding: 0, border: 'none', background: 'none', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <ArrowRight size={24} style={{ transform: 'rotate(180deg)' }} />
-          </button>
-        )}
-        <h1 style={{ margin: desktop ? '8px 0 0' : '14px 0 0', fontSize: 'clamp(32px, 9vw, 44px)', fontWeight: 700, lineHeight: 1.08, letterSpacing: '-0.035em', color: TEXT, textWrap: 'balance' }}>
-          Get paid with <span style={{ color: BLUE }}>one link.</span>
+      <div style={{ flex: scoped.length === 0 ? 1 : undefined, padding: desktop ? '4px 0 8px' : '8px 16px 8px', display: 'flex', flexDirection: 'column' }}>
+        {!desktop && <div style={{ marginBottom: 14 }}><NavBack onClick={goBackFromInvoices} /></div>}
+        <h1 className="nan-display" style={{ margin: 0, color: TEXT, textWrap: 'balance' }}>
+          {isRequestPage ? <>Get paid with <span style={{ color: BLUE }}>one link.</span></> : <>Send an invoice, <span style={{ color: BLUE }}>get paid.</span></>}
         </h1>
-        <p style={{ margin: '14px 0 0', fontSize: 17, lineHeight: 1.5, color: T2, maxWidth: 420, textWrap: 'pretty' }}>
-          Ask for an amount, share the link and see when it&apos;s paid.
+        <p className="nan-body" style={{ margin: '8px 0 0', color: T2, maxWidth: 420, textWrap: 'pretty' }}>
+          {isRequestPage ? 'Ask for an amount, share the link and see when it\u2019s paid.' : 'Add items and tax, share the link and see when it\u2019s paid.'}
         </p>
 
-        <div style={{ marginTop: scoped.length > 0 ? 22 : 0 }}>
+        <div style={{ marginTop: scoped.length > 0 ? 18 : 0 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {filtered.slice(0, showAll ? undefined : 3).map(inv => {
           const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
@@ -831,9 +828,6 @@ export function InvoicePage() {
               <Zap size={15} /> Create &amp; share
             </button>
           </div>
-          <button onClick={() => setNewMode('full')} style={{ minHeight: 44, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-            Need items, tax and a PDF? Create a full invoice
-          </button>
         </div>
       </div>
     )

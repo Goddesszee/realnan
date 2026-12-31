@@ -47,7 +47,9 @@ export function NotificationsPage() {
     if (n.type === 'invoice_paid' || n.type === 'invoice_claimed') {
       // Store the invoiceId so InvoicePage can highlight it, then navigate
       if (n.invoiceId) { try { localStorage.setItem('nan_highlight_invoice', n.invoiceId) } catch { /* ignore */ } }
-      setActiveView('invoices')
+      // A quick request opens on the Payment requests page, a full invoice on the Invoices page.
+      const made = n.invoiceId ? useAppStore.getState().invoices.find(i => i.id === n.invoiceId) : undefined
+      setActiveView((made as { mode?: string } | undefined)?.mode === 'quick' ? 'payment-requests' : 'invoices')
     } else if (n.ticketId) {
       setActiveView('support')
     }

@@ -65,7 +65,8 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'verify',      title:'Verify identity',      subtitle:'Unlock bank accounts and cards',     category:'Account',     Icon:BadgeCheck,     iconColor:NAN_BLUE,      action:'verify' },
   { id:'referral',    title:'Refer and earn',       subtitle:'Invite friends',                     category:'Account',     Icon:Users,          iconColor:NAN_BLUE,      action:'referral' },
 
-  { id:'invoices',    title:'Invoices & Requests',  subtitle:'Quick requests and full invoices',    category:'Business',    Icon:FileText,       iconColor:NAN_BLUE,      action:'invoices' },
+  { id:'payment-requests', title:'Payment requests', subtitle:'Ask anyone to pay you with one link', category:'Business',    Icon:FileText,       iconColor:NAN_BLUE,      action:'payment-requests' },
+  { id:'invoices',    title:'Invoices',             subtitle:'Itemised invoices with tax and PDF',  category:'Business',    Icon:FileText,       iconColor:NAN_BLUE,      action:'invoices' },
   { id:'safe-sale',   title:'Sell safely',          subtitle:'Get paid with escrow protection',    category:'Business',    Icon:ShieldCheck,    iconColor:NAN_BLUE,      action:'safe-sale' },
   { id:'payroll',     title:'Batch Payroll',        subtitle:'Send USDC to multiple recipients',   category:'Business',    Icon:Users,          iconColor:NAN_BLUE,      action:'payroll' },
 
@@ -330,7 +331,8 @@ const BUSINESS_SIDEBAR = [
     { id: 'business-report', label: 'Reports',   Icon: ChartColumn, desc: 'Cashflow and insights' },
   ]},
   { title: 'Manage business', items: [
-    { id: 'invoices',           label: 'Invoices & Requests', Icon: FileText,     desc: 'Quick requests and full invoices' },
+    { id: 'payment-requests',   label: 'Payment requests',    Icon: FileText,     desc: 'Ask anyone to pay you with one link' },
+    { id: 'invoices',           label: 'Invoices',            Icon: FileText,     desc: 'Itemised invoices with tax and PDF' },
     { id: 'payroll',            label: 'Batch Payroll',       Icon: Users,        desc: 'Pay several people at once' },
     { id: 'recurring',          label: 'Recurring payments',  Icon: CalendarSync, desc: 'Scheduled payments' },
     { id: 'business-customers', label: 'Customers',           Icon: UserRound,    desc: 'Customers and saved payees' },
@@ -356,7 +358,7 @@ const BUSINESS_SIDEBAR = [
 
 // Names for the top bar, for views whose id is not a good title.
 const VIEW_TITLES: Record<string, string> = {
-  'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
+  'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Payment requests', invoices: 'Invoices',
   trade: 'Trade', swap: 'Trade', bridge: 'Trade', 'business-report': 'Reports', 'business-customers': 'Customers', 'business-account': 'Business account',
   'safe-sale': 'Sell safely', payroll: 'Batch Payroll', recurring: 'Recurring payments', exports: 'Statement', more: 'More',
   accounts: 'Bank accounts', onramp: 'Buy USDC', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
@@ -374,7 +376,8 @@ const SIDEBAR_SECTIONS = [
     { id: 'send',              label: 'Send',             Icon: ArrowRight,  desc: 'Send USDC to any wallet' },
     { id: 'send-abroad',       label: 'Send abroad',      Icon: Globe,       desc: 'Pay people in other countries' },
     { id: 'receive',           label: 'Receive',          Icon: ArrowRight,  desc: 'Share your wallet address' },
-    { id: 'invoices',          label: 'Invoices & Requests', Icon: FileText, desc: 'Quick requests and full invoices' },
+    { id: 'payment-requests',  label: 'Payment requests', Icon: FileText, desc: 'Ask anyone to pay you with one link' },
+    { id: 'invoices',          label: 'Invoices',         Icon: FileText, desc: 'Itemised invoices with tax and PDF' },
     { id: 'activity',          label: 'Transactions',     Icon: Activity,    desc: 'Transaction history' },
   ]},
   { title: 'Finance', items: [
