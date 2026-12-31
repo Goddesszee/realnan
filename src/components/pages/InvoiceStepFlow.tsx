@@ -63,12 +63,6 @@ export function stepErrors(step: 1 | 2, f: FlowForm, total: number): Errs {
   return e
 }
 
-const underline = (error?: string, focus?: boolean): CSSProperties => ({
-  width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '8px 0', border: 'none', borderRadius: 0, outline: 'none', background: 'transparent',
-  borderBottom: `${focus || error ? 2 : 1}px solid ${error ? RED : focus ? BLUE : LINE}`, boxShadow: 'none',
-  fontFamily: F, fontSize: 17, color: TEXT,
-})
-
 function Line({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <div style={{ marginBottom: 22 }}>
@@ -79,25 +73,31 @@ function Line({ label, error, children }: { label: string; error?: string; child
   )
 }
 
+/**
+ * The underline is drawn by the box around the field, and the field itself is the app's "bare" kind (class nan-bare-input): the app's
+ * global field styling gives every other input a grey fill and a rounded box, and only a bare field escapes it reliably.
+ */
+const bare: CSSProperties = { display: 'block', width: '100%', boxSizing: 'border-box', border: 'none', borderRadius: 0, outline: 'none', background: 'transparent', boxShadow: 'none', fontFamily: F, fontSize: 17, color: TEXT }
+
 function Input({ error, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { error?: string }) {
-  const [focus, setFocus] = useState(false)
-  return <input {...p} onFocus={e => { setFocus(true); p.onFocus?.(e) }} onBlur={e => { setFocus(false); p.onBlur?.(e) }} style={underline(error, focus)} />
+  return <div className={`nan-ul${error ? ' nan-ul-err' : ''}`}><input {...p} className="nan-bare-input" style={{ ...bare, height: 48 }} /></div>
 }
 
 function Area({ error, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { error?: string }) {
-  const [focus, setFocus] = useState(false)
-  return <textarea {...p} onFocus={e => { setFocus(true); p.onFocus?.(e) }} onBlur={e => { setFocus(false); p.onBlur?.(e) }} style={{ ...underline(error, focus), resize: 'none', lineHeight: 1.5, minHeight: 72 }} />
+  return <div className={`nan-ul${error ? ' nan-ul-err' : ''}`}><textarea {...p} className="nan-bare-input" style={{ ...bare, resize: 'none', lineHeight: 1.5, minHeight: 72, padding: '10px 0' }} /></div>
 }
 
 const linkBtn: CSSProperties = { minHeight: 44, padding: 0, border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }
 
 /** The visible part of the screen: when the keyboard opens, the button stays above it. */
 export function useVisibleViewport() {
-  const [vp, setVp] = useState<{ top: number; height: number } | null>(null)
+  // `full` is the tallest the visible screen has been, so a screen much shorter than that means the phone's keyboard is up.
+  const [vp, setVp] = useState<{ top: number; height: number; full: number } | null>(null)
   useLayoutEffect(() => {
     const v = window.visualViewport
     if (!v) return
-    const sync = () => setVp({ top: v.offsetTop, height: v.height })
+    let full = 0
+    const sync = () => { full = Math.max(full, v.height, window.innerHeight); setVp({ top: v.offsetTop, height: v.height, full }) }
     sync()
     v.addEventListener('resize', sync); v.addEventListener('scroll', sync)
     return () => { v.removeEventListener('resize', sync); v.removeEventListener('scroll', sync) }
@@ -168,6 +168,7 @@ export function InvoiceStepFlow<T extends FlowForm>({ form, setForm, total, busi
       style={{ position: 'fixed', left: 'var(--nan-desk-left, 0px)', right: 0, zIndex: 1400, background: '#FFFFFF', color: TEXT, fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
         top: vp ? `calc(var(--nan-desk-top, 0px) + ${vp.top}px)` : 'var(--nan-desk-top, 0px)',
         ...(vp ? { height: `calc(${vp.height}px - var(--nan-desk-top, 0px))` } : { bottom: 0 }) }}>
+      <style>{`.nan-ul{border-bottom:1px solid ${LINE}}.nan-ul:focus-within{border-bottom:2px solid ${BLUE}}.nan-ul.nan-ul-err{border-bottom:2px solid ${RED}}`}</style>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         {/* Header: back, title, Save draft */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', minHeight: 56, padding: 'max(0px, env(safe-area-inset-top, 0px)) 12px 0 8px', flexShrink: 0 }}>

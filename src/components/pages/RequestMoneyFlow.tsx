@@ -37,7 +37,8 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
   onCreate: () => void
 }) {
   const vp = useVisibleViewport()
-  const [typing, setTyping] = useState(false)
+  // The number pad hides only while the phone's own keyboard is up (the visible screen is much shorter than it has been), never because a field was once tapped.
+  const typing = !!vp && vp.full - vp.height > 140
   const [pick, setPick] = useState(false)
   const [busy, setBusy] = useState(false)
   const set = (patch: Partial<RequestForm>) => (setForm as unknown as (fn: (f: RequestForm) => RequestForm) => void)(f => ({ ...f, ...patch }))
@@ -61,6 +62,7 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
       top: vp ? `calc(var(--nan-desk-top, 0px) + ${vp.top}px)` : 'var(--nan-desk-top, 0px)',
       ...(vp ? { height: `calc(${vp.height}px - var(--nan-desk-top, 0px))` } : { bottom: 0 }) }}>
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0 24px' }}>
+        <style>{`.nan-rm-row input::placeholder{color:#9AA3B8;opacity:1}`}</style>
         {/* Header */}
         <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center', minHeight: 56, paddingTop: 'max(0px, env(safe-area-inset-top, 0px))', flexShrink: 0 }}>
           <button type="button" onClick={onExit} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -81,16 +83,16 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
         </div>
 
         {/* From and For */}
-        <div style={{ border: `1px solid ${LINE}`, borderRadius: 20, padding: '0 16px', flexShrink: 0 }}>
+        <div className="nan-rm-row" style={{ border: `1px solid ${LINE}`, borderRadius: 20, padding: '0 16px', flexShrink: 0 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 16, borderBottom: `1px solid ${LINE}` }}>
             <span style={{ width: 44, fontSize: 15, color: MUTED }}>From</span>
-            <input value={form.quickRecipient} onChange={e => set({ quickRecipient: e.target.value })} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
-              placeholder="Name or email" autoComplete="off" aria-label="Who is paying (optional)" style={rowInput} />
+            <input value={form.quickRecipient} onChange={e => set({ quickRecipient: e.target.value })}
+              placeholder="Name or email" autoComplete="off" aria-label="Who is paying (optional)" className="nan-bare-input" style={rowInput} />
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ width: 44, fontSize: 15, color: MUTED }}>For</span>
-            <input value={form.quickNote} onChange={e => set({ quickNote: e.target.value })} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
-              placeholder="Dinner, rent, design work" autoComplete="off" aria-label="What it is for (optional)" style={rowInput} />
+            <input value={form.quickNote} onChange={e => set({ quickNote: e.target.value })}
+              placeholder="Dinner, rent, design work" autoComplete="off" aria-label="What it is for (optional)" className="nan-bare-input" style={rowInput} />
           </label>
         </div>
 
@@ -115,19 +117,24 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
         </div>
       </div>
 
-      {pick && (
-        <div onClick={() => setPick(false)} style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(10,15,36,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div role="listbox" aria-label="Currency" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: '24px 24px 0 0', padding: '12px 24px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-            <div style={{ fontSize: 17, fontWeight: 600, padding: '8px 0 12px' }}>Currency</div>
-            {['USDC', 'EURC'].map(c => (
-              <button key={c} type="button" role="option" aria-selected={form.currency === c} onClick={() => { set({ currency: c }); setPick(false) }}
-                style={{ width: '100%', minHeight: 56, border: 'none', borderTop: `1px solid ${LINE}`, background: 'none', color: form.currency === c ? BLUE : TEXT, fontFamily: F, fontSize: 17, fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
-                {c}{form.currency === c ? '  ✓' : ''}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {pick && <CurrencySheet value={form.currency} onPick={c => { set({ currency: c }); setPick(false) }} onClose={() => setPick(false)} />}
+    </div>
+  )
+}
+
+/** The two coins a request can be in, as a sheet from the bottom. */
+export function CurrencySheet({ value, onPick, onClose }: { value: string; onPick: (c: string) => void; onClose: () => void }) {
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(10,15,36,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div role="listbox" aria-label="Currency" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: '24px 24px 0 0', padding: '12px 24px calc(20px + env(safe-area-inset-bottom, 0px))', fontFamily: F, color: TEXT }}>
+        <div style={{ fontSize: 17, fontWeight: 600, padding: '8px 0 12px' }}>Currency</div>
+        {['USDC', 'EURC'].map(c => (
+          <button key={c} type="button" role="option" aria-selected={value === c} onClick={() => onPick(c)}
+            style={{ width: '100%', minHeight: 56, border: 'none', borderTop: `1px solid ${LINE}`, background: 'none', color: value === c ? BLUE : TEXT, fontFamily: F, fontSize: 17, fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
+            {c}{value === c ? '  ✓' : ''}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

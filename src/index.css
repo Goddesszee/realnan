@@ -2156,3 +2156,12 @@ img, svg, video, canvas { max-width: 100%; }
 @media (min-width: 481px) and (max-width: 1024px) {
   div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] > div { max-width: 560px !important; }
 }
+
+/* A textarea that sits inside a box of its own (the new invoice steps draw the underline): no fill, no border, no padding of its own. */
+textarea.nan-bare-input.nan-bare-input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
