@@ -21,7 +21,15 @@ export const normEmail = (e: string) => e.trim().toLowerCase()
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
 export const ADDR_RE = /^0x[0-9a-fA-F]{40}$/
 
-export const SESSION_TTL_SEC = 60 * 60 * 24 * 7
+/**
+ * How long a signed-in session lasts without being used: 30 days. Every visit renews it (see renewSession), so a person who opens the app
+ * now and then stays signed in, through reloads and long gaps, and is only asked to sign in after a month away.
+ */
+export const SESSION_TTL_SEC = 60 * 60 * 24 * 30
+/** The longest any one session can last, however often it is used: 180 days. After that a fresh sign-in is needed. */
+export const SESSION_MAX_SEC = 60 * 60 * 24 * 180
+/** A session is renewed at most this often (12 hours), so opening the app is never a write on every call. */
+export const SESSION_RENEW_AFTER_MS = 12 * 60 * 60 * 1000
 
 /**
  * "Ask me to sign in again": how long a person can be away before the session ends, chosen in Settings. The values are seconds.
@@ -229,7 +237,7 @@ export const publicUser = (u: UserRec) => ({ uid: u.uid, email: u.email, legacy:
 
 // ── sessions ─────────────────────────────────────────────────────────────────
 
-export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string; /** Locked: the person must prove it is them again (device unlock) before any request is served. */ locked?: boolean; /** Seconds of no activity after which the session ends. Absent or 0: no idle limit. */ idleSec?: number; /** When the person was last seen using the app. */ seen?: number }
+export interface SessionRec { uid: string; method: string; createdAt: number; /** When the session was last renewed by a visit (ms). Absent on sessions made before renewal existed. */ renewedAt?: number; ipHash: string; /** Locked: the person must prove it is them again (device unlock) before any request is served. */ locked?: boolean; /** Seconds of no activity after which the session ends. Absent or 0: no idle limit. */ idleSec?: number; /** When the person was last seen using the app. */ seen?: number }
 
 /** The person's saved lock choice, or null if they never set one. */
 export async function loadLockChoice(kv: Kv, uid: string): Promise<number | null> {
@@ -266,8 +274,31 @@ export async function getSession(kv: Kv, req: VercelRequest, opts: { allowLocked
   return { ...rec, sidHash }
 }
 
-/** Seconds left before the 7-day limit, so a rewrite of the session never lengthens it. */
-const remainingSec = (rec: SessionRec) => Math.max(60, Math.ceil((rec.createdAt + SESSION_TTL_SEC * 1000 - Date.now()) / 1000))
+/** Seconds the session has left: 30 days from its last renewal, but never past 180 days from when it began. Pure, so it can be tested. */
+export const sessionSecondsLeft = (rec: Pick<SessionRec, 'createdAt' | 'renewedAt'>, now = Date.now()): number => {
+  const idleEnd = (rec.renewedAt ?? rec.createdAt) + SESSION_TTL_SEC * 1000
+  const hardEnd = rec.createdAt + SESSION_MAX_SEC * 1000
+  return Math.max(60, Math.ceil((Math.min(idleEnd, hardEnd) - now) / 1000))
+}
+const remainingSec = (rec: SessionRec) => sessionSecondsLeft(rec)
+
+/**
+ * The person has opened the app again: their session lasts another 30 days (up to 180 in all) and the cookie is renewed to match.
+ * Done at most every 12 hours. A locked session is not renewed (it is waiting for the phone's lock), and one past its hard end is left to finish.
+ */
+export async function renewSession(kv: Kv, req: VercelRequest, res: VercelResponse, s: SessionRec & { sidHash: string }, now = Date.now()): Promise<boolean> {
+  if (s.locked) return false
+  if (now - (s.renewedAt ?? s.createdAt) < SESSION_RENEW_AFTER_MS) return false
+  if (now >= s.createdAt + SESSION_MAX_SEC * 1000) return false
+  const sid = readCookie(req, cookieName(req))
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(sid)) return false
+  const { sidHash, ...rec } = s
+  const next: SessionRec = { ...rec, renewedAt: now }
+  const left = sessionSecondsLeft(next, now)
+  await kv.set(`auth:sess:${sidHash}`, next, { ex: left })
+  setSessionCookie(req, res, sid, left)
+  return true
+}
 
 /** The person is using the app: moves "last seen" forward (at most every 30 seconds). Only sessions with an idle limit need it. */
 export async function touchSession(kv: Kv, s: SessionRec & { sidHash: string }): Promise<void> {
@@ -315,6 +346,12 @@ export interface CircleCreds {
   refreshedAt?: number
 }
 
+/**
+ * How long the server keeps a person's saved Circle session: 90 days. Circle itself ends a session that is not renewed within 14 days, and the
+ * daily background renewal keeps it alive well inside that, so this only decides how long a record outlives a stretch of failed renewals.
+ */
+export const CIRCLE_CREDS_TTL_SEC = 60 * 60 * 24 * 90
+
 /** Everyone who has a saved Circle session, so the background refresh knows whom to look at. */
 export const CIRCLE_INDEX_KEY = 'auth:circle:index'
 
@@ -325,7 +362,7 @@ export const CIRCLE_INDEX_KEY = 'auth:circle:index'
 export const saveCircleCreds = async (kv: Kv, uid: string, c: CircleCreds, o: { background?: boolean; now?: number } = {}) => {
   const now = o.now ?? Date.now()
   const rec: CircleCreds = { ...c, refreshedAt: now, activeAt: o.background ? c.activeAt ?? now : now }
-  await kv.set(`auth:circle:${uid}`, seal(rec), { ex: 60 * 60 * 24 * 30 })
+  await kv.set(`auth:circle:${uid}`, seal(rec), { ex: CIRCLE_CREDS_TTL_SEC })
   await Promise.resolve().then(() => kv.sadd(CIRCLE_INDEX_KEY, uid)).catch(() => undefined)
 }
 export const loadCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circle:${uid}`))

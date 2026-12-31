@@ -122,14 +122,24 @@ export interface SessionTrouble {
   activeDaysAgo?: number
   hasRefreshToken?: boolean
   hasDeviceId?: boolean
+  /** How the account was made and how this visit signed in, so "never had a wallet session" can be told from "lost it". */
+  methods?: string[]
+  signedInWith?: string
+  accountDaysOld?: number
 }
 
 const SESSION_REASONS: Record<string, string[]> = {
-  no_saved_session: ['The server has no saved wallet session for this person (it ended after 30 days, or they signed in a different way and never completed the email or Google step).', 'They need to sign in once with their email code or Google.'],
+  no_saved_session: ['The server has no saved wallet session for this person.', 'They need to sign in once with their email code or Google, which saves one that is then renewed every few days.'],
   missing_refresh_token: ['The wallet session was saved without a refresh token, so it cannot be renewed after a reload.', 'Every payment then asks them to sign in again until they do a full email-code or Google sign-in.'],
   missing_device_id: ['The wallet session was saved without the browser\'s device id, so it cannot be renewed.', 'A full email-code or Google sign-in on this browser saves it again.'],
   circle_refused: ['Circle refused to renew the session: it is older than 14 days, was already renewed from another place, or its device id no longer matches.', 'They need to sign in again with their email code or Google. Check the code Circle gave above.'],
   circle_returned_nothing: ['Circle answered the renewal without a new session.', 'A fresh sign-in fixes it. If it repeats, tell Circle with the time and the person\'s wallet.'],
+}
+
+/** What the account's sign-in methods say about why there is no saved session. Pure, so it can be tested. */
+export function noSessionCause(methods: string[]): string {
+  if (methods.includes('circle')) return 'They have signed in with an email code or Google before, so a session was saved once: it was removed after sign-out or ended after a long gap, and a new sign-in saves it again.'
+  return `This account was made with ${methods.join(', ') || 'another method'} and has never completed the email-code or Google step, so no wallet session was ever saved. This is not a lost session: they need that sign-in once.`
 }
 
 /** Tells the owner that a person's wallet session could not be renewed, which is what makes a payment ask them to sign in again. Never throws. */
@@ -145,7 +155,9 @@ export async function watchCircleSession(t: SessionTrouble): Promise<void> {
       `Reason: ${t.reason}${t.detail ? ` (${t.detail.replace(/\s+/g, ' ').slice(0, 200)})` : ''}`,
       `Saved refresh token: ${t.hasRefreshToken === undefined ? 'unknown' : t.hasRefreshToken ? 'yes' : 'NO'} · device id: ${t.hasDeviceId === undefined ? 'unknown' : t.hasDeviceId ? 'yes' : 'NO'}`,
       t.savedDaysAgo !== undefined ? `Session last saved: ${t.savedDaysAgo} day(s) ago${t.activeDaysAgo !== undefined ? ` · last active ${t.activeDaysAgo} day(s) ago` : ''}` : '',
+      t.methods ? `Account made with: ${t.methods.join(', ') || 'unknown'}${t.signedInWith ? ` · this visit signed in with: ${t.signedInWith}` : ''}${t.accountDaysOld !== undefined ? ` · account is ${t.accountDaysOld} day(s) old` : ''}` : '',
       'Possible reasons:',
+      ...(t.reason === 'no_saved_session' && t.methods ? [noSessionCause(t.methods)] : []).map(r => `- ${r}`),
       ...(SESSION_REASONS[t.reason] ?? ['See the reason above.']).map(r => `- ${r}`),
     ], { key: `circlesess:${t.address ?? email}:${t.reason}`, quietSeconds: 3600 })
   } catch { /* the watch never affects sign-in */ }

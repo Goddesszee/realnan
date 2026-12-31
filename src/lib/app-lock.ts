@@ -12,14 +12,14 @@ import { AuthError, lockSessionServer, saveLockChoice, signOutServer } from './a
 import { forgetDeviceKey, hasDeviceKey } from './device-unlock'
 import { useAppStore } from '../store/appStore'
 
-/** Seconds. 1 = as soon as the person leaves, 0 = never (the 7-day session limit still applies). */
+/** Seconds. 1 = as soon as the person leaves, 0 = never (the 180-day session limit still applies). */
 export const LOCK_OPTIONS: { value: number; label: string; sub: string }[] = [
   { value: 1, label: 'As soon as I leave', sub: 'Sign in every time you come back' },
   { value: 60, label: 'After 1 minute', sub: 'Away for more than a minute' },
   { value: 300, label: 'After 5 minutes', sub: 'Recommended' },
   { value: 900, label: 'After 15 minutes', sub: 'Away for more than 15 minutes' },
   { value: 3600, label: 'After 1 hour', sub: 'Away for more than an hour' },
-  { value: 0, label: 'Never', sub: 'Stay signed in for 7 days' },
+  { value: 0, label: 'Never', sub: 'Stay signed in while you keep using the app' },
 ]
 export const DEFAULT_LOCK = 300
 

@@ -18,7 +18,7 @@ import { getRedis } from './_redis.js'
 import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
-  ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
+  ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, renewSession, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
   isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, loadAgentCircleCreds, saveAgentCircleCreds, dropAgentCircleCreds, claimWallet, claimMessage, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
   sessionCookie, seal, sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, unseal, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
@@ -169,6 +169,8 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (s?.locked) return res.status(200).json({ authenticated: false, locked: true })
       const u = s ? await getUser(kv, s.uid) : null
       if (!s || !u) return res.status(200).json({ authenticated: false })
+      // Opening the app is use: the session lasts another 30 days, so a reload or a return after a few weeks does not ask for a sign-in.
+      await renewSession(kv, req, res, s).catch(() => false)
       const circle = await loadCircleCreds(kv, u.uid)
       const biz = await loadBizCircleCreds(kv, u.uid)
       const agent = await loadAgentCircleCreds(kv, u.uid)
@@ -393,7 +395,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const trouble = (reason: string, detail?: string) => watchCircleSession({ reason, detail, address: c?.address, email: undefined, hasRefreshToken: !!c?.refreshToken, hasDeviceId: !!c?.deviceId, savedDaysAgo: days(c?.refreshedAt), activeDaysAgo: days(c?.activeAt) })
       if (!c) {
         const u = await getUser(kv, s.uid).catch(() => null)
-        await watchCircleSession({ reason: 'no_saved_session', email: u?.email, address: u?.wallets?.[0] })
+        await watchCircleSession({ reason: 'no_saved_session', email: u?.email, address: u?.wallets?.[0], methods: u?.methods, signedInWith: s.method, accountDaysOld: u?.createdAt ? Math.floor((Date.now() - u.createdAt) / 86_400_000) : undefined })
         return fail(res, 404, 'Sign in with your wallet again.', 'no_circle')
       }
       if (!c.refreshToken || !c.deviceId) {
