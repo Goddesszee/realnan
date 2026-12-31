@@ -12,8 +12,7 @@ export const FRAMED_VIEWS: Record<string, { title: string; noBack?: boolean }> =
   settings: { title: 'Settings' },
   help: { title: 'Help' },
   activity: { title: 'Activity' },
-  /** No title: the page is only its notifications, under the back arrow. */
-  notifications: { title: '' },
+  notifications: { title: 'Notifications' },
   contacts: { title: 'Contacts' },
   faucet: { title: 'Test USDC' },
   support: { title: 'Support' },

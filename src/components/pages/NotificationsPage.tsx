@@ -1,9 +1,9 @@
 /**
- * NotificationsPage: three tabs (Transactions, Services, Activities) and a stack of soft cards. Each card has a round icon with a red dot while
+ * NotificationsPage: one list of compact soft cards, newest money first. Each card has a round icon with a red dot while
  * it is unread, the title, the whole message, and the time on the left and "View" on the right, which opens the details right there. The three dots at the top
  * mark everything as read or clear what was read. The page header with the back arrow comes from the shell around it.
  */
-import { useEffect, useMemo, useState, type ElementType } from 'react'
+import { useEffect, useState, type ElementType } from 'react'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Bell, ChevronRight, FileText, MessageSquare, MoreVertical } from 'lucide-react'
 import { BrandLockup } from '../BrandLockup'
 import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
@@ -59,18 +59,12 @@ export function NotificationsPage() {
   const { fetchNotifications, markNotificationRead, markAllNotificationsRead, deleteNotification, setActiveView } = useAppStore()
   // The open workspace's notifications only.
   const { kind, items: notifications, unread: unreadCount } = useVisibleNotifications()
-  const [tab, setTab] = useState<Tab>('transactions')
   const [menu, setMenu] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => { void fetchNotifications() }, [fetchNotifications])
 
-  const unreadIn = useMemo(() => {
-    const out: Record<Tab, number> = { transactions: 0, services: 0, activities: 0 }
-    for (const n of notifications) if (!n.read) out[tabOf(n)]++
-    return out
-  }, [notifications])
-  const shown = useMemo(() => notifications.filter(n => tabOf(n) === tab), [notifications, tab])
+  const shown = notifications
   const readCount = notifications.filter(n => n.read).length
 
   /** Where "View" goes: the invoice, the support conversation, or the activity list for a payment. Nothing for a plain update. */
@@ -93,19 +87,7 @@ export function NotificationsPage() {
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily: SANS }}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 12px' }}>
-        <div role="tablist" aria-label="Notification type" style={{ display: 'flex', gap: 8, flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {TABS.map(t => {
-            const on = tab === t.id
-            return (
-              <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                style={{ position: 'relative', flexShrink: 0, height: 44, minHeight: 44, padding: '0 16px', borderRadius: 22, border: `1px solid ${on ? 'var(--nan-blue)' : 'transparent'}`, background: on ? 'var(--nan-blue-dim)' : 'var(--nan-surface)', color: on ? 'var(--nan-blue)' : 'var(--nan-text2)', fontFamily: SANS, fontSize: 14.5, fontWeight: on ? 600 : 500, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                {t.label}
-                {unreadIn[t.id] > 0 && <span aria-label={`${unreadIn[t.id]} unread`} style={{ position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />}
-              </button>
-            )
-          })}
-        </div>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: '-8px 0 4px', minHeight: 44 }}>
         <button onClick={() => setMenu(m => !m)} aria-label="More options" aria-haspopup="menu" aria-expanded={menu}
           style={{ width: 44, height: 44, minHeight: 44, flexShrink: 0, padding: 0, border: 'none', borderRadius: 22, background: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <MoreVertical size={20} aria-hidden />
@@ -129,8 +111,6 @@ export function NotificationsPage() {
           <div style={{ fontSize: 15.5, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>You are all caught up</div>
           <div style={{ fontSize: 13.5, color: 'var(--nan-text2)', lineHeight: 1.55, maxWidth: 280, margin: '0 auto' }}>Payments, deposits and account updates will show up here.</div>
         </div>
-      ) : shown.length === 0 ? (
-        <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 14.5, color: 'var(--nan-text2)' }}>Nothing under {TABS.find(t => t.id === tab)?.label} yet.</div>
       ) : (
         <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {shown.map(n => {
