@@ -14,7 +14,7 @@ import {
   FileText, Plus, Download, Share2, Printer, Copy,
   Trash2, X, Check, AlertCircle,
   ArrowRight, CheckCircle2, Clock, ExternalLink,
-  ChevronDown, Eye, MessageCircle, RefreshCw,
+  ChevronDown, Eye, RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, type Invoice, type InvoiceLineItem, type InvoiceStatus, type RecurringTask } from '../../store/appStore'
@@ -31,6 +31,9 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { RoundBack as NavBack } from '../ui/RoundBack'
 import { InvoiceStepFlow } from './InvoiceStepFlow'
 import { RequestMoneyFlow } from './RequestMoneyFlow'
+import { RequestDetail } from './RequestDetail'
+import { Brand } from '../../lib/share-sheet'
+import { siWhatsapp } from 'simple-icons'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const AMBER = '#F59E0B'
@@ -282,7 +285,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   type View = 'list' | 'new' | 'detail' | 'edit'
   type NewMode = 'quick' | 'full'
 
-  const [view,        setView]        = useState<View>('list')
+  const [view,        setView]        = useState<View>(kind === 'request' ? 'new' : 'list')
   const [newMode,     setNewMode]     = useState<NewMode>('quick')
   const [selectedId,  setSelectedId]  = useState<string | null>(null)
   const [form,        setForm]        = useState<DraftForm>(() => emptyForm(walletAddress))
@@ -474,7 +477,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   }
 
   const renderHeader = (title: string, onBack?: () => void) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 0 2px', marginBottom: 12 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
       <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 24, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em' }}>{title}</h1>
     </div>
@@ -495,7 +498,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   return (
     <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: scoped.length === 0 ? 1 : undefined, padding: desktop ? '4px 0 8px' : '8px 16px 8px', display: 'flex', flexDirection: 'column' }}>
-        {!desktop && <div style={{ marginBottom: 14 }}><NavBack onClick={goBackFromInvoices} /></div>}
+        {!desktop && <div style={{ marginBottom: 14 }}><NavBack onClick={isRequestPage ? startNew : goBackFromInvoices} /></div>}
         <h1 className="nan-display" style={{ margin: 0, color: TEXT, textWrap: 'balance' }}>
           {isRequestPage ? <>Get paid with <span style={{ color: BLUE }}>one link.</span></> : <>Send an invoice, <span style={{ color: BLUE }}>get paid.</span></>}
         </h1>
@@ -572,7 +575,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
                   <Share2 size={13} style={{ flexShrink: 0 }} /> Share
                 </button>
                 <button onClick={() => printInvoice(inv)} aria-label="Print" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center' }}><Printer size={13} /></button>
-                <button onClick={() => shareOnWhatsApp(invoiceChaseText(inv, invoicePaymentLink(inv)))} aria-label="Send on WhatsApp" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center', color: '#128C7E', borderColor: 'rgba(18,140,126,0.25)', background: 'rgba(18,140,126,0.08)' }}><MessageCircle size={13} /></button>
+                <button onClick={() => shareOnWhatsApp(invoiceChaseText(inv, invoicePaymentLink(inv)))} aria-label="Send on WhatsApp" style={{ ...actionBtn, padding: 0, width: 32, justifyContent: 'center', color: '#25D366', borderColor: 'rgba(37,211,102,0.3)', background: 'rgba(37,211,102,0.10)' }}><Brand icon={siWhatsapp} size={15} color="#25D366" /></button>
                 {delConfirm === inv.id ? (
                   <>
                     <button onClick={() => setDelConfirm(null)} style={actionBtn}>Cancel</button>
@@ -612,6 +615,17 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
     return (
       <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
         {renderHeader(isQuick ? `Request ${selected.number}` : selected.number, () => setView('list'))}
+
+        {isQuick && (
+          <RequestDetail
+            inv={selected}
+            theme={{ surf: SURF, surf2: SURF2, bdr: BDR, blue: BLUE, text: TEXT, t2: T2, t3: T3, green: GREEN, red: RED, statusLabel: (STATUS_META[selected.status] ?? STATUS_META.draft).label }}
+            localApprox={(selected.currency === 'USDC' || selected.currency === 'USD') ? localCcy.approx(selected.total) || undefined : undefined}
+            onUpdate={patch => updateInvoice(selected.id, { ...patch, updatedAt: new Date().toISOString() })}
+            onEdit={() => openEdit(selected)}
+          />
+        )}
+        {!isQuick && <>
 
         {(() => {
           const meta = STATUS_META[selected.status] ?? STATUS_META.draft
@@ -759,8 +773,8 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
 
         {selected.status !== 'paid' && selected.status !== 'cancelled' && (
           <button onClick={() => shareOnWhatsApp(invoiceChaseText(selected, payLink))}
-            style={{ width: '100%', height: 48, marginBottom: 10, background: '#128C7E', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <MessageCircle size={16} /> {isInvoiceOverdue(selected) ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}
+            style={{ width: '100%', height: 48, marginBottom: 10, background: '#25D366', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Brand icon={siWhatsapp} size={18} /> {isInvoiceOverdue(selected) ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}
           </button>
         )}
 
@@ -776,6 +790,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
             </button>
           ))}
         </div>
+        </>}
       </div>
     )
   }
@@ -788,7 +803,8 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
     // ── Quick form ────────────────────────────────────────────────────────────
     if (newMode === 'quick') return (
       <RequestMoneyFlow form={form} setForm={setForm as never} error={errors.quickAmount} business={business}
-        onExit={() => setView('list')} onCreate={handleCreateQuick} />
+        onExit={() => (isRequestPage ? goBackFromInvoices() : setView('list'))} onCreate={handleCreateQuick}
+        onHistory={isRequestPage && scoped.length > 0 ? () => setView('list') : undefined} />
     )
   }
 

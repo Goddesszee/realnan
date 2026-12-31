@@ -1,7 +1,7 @@
 /**
  * NotificationsPage: one list of compact soft cards, newest money first. Each card has a round icon with a red dot while
- * it is unread, the title, the whole message, and the time on the left and "View" on the right, which opens the details right there. The three dots at the top
- * mark everything as read or clear what was read. The page header with the back arrow comes from the shell around it.
+ * it is unread, the title, the whole message, and the time on the left and "View" on the right, which opens the details right there. The three dots in the page header (NotificationsMenu)
+ * mark everything as read or clear what was read. The header, with the back arrow and the title beside it, comes from the shell around it.
  */
 import { useEffect, useState, type ElementType } from 'react'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Bell, ChevronRight, FileText, MessageSquare, MoreVertical } from 'lucide-react'
@@ -55,17 +55,42 @@ function kindOf(n: AppNotification): { Icon: ElementType; red: boolean } {
   return { Icon: Bell, red: false }
 }
 
-export function NotificationsPage() {
-  const { fetchNotifications, markNotificationRead, markAllNotificationsRead, deleteNotification, setActiveView } = useAppStore()
-  // The open workspace's notifications only.
+/** The three dots in the page header: mark everything as read, or clear what was read. */
+export function NotificationsMenu() {
+  const { markAllNotificationsRead, deleteNotification } = useAppStore()
   const { kind, items: notifications, unread: unreadCount } = useVisibleNotifications()
   const [menu, setMenu] = useState(false)
+  const readCount = notifications.filter(n => n.read).length
+  return (
+    <div style={{ position: 'relative', flexShrink: 0 }}>
+      <button onClick={() => setMenu(m => !m)} aria-label="More options" aria-haspopup="menu" aria-expanded={menu}
+        style={{ width: 44, height: 44, minHeight: 44, flexShrink: 0, padding: 0, border: 'none', borderRadius: 22, background: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <MoreVertical size={20} aria-hidden />
+      </button>
+      {menu && (
+        <>
+          <button aria-label="Close menu" onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40, border: 'none', background: 'transparent', padding: 0, minHeight: 0, cursor: 'default' }} />
+          <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 220, borderRadius: 14, background: 'var(--nan-bg, #fff)', border: '1px solid var(--nan-bdr)', boxShadow: '0 10px 28px rgba(16,24,40,0.16)', overflow: 'hidden' }}>
+            <button role="menuitem" disabled={unreadCount === 0} onClick={() => { markAllNotificationsRead(kind); setMenu(false) }}
+              style={{ width: '100%', minHeight: 48, padding: '0 16px', border: 'none', borderBottom: '1px solid var(--nan-bdr)', background: 'none', color: unreadCount ? 'var(--nan-text)' : 'var(--nan-text3)', fontFamily: SANS, fontSize: 14.5, textAlign: 'left', cursor: unreadCount ? 'pointer' : 'default' }}>Mark all as read</button>
+            <button role="menuitem" disabled={readCount === 0} onClick={() => { for (const n of notifications) if (n.read) deleteNotification(n.id); setMenu(false) }}
+              style={{ width: '100%', minHeight: 48, padding: '0 16px', border: 'none', background: 'none', color: readCount ? '#EF4444' : 'var(--nan-text3)', fontFamily: SANS, fontSize: 14.5, textAlign: 'left', cursor: readCount ? 'pointer' : 'default' }}>Delete read notifications</button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function NotificationsPage() {
+  const { fetchNotifications, markNotificationRead, setActiveView } = useAppStore()
+  // The open workspace's notifications only.
+  const { items: notifications } = useVisibleNotifications()
   const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => { void fetchNotifications() }, [fetchNotifications])
 
   const shown = notifications
-  const readCount = notifications.filter(n => n.read).length
 
   /** Where "View" goes: the invoice, the support conversation, or the activity list for a payment. Nothing for a plain update. */
   const destination = (n: AppNotification): (() => void) | null => {
@@ -87,24 +112,6 @@ export function NotificationsPage() {
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily: SANS }}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', margin: '-8px 0 4px', minHeight: 44 }}>
-        <button onClick={() => setMenu(m => !m)} aria-label="More options" aria-haspopup="menu" aria-expanded={menu}
-          style={{ width: 44, height: 44, minHeight: 44, flexShrink: 0, padding: 0, border: 'none', borderRadius: 22, background: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <MoreVertical size={20} aria-hidden />
-        </button>
-        {menu && (
-          <>
-            <button aria-label="Close menu" onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40, border: 'none', background: 'transparent', padding: 0, minHeight: 0, cursor: 'default' }} />
-            <div role="menu" style={{ position: 'absolute', right: 0, top: 48, zIndex: 41, minWidth: 220, borderRadius: 14, background: 'var(--nan-bg, #fff)', border: '1px solid var(--nan-bdr)', boxShadow: '0 10px 28px rgba(16,24,40,0.16)', overflow: 'hidden' }}>
-              <button role="menuitem" disabled={unreadCount === 0} onClick={() => { markAllNotificationsRead(kind); setMenu(false) }}
-                style={{ width: '100%', minHeight: 48, padding: '0 16px', border: 'none', borderBottom: '1px solid var(--nan-bdr)', background: 'none', color: unreadCount ? 'var(--nan-text)' : 'var(--nan-text3)', fontFamily: SANS, fontSize: 14.5, textAlign: 'left', cursor: unreadCount ? 'pointer' : 'default' }}>Mark all as read</button>
-              <button role="menuitem" disabled={readCount === 0} onClick={() => { for (const n of notifications) if (n.read) deleteNotification(n.id); setMenu(false) }}
-                style={{ width: '100%', minHeight: 48, padding: '0 16px', border: 'none', background: 'none', color: readCount ? '#EF4444' : 'var(--nan-text3)', fontFamily: SANS, fontSize: 14.5, textAlign: 'left', cursor: readCount ? 'pointer' : 'default' }}>Delete read notifications</button>
-            </div>
-          </>
-        )}
-      </div>
-
       {notifications.length === 0 ? (
         <div style={{ padding: '72px 24px', textAlign: 'center' }}>
           <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>

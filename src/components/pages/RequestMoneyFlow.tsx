@@ -27,7 +27,7 @@ export function pressKey(current: string, key: string): string {
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
 
-export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCreate }: {
+export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCreate, onHistory }: {
   form: RequestForm
   setForm: (f: (prev: never) => never) => void
   /** The page's message when the amount is not valid. */
@@ -35,6 +35,8 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
   business: boolean
   onExit: () => void
   onCreate: () => void
+  /** When there are earlier requests, a way to see them. */
+  onHistory?: () => void
 }) {
   const vp = useVisibleViewport()
   // The number pad hides only while the phone's own keyboard is up (the visible screen is much shorter than it has been), never because a field was once tapped.
@@ -55,7 +57,7 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
     try { onCreate() } finally { window.setTimeout(() => setBusy(false), 1500) }
   }
 
-  const rowInput = { flex: 1, minWidth: 0, height: 52, padding: 0, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', fontFamily: F, fontSize: 17, color: TEXT } as const
+  const rowInput = { flex: 1, minWidth: 0, height: 48, padding: 0, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', fontFamily: F, fontSize: 17, color: TEXT } as const
 
   return (
     <div style={{ position: 'fixed', left: 'var(--nan-desk-left, 0px)', right: 0, zIndex: 1400, background: '#FFFFFF', color: TEXT, fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -64,17 +66,19 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
       <div style={{ width: '100%', maxWidth: 480, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0 24px' }}>
         <style>{`.nan-rm-row input::placeholder{color:#9AA3B8;opacity:1}`}</style>
         {/* Header */}
-        <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center', minHeight: 56, paddingTop: 'max(0px, env(safe-area-inset-top, 0px))', flexShrink: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center', minHeight: 56, paddingTop: 'max(0px, env(safe-area-inset-top, 0px))', flexShrink: 0 }}>
           <button type="button" onClick={onExit} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <ChevronLeft size={26} strokeWidth={2.2} />
           </button>
           <div style={{ textAlign: 'center', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Request money</div>
-          <span />
+          {onHistory ? (
+            <button type="button" onClick={onHistory} style={{ justifySelf: 'end', minHeight: 44, marginRight: -8, padding: '0 8px', border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>History</button>
+          ) : <span />}
         </div>
 
         {/* Amount and currency */}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-          <div aria-live="polite" aria-label={`Amount ${shown}`} style={{ maxWidth: '100%', fontSize: `min(${size}px, 14dvh)`, fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: amount ? TEXT : '#B8C0D4', overflowWrap: 'anywhere' }}>{shown}</div>
+        <div style={{ flex: '1 1 auto', minHeight: 116, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '8px 0' }}>
+          <div aria-live="polite" aria-label={`Amount ${shown}`} style={{ maxWidth: '100%', fontSize: `min(${size}px, 11dvh)`, fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: amount ? TEXT : '#B8C0D4', overflowWrap: 'anywhere' }}>{shown}</div>
           <button type="button" onClick={() => setPick(true)} aria-haspopup="listbox"
             style={{ minHeight: 44, padding: '0 20px', borderRadius: 22, border: 'none', background: '#EEF4FF', color: BLUE, fontFamily: F, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {form.currency} <ChevronDown size={16} strokeWidth={2.6} aria-hidden />
@@ -98,7 +102,7 @@ export function RequestMoneyFlow({ form, setForm, error, business, onExit, onCre
 
         {/* Number pad: hidden while a field is being typed in, so the keyboard has room */}
         {!typing && (
-          <div style={{ flex: '0 1 288px', minHeight: 176, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, minmax(44px, 1fr))', margin: '4px 0' }}>
+          <div style={{ flex: '0 0 auto', height: 'clamp(176px, 34dvh, 288px)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(4, 1fr)', margin: '4px 0' }}>
             {KEYS.map(k => (
               <button key={k} type="button" onClick={() => set({ quickAmount: pressKey(amount, k) })} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
                 style={{ minHeight: 44, border: 'none', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 28, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>

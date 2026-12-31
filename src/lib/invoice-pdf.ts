@@ -277,13 +277,18 @@ export function downloadInvoicePdf(inv: Invoice) {
 }
 
 /** Share only the invoice link to other apps (WhatsApp, Telegram, email, ...). */
-export async function shareInvoice(inv: Invoice): Promise<void> {
+/** What gets sent when an invoice or request is shared: a title, a friendly line with emoji, and the pay link. */
+export function invoiceShareOptions(inv: Invoice): { title: string; text: string; url: string } {
   const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
-  await shareLink({
+  return {
     title: isQuick ? `Payment Request ${inv.number}` : `Invoice ${inv.number}`,
-    text:  `${inv.businessName || 'Nαn'} sent you ${isQuick ? 'a payment request' : 'an invoice'} for ${fmt(inv.total, inv.currency)}. Pay securely here:`,
+    text:  `\u{1F4B8} ${inv.businessName || 'Nαn'} sent you ${isQuick ? 'a payment request' : 'an invoice'} for ${fmt(inv.total, inv.currency)}. Pay securely here \u{1F449}`,
     url:   invoicePaymentLink(inv),
-  })
+  }
+}
+
+export async function shareInvoice(inv: Invoice): Promise<void> {
+  await shareLink(invoiceShareOptions(inv))
 }
 
 /** Print via a hidden iframe (works on phones where window.open + close is blocked). */
