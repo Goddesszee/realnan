@@ -316,7 +316,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               primary={[
                 { id: 'nan', title: 'Pay with my Nαn account', hint: 'Open Nαn and confirm with your PIN', icon: <Wallet size={18} /> },
                 { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
-                { id: 'card', title: 'Pay by card', hint: 'Debit or credit card', icon: <CreditCard size={18} /> },
+                { id: 'card', title: 'Pay by card', hint: 'Debit card, Apple Pay or Google Pay', icon: <CreditCard size={18} /> },
               ]}
               more={[
                 { id: 'universal', label: 'Any chain', icon: <Globe size={14} /> },

@@ -11,6 +11,7 @@ import { randomBytes } from 'crypto'
 import { getRedis } from './_redis.js'
 import { invoiceClaimEmail, invoiceReceiptEmail } from './_emails.js'
 import { clientIpOf, getCaller, limit, sameSiteOnly, walletFor } from './_caller.js'
+import { payEnough } from './_pay-tolerance.js'
 import { ownerLogo } from './_logo.js'
 
 // ── Invoice-claim helpers (merged from api/invoice-claim.ts) ──────────────────
@@ -55,8 +56,8 @@ async function findMatchingTransfer(toAddress: string, expectedAmount: number, i
     }]) as LogEntry[]
     for (const log of (logs ?? []).reverse()) {
       const amount = BigInt('0x' + log.data.replace(/^0x/, '').padStart(64, '0'))
-      // At least what is due (never less), and a payment can settle only one invoice.
-      if (amount >= expectedRaw && !(await used(log.transactionHash)))
+      // What is due, or up to 2% short (a card or bank can take a small fee), and a payment can settle only one invoice.
+      if (payEnough(amount, expectedRaw) && !(await used(log.transactionHash)))
         return { matched: true, txHash: log.transactionHash, foundAmount: Number(amount) / Math.pow(10, USDC_DECIMALS) }
     }
     return { matched: false, txHash: undefined as string | undefined, foundAmount: undefined as number | undefined }

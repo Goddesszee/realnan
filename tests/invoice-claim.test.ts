@@ -41,11 +41,14 @@ function claim(invoiceId: string, ip = '1.1.1.1') {
 }
 const paid = (id: string) => (store.get(`inv:${id}`) as { status?: string }).status === 'paid'
 
-test('a payment that is less than the amount due does not mark the invoice paid', async () => {
-  invoice('inv-aaaa1111', 100)
-  logs = [{ topics: [], data: usdc(99.5), transactionHash: TX_A }]
+test('a payment a card fee short (within 2%) marks the invoice paid, but one further short does not', async () => {
+  invoice('inv-aaaa1111', 100); invoice('inv-aaaa2222', 100)
+  logs = [{ topics: [], data: usdc(97), transactionHash: TX_A }]
   await claim('inv-aaaa1111')
   expect(paid('inv-aaaa1111')).toBe(false)
+  logs = [{ topics: [], data: usdc(98.5), transactionHash: TX_A }]
+  await claim('inv-aaaa2222', '4.4.4.4')
+  expect(paid('inv-aaaa2222')).toBe(true)
 })
 
 test('a payment that covers the amount due marks it paid, and the same payment cannot settle a second invoice', async () => {

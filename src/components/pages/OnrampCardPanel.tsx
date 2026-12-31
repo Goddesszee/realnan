@@ -141,7 +141,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         </div>
       )}
       <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 16 }}>
-        Pay with debit or credit card. Circle converts your payment to {currency} and sends it
+        Pay with a debit card, Apple Pay or Google Pay. Circle converts your payment to {currency} and sends it
         directly to <strong style={{ color: '#111827' }}>{recipientLabel}</strong>. No crypto wallet needed.
       </p>
       {amount <= 0 && (
@@ -173,7 +173,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
             : <><CreditCard size={18} />Pay {amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} with Card</>}
       </button>
       <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
-        Powered by Circle · Debit, credit &amp; bank transfer · Fees shown at checkout
+        Powered by Circle · Debit card, Apple Pay, Google Pay · Fees shown at checkout
       </p>
       <style>{`@keyframes onramp-spin { to { transform: rotate(360deg) } }`}</style>
     </div>

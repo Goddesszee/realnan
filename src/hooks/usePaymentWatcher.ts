@@ -14,7 +14,7 @@ import { fetchOnchainActivity, fetchOlderActivity, recoverCounterparties, watchA
 import { refreshBalancesNow } from '../lib/balance-refresh'
 import { workspaceNow } from '../lib/workspace-now'
 import { arrivedWhileAway, readLastOpen, stampLastOpen } from '../lib/arrival'
-import { matchRequest, matchSplit, usedHashes } from '../lib/pay-match'
+import { matchInvoice, matchRequest, matchSplit, settles, usedHashes } from '../lib/pay-match'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
@@ -49,7 +49,7 @@ function announceArrived(list: ActivityItem[]) {
 function settleOpenRequests(item: ActivityItem, own: string) {
   try {
     const st = useAppStore.getState()
-    const used = usedHashes(st.paymentRequests, st.groupPaymentRequests)
+    const used = usedHashes(st.paymentRequests, st.groupPaymentRequests, st.invoices)
     const incoming = { amount: item.amount, token: item.token, txHash: item.txHash, timestamp: item.timestamp }
     const share = matchSplit(st.groupPaymentRequests, incoming, used, own)
     if (share && item.txHash) {
@@ -61,6 +61,15 @@ function settleOpenRequests(item: ActivityItem, own: string) {
     if (req && item.txHash) {
       st.markPaymentRequestPaid(req.id, item.txHash, item.amount)
       st.addLocalNotification({ type: 'payment', workspace: 'personal', title: 'Payment request paid', body: `${req.id ? 'Your request' : 'A request'} for ${req.amount.toFixed(2)} ${req.currency} was paid.` })
+    }
+    // An invoice or quick request made on the pay link: the payer may have closed the page (a card payment lands a little later), so the money arriving is what marks it paid.
+    const inv = req ? null : matchInvoice(st.invoices, incoming, used, own)
+    if (inv && item.txHash) {
+      st.recordInvoicePayment(inv.id, { date: new Date(item.timestamp).toISOString(), amount: item.amount, txHash: item.txHash, note: 'Received on Arc' })
+      // Paid up to 2% short (a card or bank fee) still settles it, the same as on the server.
+      const after = useAppStore.getState().invoices.find(i => i.id === inv.id)
+      if (after && after.status !== 'paid' && settles(after.amountPaid, after.total)) st.updateInvoice(inv.id, { status: 'paid', amountDue: 0 })
+      st.addLocalNotification({ type: 'invoice_paid', workspace: 'personal', invoiceId: inv.id, title: 'Invoice paid', body: `${item.amount.toFixed(2)} ${item.token ?? 'USDC'} arrived for ${(st.invoices.find(i => i.id === inv.id)?.number) ?? 'your request'}.` })
     }
   } catch { /* marking is a convenience: it never gets in the way of the payment itself */ }
 }

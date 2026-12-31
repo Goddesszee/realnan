@@ -24,6 +24,7 @@ import { handleNearby } from '../api/_nearby.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
 import { checkPayCard } from '../api/_pay-card.js'
+import { payEnough } from '../api/_pay-tolerance.js'
 import { supportAi } from '../api/_support-ai.js'
 import { handleBotWebhook } from '../api/_nan-bot-chat.js'
 import { startBotSchedule } from '../api/_nan-bot-scan.js'
@@ -2892,7 +2893,6 @@ async function claimArcRpc(method: string, params: unknown[]): Promise<unknown> 
 async function findInvoiceTransfer(toAddress: string, expectedAmount: number, issuedAt: string) {
   try {
     const expRaw = BigInt(Math.round(expectedAmount * 1_000_000))
-    const tol    = expRaw / 100n
     const nowBlock = Number(await claimArcRpc('eth_blockNumber', []))
     const ageSeconds = Math.max(0, (Date.now() - new Date(issuedAt).getTime()) / 1000)
     const fromBlock = Math.max(0, nowBlock - Math.min(Math.ceil(ageSeconds / 1.4) + 200, Math.ceil(30 * 86400 / 1.4)))
@@ -2903,7 +2903,7 @@ async function findInvoiceTransfer(toAddress: string, expectedAmount: number, is
     }]) as Array<{ data: string; transactionHash: string }>
     for (const log of (logs ?? []).reverse()) {
       const amt = BigInt('0x' + log.data.replace(/^0x/, '').padStart(64, '0'))
-      if (amt >= expRaw - tol && amt <= expRaw + tol)
+      if (payEnough(amt, expRaw))
         return { matched: true, txHash: log.transactionHash, foundAmount: Number(amt) / 1_000_000 }
     }
   } catch (e) { console.warn('[invoice-claim] scan failed:', e) }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { matchRequest, matchSplit, usedHashes } from '../src/lib/pay-match'
+import { matchInvoice, matchRequest, matchSplit, settles, usedHashes } from '../src/lib/pay-match'
 import { amountIn, minNote, orderAccounts, sendText } from '../src/lib/pay-in'
 import { nanPayUrl } from '../src/components/pay/PayWithNan'
 
@@ -62,4 +62,26 @@ test('the "Pay with my Nαn account" link is filled in, and a bad name or addres
   expect(nanPayUrl({ to: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amount: 5, currency: 'EURC' })).toContain('send=1&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=5&currency=EURC')
   expect(nanPayUrl({ handle: 'a b', amount: 5 })).toBe('')
   expect(nanPayUrl({ to: '0xnope', amount: 5 })).toBe('')
+})
+
+const inv = (over: Record<string, unknown> = {}) => ({ id: 'i1', amountDue: 100, currency: 'USDC', status: 'sent', createdAt: t0, payToAddress: ME, payments: [], ...over })
+
+test('an invoice is marked paid by money reaching its wallet, even a card fee short, oldest first, once', () => {
+  const pay = { amount: 98.5, token: 'USDC', txHash: '0xc1', timestamp: later }
+  expect(matchInvoice([inv()], pay, new Set(), ME)?.id).toBe('i1')
+  expect(matchInvoice([inv({ id: 'i2', createdAt: '2026-12-31T08:30:00.000Z' }), inv()], { ...pay, amount: 100 }, new Set(), ME)?.id).toBe('i1')
+  expect(matchInvoice([inv()], { ...pay, amount: 97 }, new Set(), ME)).toBeNull()
+  expect(matchInvoice([inv()], pay, new Set(['0xc1']), ME)).toBeNull()
+  expect(usedHashes([], [], [inv({ payments: [{ txHash: '0xC1' }] })]).has('0xc1')).toBe(true)
+})
+
+test('an invoice is not marked by the wrong wallet, coin, time or status', () => {
+  const pay = { amount: 100, token: 'USDC', txHash: '0xc2', timestamp: later }
+  expect(matchInvoice([inv({ payToAddress: '0x0000000000000000000000000000000000000001' })], pay, new Set(), ME)).toBeNull()
+  expect(matchInvoice([inv()], { ...pay, token: 'EURC' }, new Set(), ME)).toBeNull()
+  expect(matchInvoice([inv()], { ...pay, timestamp: '2026-12-31T06:00:00.000Z' }, new Set(), ME)).toBeNull()
+  expect(matchInvoice([inv({ status: 'paid' }), inv({ id: 'd', status: 'draft' })], pay, new Set(), ME)).toBeNull()
+  expect(matchInvoice([inv({ payToAddress: undefined })], pay, new Set(), ME)).toBeNull()
+  expect(settles(98, 100)).toBe(true)
+  expect(settles(97.9, 100)).toBe(false)
 })

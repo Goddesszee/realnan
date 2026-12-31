@@ -687,7 +687,7 @@ export function PaymentRequestPayPage({
                 primary={[
                   { id: 'nan', title: 'Pay with my Nαn account', hint: 'Sign in and confirm with your PIN', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>N</span> },
                   { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
-                  { id: 'card', title: 'Pay by card', hint: 'Debit or credit card', icon: <CreditCard size={18} /> },
+                  { id: 'card', title: 'Pay by card', hint: 'Debit card, Apple Pay or Google Pay', icon: <CreditCard size={18} /> },
                 ]}
                 more={[
                   { id: 'wallet', label: 'Wallet', icon: <Wallet size={14} /> },

@@ -332,7 +332,6 @@ export function InvoicePage() {
 
   const validateQuick = (): boolean => {
     const e: typeof errors = {}
-    if (!form.quickRecipient.trim()) e.quickRecipient = 'Required'
     const n = parseFloat(form.quickAmount)
     if (!form.quickAmount || isNaN(n) || n <= 0) e.quickAmount = 'Enter a valid amount'
     setErrors(e)
@@ -347,7 +346,7 @@ export function InvoicePage() {
     const inv = addInvoice({
       businessName: senderName || (business ? '' : auth?.email) || form.quickRecipient.trim(),
       businessEmail: business ? '' : (auth?.email ?? ''),
-      customerName: form.quickRecipient.trim(),
+      customerName: form.quickRecipient.trim() || 'Customer',
       issueDate: today(), dueDate: inDays(30),
       currency: form.currency,
       notes: form.quickNote.trim() || undefined,
@@ -492,67 +491,39 @@ export function InvoicePage() {
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
-  const action = (Icon: React.ElementType, label: string, sub: string, onClick: () => void) => (
-    <button key={label} onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 14, background: SURF, ...look, borderRadius: 20, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-      <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: 14, background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} /></span>
-      <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{label}</span>
-        <span style={{ display: 'block', fontSize: 12, color: T2, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
-      </span>
-    </button>
-  )
   return (
-    <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      {desktop && (
-        <div style={{ margin: '0 auto 14px', maxWidth: 760, padding: '16px 20px', background: SURF, ...look, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: 13, color: T2 }}>Waiting to be paid</div>
-            <div style={{ marginTop: 2, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: TEXT }}>{fmt0(outstanding)}</span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: T2 }}>USDC</span>
+    <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, padding: desktop ? '8px 0 24px' : '12px 16px 24px', display: 'flex', flexDirection: 'column' }}>
+        {!desktop && (
+          <button onClick={goBackFromInvoices} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -10, padding: 0, border: 'none', background: 'none', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <ArrowRight size={24} style={{ transform: 'rotate(180deg)' }} />
+          </button>
+        )}
+        <h1 style={{ margin: desktop ? '8px 0 0' : '14px 0 0', fontSize: 'clamp(32px, 9vw, 44px)', fontWeight: 700, lineHeight: 1.08, letterSpacing: '-0.035em', color: TEXT, textWrap: 'balance' }}>
+          Get paid with <span style={{ color: BLUE }}>one link.</span>
+        </h1>
+        <p style={{ margin: '14px 0 0', fontSize: 17, lineHeight: 1.5, color: T2, maxWidth: 420, textWrap: 'pretty' }}>
+          Ask for an amount, share the link and see when it&apos;s paid.
+        </p>
+
+        {scoped.length > 0 && (
+          <div style={{ marginTop: 22, padding: '14px 16px', background: SURF, ...look, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: 12.5, color: T2 }}>Waiting to be paid</div>
+              <div style={{ marginTop: 2, display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: TEXT }}>{fmt0(outstanding)}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span>
+              </div>
             </div>
-          </div>
-          {scoped.length > 0 && (
-            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13, color: T2 }}>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, color: T2 }}>
               <span><b style={{ color: TEXT }}>{stats.unpaid}</b> unpaid</span>
               <span><b style={{ color: TEXT }}>{stats.overdue}</b> overdue</span>
               <span><b style={{ color: TEXT }}>{fmt0(stats.revenue)}</b> collected</span>
             </div>
-          )}
-        </div>
-      )}
-      {!desktop && (<>
-      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
-        <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
-        <div style={{ position: 'relative' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.18)" border="none" color="#fff" />
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
           </div>
-          <div style={{ marginTop: 18 }}>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Waiting to be paid</div>
-            <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
-            </div>
-            {scoped.length > 0 && (
-              <div style={{ marginTop: 10, display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>
-                <span><b style={{ color: '#fff' }}>{stats.unpaid}</b> unpaid</span>
-                <span><b style={{ color: '#fff' }}>{stats.overdue}</b> overdue</span>
-                <span><b style={{ color: '#fff' }}>{fmt0(stats.revenue)}</b> collected</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-      </>)}
+        )}
 
-      <div style={{ position: 'relative', marginTop: desktop ? 0 : -28, padding: desktop ? '0 0 24px' : '18px 16px 24px', background: pageBg, borderRadius: desktop ? 0 : '30px 30px 0 0' }}>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
-        {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
-        {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}
-      </div>
-
+        <div style={{ marginTop: scoped.length > 0 ? 18 : 0 }}>
       {scoped.length > 0 && (
         <>
           <div role="tablist" aria-label="Filter" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 14px', padding: '0 16px', scrollbarWidth: 'none' }}>
@@ -568,16 +539,6 @@ export function InvoicePage() {
           </div>
           <button onClick={() => showIncomeStatement(scoped)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
         </>
-      )}
-
-      {scoped.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '28px 24px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, background: C.blueDim, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <FileText size={24} />
-          </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginTop: 6 }}>No invoices or requests yet</div>
-          <div style={{ fontSize: 13.5, color: T2, maxWidth: 300, lineHeight: 1.55 }}>Pick an option above to start.</div>
-        </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -666,6 +627,17 @@ export function InvoicePage() {
       {filtered.length === 0 && scoped.length > 0 && (
         <div style={{ textAlign: 'center', padding: '32px 0', color: T3, fontSize: 13 }}>No items match this filter.</div>
       )}
+        </div>
+      </div>
+
+      {/* One main action, always at the bottom. A full invoice is the quiet second choice. */}
+      <div style={{ position: 'sticky', bottom: 0, padding: desktop ? '12px 0 8px' : '12px 16px calc(14px + env(safe-area-inset-bottom, 0px))', background: pageBg, borderTop: desktop ? 'none' : `1px solid ${BDR}` }}>
+        <button onClick={startQuick} style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
+          Request money
+        </button>
+        <button onClick={startFull} style={{ width: '100%', minHeight: 44, marginTop: 4, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+          Need items, tax and a PDF? Create a full invoice
+        </button>
       </div>
     </div>
   )
@@ -856,12 +828,12 @@ export function InvoicePage() {
     // ── Quick form ────────────────────────────────────────────────────────────
     if (newMode === 'quick') return (
       <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
-        {renderHeader('Quick Request', () => setView('list'))}
+        {renderHeader('Request money', () => setView('list'))}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: '20px 16px 18px', textAlign: 'center' }}>
             <div style={{ fontSize: 13, color: T2 }}>How much are you requesting?</div>
-            <input className="nan-amt nan-bare-input" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount}
+            <input className="nan-amt nan-bare-input" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount} autoFocus
               onChange={e => setForm(f => ({ ...f, quickAmount: e.target.value }))} placeholder="0.00" aria-label="Amount"
               style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', textAlign: 'center', color: TEXT, fontSize: 'clamp(40px, 13vw, 56px)', fontWeight: 600, letterSpacing: '-0.04em', fontFamily: F, margin: '8px 0 12px', fontVariantNumeric: 'tabular-nums' }} />
             {errors.quickAmount && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{errors.quickAmount}</div>}
@@ -871,40 +843,31 @@ export function InvoicePage() {
           </div>
 
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Field t2={T2} red={RED} label="Who should pay? *" error={errors.quickRecipient}>
-              <input value={form.quickRecipient} onChange={e => setForm(f => ({ ...f, quickRecipient: e.target.value }))}
-                placeholder="Name or email" style={{ ...inputBase, borderColor: errors.quickRecipient ? 'rgba(239,68,68,0.5)' : BDR }} />
-            </Field>
             <Field t2={T2} red={RED} label="What's it for? (optional)">
               <input value={form.quickNote} onChange={e => setForm(f => ({ ...f, quickNote: e.target.value }))}
                 placeholder="Dinner, rent, design work…" style={inputBase} />
             </Field>
+            <Field t2={T2} red={RED} label="Who is paying? (optional)">
+              <input value={form.quickRecipient} onChange={e => setForm(f => ({ ...f, quickRecipient: e.target.value }))}
+                placeholder="Name or email" style={inputBase} />
+            </Field>
+            {!business && (
+              <Field t2={T2} red={RED} label="Your Nαn name (optional)">
+                <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
+                  placeholder="@yourname" style={inputBase} />
+              </Field>
+            )}
           </div>
 
-          <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Where should the money go?</div>
-              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle or a wallet address so payers can send crypto.</div>
-            </div>
-            {business ? (
-              <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : '. Create your business wallet first to get its address'}.</div>
-            ) : (
-              <>
-            <Field t2={T2} red={RED} label="Your Nαn handle">
-              <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
-                placeholder="@yourname" style={inputBase} />
-            </Field>
-            <Field t2={T2} red={RED} label="Your wallet address">
-              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))}
-                placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
-            </Field>
-              </>
-            )}
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, padding: '0 4px' }}>
+            {walletAddress
+              ? <>Paid into {business ? 'your business account' : 'your Nαn wallet'}: <span style={{ fontFamily: 'var(--nan-mono)', color: TEXT }}>{walletAddress.slice(0, 8)}…{walletAddress.slice(-6)}</span>. Payers can use a card, bank transfer or any wallet.</>
+              : business ? 'Create your business wallet first. It gives you the address payers send to.' : 'Sign in to a wallet first. It is where the money is paid.'}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setView('list')} style={btnGhost}>Cancel</button>
             <button onClick={handleCreateQuick} style={btnPrimary}>
-              <Zap size={15} /> Create & share
+              <Zap size={15} /> Create &amp; share
             </button>
           </div>
         </div>
