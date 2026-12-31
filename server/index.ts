@@ -23,6 +23,7 @@ import { handleFileLink } from '../api/_file-link.js'
 import { handleNearby } from '../api/_nearby.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
+import { checkPayCard } from '../api/_pay-card.js'
 import { supportAi } from '../api/_support-ai.js'
 import { handleBotWebhook } from '../api/_nan-bot-chat.js'
 import { startBotSchedule } from '../api/_nan-bot-scan.js'
@@ -2564,6 +2565,34 @@ async function getOnrampServer(): Promise<_OnrampServer> {
   }) as unknown as _OnrampServer
   return _onrampServer
 }
+
+// A card payment on someone else's pay page: the payer is usually not signed in, and the USDC goes to the person who made the link.
+// Mirrors ?service=paycard in api/circle-services.ts. Rules live in api/_pay-card.ts.
+app.post('/api/pay-card', async (req, res) => {
+  if (!_onrampApiKey) {
+    res.status(503).json({ error: 'Card payments are not set up yet.', message: 'Card payments are not set up yet.' })
+    return
+  }
+  const check = await checkPayCard(req as unknown as VercelRequest)
+  if (!check.ok) { res.status(check.status).json({ error: check.error, message: check.error }); return }
+  try {
+    const server = await getOnrampServer()
+    const session = await server.onramp.createSession({
+      appUserId: check.appUserId,
+      destinationAddress: check.destinationAddress,
+      destinationChain: _onrampDestChain,
+      amount: check.amount,
+      currency: 'USD',
+      assets: { tokens: ['USDC'], chains: ['arc'] },
+    })
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(200).json(session)
+  } catch (err) {
+    const e = err as { message?: string; type?: string; code?: number | string }
+    console.error('[pay-card]', e?.type, e?.code, e?.message)
+    res.status(e?.type === 'INPUT' ? 400 : 502).json({ error: 'Could not start the card checkout. Please try again.', message: 'Could not start the card checkout. Please try again.' })
+  }
+})
 
 app.post(['/api/circle-services', '/api/onramp-session'], async (req, res) => {
   const service = req.path.endsWith('/onramp-session') ? 'onramp' : ((req.query.service ?? '') as string)

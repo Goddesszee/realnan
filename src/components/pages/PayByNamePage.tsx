@@ -748,7 +748,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
       <div style={{ marginTop: 16 }}>
         {method === 'nan' && <PayWithNan name={`@${cleanHandle}`} url={nanPayUrl({ handle: cleanHandle, amount, note })} />}
         {method === 'card' && (
-          <OnrampCardPanel toAddress={toAddress} amount={amount} recipientLabel={`@${cleanHandle}`} />
+          <OnrampCardPanel forRecipient toAddress={toAddress} amount={amount} recipientLabel={`@${cleanHandle}`} />
         )}
         {method === 'wallet' && (
           <WalletPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} note={note} onSuccess={setSuccessHash} />

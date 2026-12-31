@@ -355,6 +355,7 @@ function CardPanel({ req }: { req: PaymentRequest }) {
   )
   return (
     <OnrampCardPanel
+      forRecipient
       toAddress={addr}
       amount={req.amount}
       recipientLabel={label}

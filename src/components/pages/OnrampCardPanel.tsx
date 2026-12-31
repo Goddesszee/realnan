@@ -12,23 +12,30 @@ const GREEN_L = '#DCFCE7'
 
 type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
 
+/** Smallest card payment to someone else's pay link, in USD. Matches api/_pay-card.ts. */
+const MIN_PAY_USD = 1
+
 async function mintOnrampSession(
   destinationAddress: string,
   amount: number,
+  forRecipient: boolean,
 ): Promise<{ widgetUrl?: string; error?: string }> {
   try {
-    const res = await fetch('/api/onramp-session', {
+    // Paying someone else's link: the payer is usually a visitor with no account, and the USDC goes to the link's owner.
+    // Topping up your own wallet needs you to be signed in.
+    const res = await fetch(forRecipient ? '/api/pay-card' : '/api/onramp-session', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        destinationAddress,
-        amount: String(amount),
-        appUserId: destinationAddress,
-      }),
+      body: JSON.stringify(forRecipient
+        ? { destinationAddress, amount: String(amount) }
+        : { destinationAddress, amount: String(amount), appUserId: destinationAddress }),
     })
     if (!res.ok) {
-      const j = await res.json().catch(() => ({})) as { message?: string }
-      return { error: j.message ?? `HTTP ${res.status}` }
+      const j = await res.json().catch(() => ({})) as { message?: string; error?: string }
+      const text = j.message ?? j.error
+      if (res.status === 401) return { error: 'Please sign in to add money to your wallet.' }
+      if (res.status === 403 && !forRecipient) return { error: 'That wallet is not on your account.' }
+      return { error: text && !/^onramp_not_configured$/.test(text) ? text : 'Card payments are not available right now. Please try another way to pay.' }
     }
     const d = await res.json() as { widgetUrl?: string }
     return d
@@ -42,20 +49,23 @@ interface Props {
   amount: number
   recipientLabel: string   // e.g. "@alice" or "Hoperite Nigeria Ltd"
   currency?: string
+  /** True on a pay page: the card payment goes to the owner of the link (toAddress), not to the person paying. */
+  forRecipient?: boolean
 }
 
-export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 'USDC' }: Props) {
+export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 'USDC', forRecipient = false }: Props) {
   const [state, setState]     = useState<OnrampState>('idle')
   const [widgetUrl, setUrl]   = useState('')
   const [widgetReady, setRdy] = useState(false)
   const [error, setError]     = useState('')
+  const tooSmall = forRecipient && amount > 0 && amount < MIN_PAY_USD
 
   const start = useCallback(async () => {
     setState('loading'); setError('')
-    const { widgetUrl: url, error: err } = await mintOnrampSession(toAddress, amount)
+    const { widgetUrl: url, error: err } = await mintOnrampSession(toAddress, amount, forRecipient)
     if (err || !url) { setError(err ?? 'Could not start checkout'); setState('error'); return }
     setUrl(url); setState('widget')
-  }, [toAddress, amount])
+  }, [toAddress, amount, forRecipient])
 
   useEffect(() => {
     if (state !== 'widget') return
@@ -79,10 +89,10 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         <CheckCircle2 size={30} color={GREEN} />
       </div>
       <div style={{ fontSize: 18, fontWeight: 600, color: '#111827', marginBottom: 6 }}>
-        Purchase submitted!
+        {forRecipient ? 'Payment submitted!' : 'Purchase submitted!'}
       </div>
       <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6 }}>
-        USDC will arrive in {recipientLabel}'s wallet once Circle settles the payment.
+        {currency} will arrive with {recipientLabel} once Circle settles the card payment.
       </div>
       <button onClick={() => setState('idle')}
         style={{ marginTop: 20, padding: '11px 28px', borderRadius: 12,
@@ -139,17 +149,22 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           Enter an amount above to continue.
         </div>
       )}
+      {forRecipient && amount > 0 && amount < MIN_PAY_USD && (
+        <div style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', marginBottom: 10 }}>
+          The smallest card payment is {MIN_PAY_USD} USD. For less, pay by bank transfer or from a wallet.
+        </div>
+      )}
       <button
         onClick={() => { void start() }}
-        disabled={state === 'loading' || amount <= 0}
+        disabled={state === 'loading' || amount <= 0 || tooSmall}
         style={{ width: '100%', height: 54, borderRadius: 14,
-          background: (state === 'loading' || amount <= 0) ? '#F9FAFB' : BLUE,
-          border: (state === 'loading' || amount <= 0) ? '1px solid #E5E7EB' : 'none',
-          color: (state === 'loading' || amount <= 0) ? '#9CA3AF' : '#fff',
+          background: (state === 'loading' || amount <= 0 || tooSmall) ? '#F9FAFB' : BLUE,
+          border: (state === 'loading' || amount <= 0 || tooSmall) ? '1px solid #E5E7EB' : 'none',
+          color: (state === 'loading' || amount <= 0 || tooSmall) ? '#9CA3AF' : '#fff',
           fontSize: 16, fontWeight: 600,
-          cursor: (state === 'loading' || amount <= 0) ? 'not-allowed' : 'pointer',
+          cursor: (state === 'loading' || amount <= 0 || tooSmall) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-          boxShadow: (state === 'loading' || amount <= 0) ? 'none' : '0 4px 24px rgba(18,89,245,0.30)',
+          boxShadow: (state === 'loading' || amount <= 0 || tooSmall) ? 'none' : '0 4px 24px rgba(18,89,245,0.30)',
           transition: 'all 0.15s' }}>
         {state === 'loading'
           ? <><Loader2 size={18} style={{ animation: 'onramp-spin 1s linear infinite' }} />Opening checkout…</>

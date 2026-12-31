@@ -455,8 +455,8 @@ const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'car
 // Trade stays in the desktop sidebar, with a Swap and Bridge dropdown.
 const DESKTOP_SIDEBAR_HIDDEN = new Set(['profile', 'dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'nan-name', 'agent', 'accounts', 'rates',
   'send-abroad', 'receive', 'cards', 'verify', 'rewards', 'referral', 'exports', 'settings', 'converter', 'business-account', 'support', 'faq', 'feedback', 'suggestions', 'about'])
-/** Invoices and requests, payroll, contacts and escrow sales are business features: a personal sidebar and search do not offer them. */
-const BUSINESS_ONLY_VIEWS = new Set(['invoices', 'payroll', 'contacts', 'safe-sale'])
+/** Payroll, contacts and escrow sales are business features: a personal sidebar and search do not offer them. Payment requests and invoices are for everyone. */
+const BUSINESS_ONLY_VIEWS = new Set(['payroll', 'contacts', 'safe-sale'])
 const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || i.id === 'activity'
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({

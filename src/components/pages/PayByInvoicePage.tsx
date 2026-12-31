@@ -331,6 +331,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             {tab === 'card' && (
               invoice.payToAddress ? (
                 <OnrampCardPanel
+                  forRecipient
                   toAddress={invoice.payToAddress}
                   amount={invoice.amountDue}
                   recipientLabel={invoice.businessName || 'merchant'}

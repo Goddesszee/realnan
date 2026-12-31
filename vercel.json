@@ -84,6 +84,7 @@
     { "source": "/api/wallet",                                   "destination": "/api/wallet" },
     { "source": "/api/circle-wallets",                           "destination": "/api/circle-services?service=wallets" },
     { "source": "/api/circle-services",                          "destination": "/api/circle-services" },
+    { "source": "/api/pay-card",                                 "destination": "/api/circle-services?service=paycard" },
     { "source": "/api/payment-requests",                         "destination": "/api/payments-data?type=payment-requests" },
     { "source": "/api/payment-requests/:id",                     "destination": "/api/payments-data?type=payment-requests" },
     { "source": "/api/recurring-tasks",                          "destination": "/api/payments-data?type=recurring-tasks" },

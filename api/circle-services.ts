@@ -157,6 +157,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ success: false, error: 'Unknown action' })
   }
 
+  // ── PAY BY CARD (someone else's pay page) ───────────────────────────────────
+  // The payer is usually not signed in and the USDC goes to the person who made the link. Rules: api/_pay-card.ts.
+  if (service === 'paycard') {
+    if (!onrampApiKey) return res.status(503).json({ error: 'Card payments are not set up yet.', message: 'Card payments are not set up yet.' })
+    const { checkPayCard } = await import('./_pay-card.js')
+    const check = await checkPayCard(req)
+    if (!check.ok) return res.status(check.status).json({ error: check.error, message: check.error })
+    try {
+      const session = await mintOnrampSession({ appUserId: check.appUserId, destinationAddress: check.destinationAddress, amount: check.amount, currency: 'USD' })
+      res.setHeader('Cache-Control', 'no-store')
+      return res.status(200).json(session)
+    } catch (err) {
+      const e = err as { message?: string; type?: string; code?: number | string }
+      console.error('[circle-services/paycard]', e?.type, e?.code, e?.message)
+      const msg = 'Could not start the card checkout. Please try again.'
+      return res.status(e?.type === 'INPUT' ? 400 : 502).json({ error: msg, message: msg })
+    }
+  }
+
   // ── ONRAMP ──────────────────────────────────────────────────────────────────
   if (service === 'onramp') {
     if (!onrampApiKey) {
@@ -216,5 +235,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  return res.status(400).json({ error: 'service param required: wallets | onramp' })
+  return res.status(400).json({ error: 'service param required: wallets | onramp | paycard' })
 }
