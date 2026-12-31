@@ -171,6 +171,19 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
           <div style={{ fontFamily: F, fontSize: 13.5, color: T2, marginTop: 4 }}>
             {processing ? 'Sending your USDC…' : dead ? 'Already paid? Contact support with the order number.' : 'Send exactly this amount to the account below.'}
           </div>
+          {!processing && !dead && (
+            <div role="note" style={{ margin: '12px 0 0', padding: '10px 12px', borderRadius: 12, background: 'rgba(37,99,235,0.08)', fontFamily: F, fontSize: 13, color: TEXT, lineHeight: 1.45, textAlign: 'left' }}>
+              {order.requiredSenderName
+                ? <>Pay from a bank account in <b>your own name</b>: <b>{order.requiredSenderName}</b>. A transfer from another name can be rejected.</>
+                : <>Pay from a bank account in <b>your own name</b>. A transfer from another name can be rejected.</>}
+            </div>
+          )}
+          {order.phase === 'failed' && (
+            <div style={{ margin: '12px 0 0', padding: '10px 12px', borderRadius: 12, background: 'rgba(239,68,68,0.08)', fontFamily: F, fontSize: 13, color: TEXT, lineHeight: 1.45, textAlign: 'left' }}>
+              {order.partnerReason ? <>{order.partnerReason}. </> : null}
+              This usually happens when the naira comes from a bank account in another name{order.requiredSenderName ? <> (it must be <b>{order.requiredSenderName}</b>)</> : null}, or the amount sent is not exactly ₦{fmt(order.amountNgn, 0)}. {order.partnerStatus ? <span style={{ color: T3 }}>Status: {order.partnerStatus.replace(/_/g, ' ').toLowerCase()}.</span> : null}
+            </div>
+          )}
         </div>
         {open && !processing && (
           <div style={{ borderTop: `1px solid ${BDR}`, paddingTop: 6 }}>

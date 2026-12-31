@@ -18,6 +18,10 @@ export interface ProximOnrampOrder {
   createdAt: number
   /** The status word Proxim last gave. */
   partnerStatus?: string
+  /** The name on the bank account the naira must be sent from: this one-time transfer only works from the person's own account. */
+  requiredSenderName?: string
+  /** Proxim's own words about why the order failed, when it gave any. */
+  partnerReason?: string
   /** True when Proxim could not be asked just now. */
   checkFailed?: boolean
 }

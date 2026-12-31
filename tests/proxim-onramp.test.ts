@@ -20,15 +20,17 @@ const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 let upstream: string[] = []
 let statusWord = 'pending'
 let expiredFlag = false
+let extraOrder: Record<string, unknown> = {}
+let extraCreate: Record<string, unknown> = {}
 
 beforeEach(() => {
-  store.clear(); upstream = []; statusWord = 'pending'; expiredFlag = false
+  store.clear(); upstream = []; statusWord = 'pending'; expiredFlag = false; extraOrder = {}; extraCreate = {}
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     upstream.push(`${init?.method ?? 'GET'} ${url}`)
     const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } })
-    if (url.endsWith('/onramp/bank-transfer')) return json({ success: true, orderId: 'onramp_test_1', status: 'pending', estimatedUsdc: 3.29, rate: 1520, virtualAccount: { bankName: 'B', accountNumber: '9009876543', accountName: 'N', amountNgn: 5000, expiresAt: new Date(Date.now() + 3600_000).toISOString() } })
-    if (url.includes('/onramp/status/')) return json({ success: true, ...(expiredFlag ? { expired: true } : {}), order: { id: 'onramp_test_1', status: statusWord, amountUsdc: 3.29 } })
+    if (url.endsWith('/onramp/bank-transfer')) return json({ success: true, orderId: 'onramp_test_1', status: 'pending', estimatedUsdc: 3.29, rate: 1520, ...extraCreate, virtualAccount: { bankName: 'B', accountNumber: '9009876543', accountName: 'N', amountNgn: 5000, expiresAt: new Date(Date.now() + 3600_000).toISOString() } })
+    if (url.includes('/onramp/status/')) return json({ success: true, ...(expiredFlag ? { expired: true } : {}), order: { id: 'onramp_test_1', status: statusWord, amountUsdc: 3.29, ...extraOrder } })
     return json({ success: true, onRampRate: 1525 })
   }) as unknown as typeof fetch
 })
@@ -95,4 +97,16 @@ test('every terminal status word, and expired:true, stops the order for good: it
   const asked = upstream.filter(u => u.includes('/onramp/status/')).length
   await readAccountOnramp('onramp_test_1', ME)
   expect(upstream.filter(u => u.includes('/onramp/status/')).length).toBe(asked)
+})
+
+test('the name the naira must come from is kept and shown, and a failed order carries Proxim\'s reason', async () => {
+  extraCreate = { requiredSenderName: 'Ada Okafor', thirdPartyAllowed: false }
+  const c = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
+  expect(c.ok && (c.order as { requiredSenderName?: string }).requiredSenderName).toBe('ADA OKAFOR')
+  statusWord = 'rejected'; extraOrder = { failureReason: 'Sender name does not match <b>the account holder</b>' }
+  const o = await readAccountOnramp('onramp_test_1', ME) as { phase?: string; partnerReason?: string; requiredSenderName?: string }
+  expect(o.phase).toBe('failed')
+  expect(o.requiredSenderName).toBe('ADA OKAFOR')
+  expect(o.partnerReason).toContain('Sender name does not match')
+  expect(o.partnerReason).not.toMatch(/[<>]/)
 })

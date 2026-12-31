@@ -37,6 +37,10 @@ interface StoredOrder {
   amountUsdc?: number
   /** The status word Proxim last gave for this order, shown as it came so a stuck order can be told apart from a missing payment. */
   partnerStatus?: string
+  /** The name on the bank account the naira must come from. Proxim's one-time transfer is for the account holder's own account only (`requiredSenderName`, `thirdPartyAllowed: false`). */
+  requiredSenderName?: string
+  /** Proxim's own words about this order when it failed or was refused, shortened. */
+  partnerReason?: string
   createdAt: number
   updatedAt: number
 }
@@ -66,10 +70,24 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
   return n <= max
 }
 
+/** A short, plain piece of text from Proxim: trimmed and shortened, never anything but letters, numbers and common punctuation. */
+export const cleanPartnerText = (v: unknown, max: number): string | undefined => {
+  if (typeof v !== 'string') return undefined
+  const t = v.replace(/[^\p{L}\p{N} .,'()\-:;/&₦$%]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max)
+  return t || undefined
+}
+/** What Proxim says about why an order did not go through, under whichever name it uses. */
+export const readPartnerReason = (o: unknown): string | undefined => {
+  if (!o || typeof o !== 'object') return undefined
+  const r = o as Record<string, unknown>
+  return [r.failureReason, r.failure_reason, r.statusReason, r.status_reason, r.reason, r.message].map(x => cleanPartnerText(x, 160)).find(Boolean)
+}
+
 const publicOrder = (o: StoredOrder, checkFailed = false) => ({
   id: o.id, phase: o.phase, amountNgn: o.amountNgn, estimatedUsdc: o.estimatedUsdc, amountUsdc: o.amountUsdc, rate: o.rate,
   bankName: o.bankName, accountNumber: o.accountNumber, accountName: o.accountName, expiresAt: o.expiresAt, createdAt: o.createdAt,
   ...(o.partnerStatus ? { partnerStatus: o.partnerStatus } : {}), ...(checkFailed ? { checkFailed: true } : {}),
+  ...(o.requiredSenderName ? { requiredSenderName: o.requiredSenderName } : {}), ...(o.partnerReason ? { partnerReason: o.partnerReason } : {}),
 })
 
 async function loadOrder(id: string): Promise<StoredOrder | null> {
@@ -107,13 +125,15 @@ export async function backfillDepositFees(): Promise<{ counted: number; seen: nu
 
 async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
   const kv = getRedis()
-  const r = await proximRequest<{ expired?: boolean; order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
+  const r = await proximRequest<{ expired?: boolean; requiredSenderName?: unknown; order?: { status?: string; amountUsdc?: number; requiredSenderName?: unknown } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
   const phase = phaseOf(r.data.order?.status)
   // Done for good when Proxim says `expired: true` (an order still waiting for the naira), or when our own clock says its window has passed. Both stop all polling.
   const expired = (r.data.expired === true && phase === 'awaiting_payment') || (!!o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment')
   const word = typeof r.data.order?.status === 'string' ? r.data.order.status.slice(0, 40) : o.partnerStatus
-  const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, partnerStatus: word, updatedAt: Date.now() }
-  if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc || next.partnerStatus !== o.partnerStatus)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
+  const sender = cleanPartnerText(r.data.order?.requiredSenderName ?? r.data.requiredSenderName, 60)?.toUpperCase() ?? o.requiredSenderName
+  const reason = phase === 'failed' || phase === 'expired' ? readPartnerReason(r.data.order) ?? readPartnerReason(r.data) ?? o.partnerReason : o.partnerReason
+  const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, partnerStatus: word, ...(sender ? { requiredSenderName: sender } : {}), ...(reason ? { partnerReason: reason } : {}), updatedAt: Date.now() }
+  if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc || next.partnerStatus !== o.partnerStatus || next.requiredSenderName !== o.requiredSenderName || next.partnerReason !== o.partnerReason)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
   if (next.phase === 'paid') await countDepositFee(next)
   return next
 }
@@ -152,7 +172,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
   try {
     // NAN's fee (0.6% of the naira, at most N1,000) rides on the order as Proxim's markup.
     const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps) => proximRequest<{
-      orderId?: string; status?: string; estimatedUsdc?: number; rate?: number
+      orderId?: string; status?: string; estimatedUsdc?: number; rate?: number; requiredSenderName?: unknown
       virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
     }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn, ...(a.recipientAddress ? { recipientAddress: a.recipientAddress } : {}), ...(markupBps ? { markupBps } : {}) } }))
     const d = r.data, va = d.virtualAccount
@@ -162,6 +182,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
       id: d.orderId, address: a.address, amountNgn: Number(va.amountNgn) || amountNgn, estimatedUsdc: Number(d.estimatedUsdc) || 0, rate: Number(d.rate) || 0,
       bankName: va.bankName ?? '', accountNumber: va.accountNumber, accountName: va.accountName ?? '', expiresAt: va.expiresAt ?? '',
       phase: phaseOf(d.status), createdAt: now, updatedAt: now,
+      ...(cleanPartnerText(d.requiredSenderName, 60) ? { requiredSenderName: cleanPartnerText(d.requiredSenderName, 60)!.toUpperCase() } : {}),
     }
     await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
     return { ok: true, order: publicOrder(order) }
