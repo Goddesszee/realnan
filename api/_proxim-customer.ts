@@ -970,7 +970,8 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     if (isOnchainDeposit(data)) return
     // Proxim names the rail of every deposit event. Only a bank deposit into a global account ("global_fiat") is money received from someone else:
     // a sweep into the account ("global_fiat_sweep", for example USDC sent over from the person's own wallet to fund a card), the naira account and a naira on-ramp are not.
-    if (typeof data.rail === 'string' && data.rail.trim() && data.rail.trim().toLowerCase() !== 'global_fiat') return
+    // Live notices have named a bank deposit `global_fiat` (the guide) and, on a fee-absorbed one, `global_bank`: both are a bank deposit into a global account.
+    if (typeof data.rail === 'string' && data.rail.trim() && !['global_fiat', 'global_bank'].includes(data.rail.trim().toLowerCase())) return
     // Dollars and euros also come back to the account as the person's own money (money sent over to fund a card, money taken off a card, a refund). Those carry no
     // sender. Only a deposit that names who sent it from a bank is "received", so nothing the person moved themselves is ever charged.
     if ((code === 'USD' || code === 'EUR') && !hasBankSender(data)) return

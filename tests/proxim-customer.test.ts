@@ -1238,6 +1238,18 @@ test('money the person sends from their own wallet to fund a card is never charg
 })
 
 
+test('a bank deposit named "global_bank" owes the 3% like "global_fiat", but one the bank fee swallowed owes nothing', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const { takeReceiveFee } = await import('../api/_proxim-customer')
+  const owedKeys = () => [...store.keys()].filter(k => k.startsWith('nanfee:owed:-777:'))
+  const before = owedKeys().length
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, rail: 'global_bank', currency: 'EUR', amount: 40, grossAmount: 40, reference: 'gb_1', senderName: 'A Sender' } }, 'gb1')
+  expect(owedKeys()).toHaveLength(before + 1)
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, rail: 'global_bank', status: 'fee_absorbed', currency: 'EUR', amount: 0, grossAmount: 2, netAmount: 0, reference: 'gb_2', senderName: 'A Sender' } }, 'gb2')
+  expect(owedKeys()).toHaveLength(before + 1)
+})
+
 test('compliance requests (RFIs): only the person\'s own open requests are listed and answered, and a made-up id is refused', async () => {
   const token = await activate()
   const was = globalThis.fetch
