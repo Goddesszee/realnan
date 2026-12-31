@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
-import { ArrowRight, CheckCircle2, Delete, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Delete, MessageCircle, Share2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, type GroupPaymentRequest, type GroupPaymentSplit } from '../../store/appStore'
 import { syncGprCreate } from '../../hooks/useBackendSync'
@@ -13,6 +13,9 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { NanDatePicker } from '../ui/NanSelect'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RoundBack as NavBack } from '../ui/RoundBack'
+import { shareLink } from '../../lib/share-sheet'
+import { shareOnWhatsApp } from '../../lib/whatsapp'
+import { splitMessage, splitLeft } from '../../lib/pay-messages'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -46,12 +49,24 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
   const [draft, setDraft]       = useState('')
   const [people, setPeople]     = useState<{ id: string; name: string }[]>([])
   const [created, setCreated]   = useState<GroupPaymentRequest | null>(null)
+  const [mode, setMode]         = useState<'equal' | 'custom'>('equal')
+  const [includeMe, setIncludeMe] = useState(true)
+  const [custom, setCustom]     = useState<Record<string, string>>({})
 
   const total = parseFloat(totalStr) || 0
-  // Everyone, including you, pays the same. You take what is left after rounding the others down to the cent.
-  const count = people.length + 1
-  const each = Math.floor((total / count) * 100) / 100
-  const mine = Math.max(0, Math.round((total - each * people.length) * 100) / 100)
+  // Equal: everyone pays the same, rounded down to the cent. You take what is left over; if you are not in, the first person does.
+  const count = people.length + (includeMe ? 1 : 0)
+  const each = count > 0 ? Math.floor((total / count) * 100) / 100 : 0
+  const equalRest = Math.round((total - each * people.length) * 100) / 100
+  const customOf = (id: string) => parseFloat(custom[id] ?? '') || 0
+  const amountFor = (id: string, i: number): number => {
+    if (mode === 'custom') return customOf(id)
+    return includeMe || i > 0 ? each : Math.round((each + equalRest) * 100) / 100
+  }
+  // Custom: what is left of the total after the amounts typed for the others.
+  const left = splitLeft(total, people.map(x => customOf(x.id)))
+  const mine = !includeMe ? 0 : mode === 'custom' ? Math.max(0, left) : Math.max(0, equalRest)
+  const customOk = mode !== 'custom' || (left >= 0 && (includeMe || Math.abs(left) < 0.005) && people.every(x => customOf(x.id) > 0))
 
   const addPerson = () => {
     const name = draft.trim()
@@ -75,18 +90,29 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
   const handleCreate = () => {
     if (!(total > 0)) { toast.error('Enter the total'); return }
     if (people.length < 1) { toast.error('Add at least one person'); return }
+    if (!customOk) { toast.error(left < 0 ? 'The amounts add up to more than the total' : 'Give everyone an amount'); return }
     const g = addGroupPaymentRequest({
       title: title.trim() || 'Split bill', currency, dueDate,
       creatorAddress: walletAddress,
-      splits: people.map(sp => ({
+      splits: people.map((sp, i) => ({
         id: sp.id, name: sp.name, email: undefined,
-        amount: each, status: 'pending' as GroupPaymentSplit['status'],
+        amount: amountFor(sp.id, i), status: 'pending' as GroupPaymentSplit['status'],
         uniqueToken: `${sp.id}-${Date.now()}`,
       })),
     })
     setCreated(g)
     void syncGprCreate(walletAddress, g)
     toast.success('Split bill created!')
+  }
+
+  const sendOne = (s2: GroupPaymentSplit) => {
+    if (!created) return
+    void shareLink({ title: created.title, text: `${splitMessage(created, s2)} Pay securely here:`, url: buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken) })
+  }
+  const sendGroup = () => {
+    if (!created) return
+    const lines = created.splits.map(s => `${s.name} (${s.amount.toFixed(2)} ${created.currency}): ${buildPayLink({ id: s.id, amount: String(s.amount) }, s.uniqueToken)}`).join('\n')
+    shareOnWhatsApp(`${created.title}. Please pay your share:\n${lines}`)
   }
 
   const copyAll = () => {
@@ -123,14 +149,21 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
               <div style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
               <div style={{ fontSize: 13, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
             </div>
+            <button onClick={() => sendOne(s2)} aria-label={`Send ${s2.name} their link`}
+              style={{ height: 44, padding: '0 14px', borderRadius: 22, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Share2 size={14} aria-hidden /> Send
+            </button>
             <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
-              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
-              Copy link
+              style={{ height: 44, padding: '0 6px', background: 'none', border: 'none', fontSize: 12.5, fontWeight: 600, color: C.T2, cursor: 'pointer', fontFamily: F }}>
+              Copy
             </button>
           </div>
         ))}
       </div>
-      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
+      <button onClick={sendGroup} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <MessageCircle size={17} aria-hidden /> Send to group
+      </button>
+      <button onClick={copyAll} style={{ width: '100%', height: 48, marginTop: 6, background: 'none', border: 'none', fontSize: 14, fontWeight: 600, color: C.T2, cursor: 'pointer', fontFamily: F }}>
         Copy all links
       </button>
     </div>
@@ -140,14 +173,20 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
   const [int, dec] = totalStr.split('.')
   const shown = `${(int || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${totalStr.includes('.') ? '.' : ''}${dec ?? ''}`
   const big = shown.length <= 5 ? 64 : shown.length <= 8 ? 52 : shown.length <= 11 ? 40 : 32
-  const ready = total > 0 && people.length >= 1
-  const label = !(total > 0) ? 'Enter the total' : people.length < 1 ? 'Add a person' : 'Create split bill'
-  const row = (key: string, name: string, amount: number, onRemove?: () => void) => (
+  const ready = total > 0 && people.length >= 1 && customOk
+  const label = !(total > 0) ? 'Enter the total' : people.length < 1 ? 'Add a person' : !customOk ? (left < 0 ? 'Amounts are over the total' : includeMe ? 'Give everyone an amount' : `${left.toFixed(2)} left to give out`) : 'Create split bill'
+  const row = (key: string, name: string, amount: number, onRemove?: () => void, editable = false) => (
     <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50 }}>
       <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: 'var(--nan-blue-dim)', color: C.BLUE, fontWeight: 600, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(name[0] ?? '?').toUpperCase()}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortName(name)}</span>
       {onRemove && <button onClick={onRemove} aria-label={`Remove ${name}`} style={{ width: 32, height: 32, minHeight: 0, borderRadius: 16, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><X size={16} color={C.T3} /></button>}
-      <span style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums' }}>{amount.toFixed(2)}</span>
+      {editable ? (
+        <input inputMode="decimal" aria-label={`Amount for ${name}`} placeholder="0.00" value={custom[key] ?? ''}
+          onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (/^\d*\.?\d{0,2}$/.test(v)) setCustom(c => ({ ...c, [key]: v })) }}
+          style={{ width: 88, height: 40, boxSizing: 'border-box', padding: '0 10px', border: '1px solid var(--nan-bdr)', borderRadius: 12, background: 'transparent', color: C.TEXT, fontFamily: F, fontSize: 15, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', outline: 'none' }} />
+      ) : (
+        <span style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums' }}>{amount.toFixed(2)}</span>
+      )}
     </div>
   )
 
@@ -168,7 +207,17 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
         {/* The total, big, with what each person pays */}
         <div style={{ flexShrink: 0, textAlign: 'center', padding: '6px 0 12px' }}>
           <div aria-live="polite" style={{ fontSize: `min(${big}px, 9dvh)`, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: totalStr ? C.TEXT : C.T3, overflowWrap: 'anywhere' }}>{totalStr ? shown : '0'}</div>
-          <div style={{ fontSize: 13, color: C.T2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{currency} total · {each.toFixed(2)} each</div>
+          <div style={{ fontSize: 13, color: C.T2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+            {currency} total · {mode === 'equal' ? `${each.toFixed(2)} each` : left >= 0 ? `${left.toFixed(2)} left` : `${Math.abs(left).toFixed(2)} over`}
+          </div>
+          <div role="group" aria-label="How to split" style={{ display: 'inline-flex', marginTop: 10, padding: 3, borderRadius: 18, background: 'var(--nan-surface2)' }}>
+            {(['equal', 'custom'] as const).map(m => (
+              <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
+                style={{ height: 34, minHeight: 0, padding: '0 16px', borderRadius: 15, border: 'none', background: mode === m ? 'var(--nan-bg, #fff)' : 'transparent', color: mode === m ? C.TEXT : C.T2, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                {m === 'equal' ? 'Equal' : 'Custom'}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Add someone by Nαn name or wallet */}
@@ -184,8 +233,11 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
 
         {/* Who is in, and what each pays. The rest scrolls here, never the page. */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '10px 0' }}>
-          {row('you', 'You', mine)}
-          {people.map(x => row(x.id, x.name, each, () => removePerson(x.id)))}
+          <button type="button" onClick={() => setIncludeMe(v => !v)} aria-pressed={includeMe} aria-label={includeMe ? 'You are included. Tap to leave yourself out' : 'You are left out. Tap to include yourself'}
+            style={{ width: '100%', minHeight: 50, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', opacity: includeMe ? 1 : 0.5 }}>
+            {row('you', includeMe ? 'You' : 'You (not in)', mine)}
+          </button>
+          {people.map((x, i) => row(x.id, x.name, amountFor(x.id, i), () => removePerson(x.id), mode === 'custom'))}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 128px', gap: 10, marginTop: 12 }}>
             <input value={title} onChange={e => setTitle(e.target.value.slice(0, 60))} placeholder="What is it for? (optional)" aria-label="What is it for" style={{ ...fieldStyle, minHeight: 44, fontSize: 14 }} />
             <NanDatePicker value={dueDate} onChange={setDueDate} placeholder="Due date" />

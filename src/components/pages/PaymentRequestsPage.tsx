@@ -9,14 +9,15 @@ import {
   Plus, Search, ChevronRight, Copy, Share2, Printer,
   X, Check, Clock, CheckCircle2, XCircle, Eye,
   Link2, FileText, Users, Trash2,
-  AlertCircle, CalendarDays, DollarSign, User, MessageCircle,
+  AlertCircle, CalendarDays, DollarSign, User, MessageCircle, Bell, ChevronDown,
 } from 'lucide-react'
+import { requestMessage, requestReminder, splitMessage, splitReminder, splitProgress } from '../../lib/pay-messages'
 import { shareOnWhatsApp } from '../../lib/whatsapp'
 import { toast } from 'sonner'
 import { useAppStore, PaymentRequest, PaymentRequestStatus, GroupPaymentRequest, GroupPaymentSplit } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
-import { syncPrCreate, syncPrUpdate, syncPrDelete } from '../../hooks/useBackendSync'
+import { syncPrCreate, syncPrUpdate, syncPrDelete, syncGprUpdate } from '../../hooks/useBackendSync'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -455,11 +456,10 @@ function CreateForm({
   const [nanHandle, setNanHandle] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [showMore, setShowMore] = useState(false)
 
   const validate = () => {
     const e: Record<string, string> = {}
-    if (!title.trim())         e.title     = 'A title or description is required'
-    if (!recipient.trim())     e.recipient = 'Enter a name or email for the recipient'
     const n = parseFloat(amount)
     if (!amount || isNaN(n) || n <= 0) e.amount = 'Enter a valid amount greater than 0'
     if (dueDate && new Date(dueDate) < new Date()) e.dueDate = 'Due date must be in the future'
@@ -475,9 +475,9 @@ function CreateForm({
     }
     setSubmitting(true)
     const id = addPaymentRequest({
-      title: title.trim(),
+      title: title.trim() || 'Payment request',
       description: note.trim() || undefined,
-      recipientName: recipient.trim(),
+      recipientName: recipient.trim() || undefined,
       amount: parseFloat(amount),
       currency,
       dueDate: dueDate || undefined,
@@ -523,47 +523,28 @@ function CreateForm({
         </button>
         <div>
           <h2 style={{ fontSize: 19, fontWeight: 600, color: C.text, margin: 0, letterSpacing: '-0.025em' }}>New Payment Request</h2>
-          <p style={{ fontSize: 12, color: C.t3, margin: 0 }}>Fill in the details and share the payment link</p>
+          <p style={{ fontSize: 12, color: C.t3, margin: 0 }}>Enter an amount, then send the link</p>
         </div>
       </div>
 
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px' }}>
 
-        <Field labelColor={C.t2} label="Title / Description *" error={errors.title}>
-          <input
-            value={title} onChange={e => { setTitle(e.target.value); setErrors(p => ({ ...p, title: '' })) }}
-            placeholder="e.g. Freelance design work, Rent payment, Dinner split"
-            style={errStyle('title')}
-          />
-        </Field>
-
-        <Field labelColor={C.t2} label="Recipient / Customer *" error={errors.recipient}>
-          <div style={{ position: 'relative' }}>
-            <User size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-            <input
-              value={recipient} onChange={e => { setRecipient(e.target.value); setErrors(p => ({ ...p, recipient: '' })) }}
-              placeholder="Name or email of who should pay"
-              style={{ ...errStyle('recipient'), paddingLeft: 34 }}
-            />
-          </div>
-        </Field>
-
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 10, marginBottom: 16 }}>
-          <Field labelColor={C.t2} label="Amount *" error={errors.amount}>
+          <Field labelColor={C.t2} label="Amount" error={errors.amount}>
             <div style={{ position: 'relative' }}>
               <DollarSign size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
               <input
-                type="number" min="0" step="0.01"
+                type="number" inputMode="decimal" min="0" step="0.01" autoFocus
                 value={amount} onChange={e => { setAmount(e.target.value); setErrors(p => ({ ...p, amount: '' })) }}
                 placeholder="0.00"
-                style={{ ...errStyle('amount'), paddingLeft: 34 }}
+                style={{ ...errStyle('amount'), paddingLeft: 34, minHeight: 48, fontSize: 18, fontWeight: 600 }}
               />
             </div>
           </Field>
           <Field labelColor={C.t2} label="Currency">
             <select
               value={currency} onChange={e => setCurrency(e.target.value as 'USDC' | 'EURC')}
-              style={{ ...inputStyle, cursor: 'pointer' }}
+              style={{ ...inputStyle, minHeight: 48, cursor: 'pointer' }}
             >
               <option value="USDC">USDC</option>
               <option value="EURC">EURC</option>
@@ -571,42 +552,73 @@ function CreateForm({
           </Field>
         </div>
 
-        <Field labelColor={C.t2} label="Due Date (optional)" error={errors.dueDate}>
+        <Field labelColor={C.t2} label="Who should pay? (optional)">
           <div style={{ position: 'relative' }}>
-            <CalendarDays size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+            <User size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
             <input
-              type="date"
-              value={dueDate} onChange={e => { setDueDate(e.target.value); setErrors(p => ({ ...p, dueDate: '' })) }}
-              min={new Date().toISOString().slice(0, 10)}
-              style={{ ...errStyle('dueDate'), paddingLeft: 34, colorScheme: C.isDark ? 'dark' : 'light' }}
+              value={recipient} onChange={e => setRecipient(e.target.value)}
+              placeholder="Name, email or name.nan"
+              style={{ ...inputStyle, paddingLeft: 34 }}
             />
           </div>
         </Field>
 
-        <Field labelColor={C.t2} label="Note (optional)">
-          <textarea
-            value={note} onChange={e => setNote(e.target.value)}
-            rows={2}
-            placeholder="Any additional payment instructions or notes"
-            style={{ ...inputStyle, resize: 'vertical', minHeight: 64 }}
-          />
-        </Field>
-
-        <Field labelColor={C.t2} label="Your Reference (optional)">
+        <Field labelColor={C.t2} label="What is it for? (optional)">
           <input
-            value={reference} onChange={e => setReference(e.target.value)}
-            placeholder="e.g. Invoice #1234, Project code"
+            value={title} onChange={e => setTitle(e.target.value)}
+            placeholder="e.g. Rent, Dinner, Design work"
             style={inputStyle}
           />
         </Field>
 
-        <Field labelColor={C.t2} label="Your Nαn handle (optional)">
-          <input
-            value={nanHandle} onChange={e => setNanHandle(e.target.value)}
-            placeholder="@yourname. Lets payers use your Nαn name"
-            style={inputStyle}
-          />
-        </Field>
+        <button
+          type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, padding: 0, marginBottom: showMore ? 8 : 12, background: 'none', border: 'none', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}
+        >
+          <ChevronDown size={15} style={{ transform: showMore ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+          {showMore ? 'Hide details' : 'Add details (due date, note, reference)'}
+        </button>
+
+        {showMore && (
+          <>
+            <Field labelColor={C.t2} label="Due date" error={errors.dueDate}>
+              <div style={{ position: 'relative' }}>
+                <CalendarDays size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                <input
+                  type="date"
+                  value={dueDate} onChange={e => { setDueDate(e.target.value); setErrors(p => ({ ...p, dueDate: '' })) }}
+                  min={new Date().toISOString().slice(0, 10)}
+                  style={{ ...errStyle('dueDate'), paddingLeft: 34, colorScheme: C.isDark ? 'dark' : 'light' }}
+                />
+              </div>
+            </Field>
+
+            <Field labelColor={C.t2} label="Note">
+              <textarea
+                value={note} onChange={e => setNote(e.target.value)}
+                rows={2}
+                placeholder="Any additional payment instructions or notes"
+                style={{ ...inputStyle, resize: 'vertical', minHeight: 64 }}
+              />
+            </Field>
+
+            <Field labelColor={C.t2} label="Your reference">
+              <input
+                value={reference} onChange={e => setReference(e.target.value)}
+                placeholder="e.g. Invoice #1234, Project code"
+                style={inputStyle}
+              />
+            </Field>
+
+            <Field labelColor={C.t2} label="Your Nαn name">
+              <input
+                value={nanHandle} onChange={e => setNanHandle(e.target.value)}
+                placeholder="@yourname. Lets payers use your Nαn name"
+                style={inputStyle}
+              />
+            </Field>
+          </>
+        )}
 
         {!ownAddress && (
           <div style={{
@@ -633,7 +645,7 @@ function CreateForm({
             boxShadow: '0 4px 16px rgba(18,89,245,0.28)',
           }}
         >
-          {submitting ? 'Creating…' : 'Create Payment Request'}
+          {submitting ? 'Creating…' : 'Create request'}
         </button>
       </div>
     </div>
@@ -671,7 +683,7 @@ function DetailView({
   }
 
   const shareLink = () => {
-    void shareLinkTo({ title: `Payment Request: ${req.title}`, text: `${req.recipientName ? req.recipientName + ', ' : ''}please pay ${req.amount.toFixed(2)} ${req.currency}${req.title ? ' for ' + req.title : ''}. Pay securely here:`, url: payLink })
+    void shareLinkTo({ title: `Payment Request: ${req.title}`, text: `${requestMessage(req)} Pay securely here:`, url: payLink })
     if (req.status === 'pending') updatePaymentRequest(req.id, { status: 'viewed' })
   }
 
@@ -775,7 +787,7 @@ function DetailView({
 
       {req.status !== 'paid' && req.status !== 'cancelled' && req.status !== 'expired' && (
         <button onClick={() => {
-          shareOnWhatsApp(`${req.recipientName ? req.recipientName + ', ' : ''}please pay ${req.amount.toFixed(2)} ${req.currency}${req.title ? ' for ' + req.title : ''}.\nPay securely here: ${payLink}`)
+          shareOnWhatsApp(`${requestMessage(req)}\nPay securely here: ${payLink}`)
           if (req.status === 'pending') updatePaymentRequest(req.id, { status: 'viewed' })
         }} style={{
           width: '100%', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -783,6 +795,16 @@ function DetailView({
           fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent',
         }}>
           <MessageCircle size={16} /> Send on WhatsApp
+        </button>
+      )}
+
+      {req.status === 'viewed' && (
+        <button onClick={() => shareOnWhatsApp(`${requestReminder(req)}\nPay securely here: ${payLink}`)} style={{
+          width: '100%', marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          padding: '14px', borderRadius: 13, background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', color: GOLD,
+          fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent',
+        }}>
+          <Bell size={16} /> Remind to pay
         </button>
       )}
 
@@ -1011,7 +1033,7 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
 // ── Split bill detail view ─────────────────────────────────────────────────────
 export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest; onBack: () => void }) {
   const C = useNanTheme()
-  const { groupPaymentRequests } = useAppStore()
+  const { groupPaymentRequests, updateGroupPaymentRequest } = useAppStore()
   const g = groupPaymentRequests.find(r => r.id === group.id) ?? group
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -1028,54 +1050,90 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
 
   const copyLink = (split: GroupPaymentSplit) => {
     void navigator.clipboard.writeText(buildSplitLink(split))
-    setCopiedId(split.id)
-    toast.success(`Link copied for ${split.name}`)
-    setTimeout(() => setCopiedId(null), 2000)
+      .then(() => { setCopiedId(split.id); toast.success(`Link copied for ${split.name}`); setTimeout(() => setCopiedId(null), 2000) })
+      .catch(() => toast.error('Could not copy the link'))
   }
 
-  const shareAll = () => {
-    const lines = g.splits.map(sp => `${sp.name}: ${buildSplitLink(sp)}`).join('\n')
-    void navigator.share?.({ title: g.title, text: `Pay your share:\n${lines}` })
-      .catch(() => { void navigator.clipboard.writeText(lines); toast.success('All links copied') })
+  const sendOne = (split: GroupPaymentSplit, remind: boolean) => {
+    const text = remind ? splitReminder(g, split) : splitMessage(g, split)
+    void shareLinkTo({ title: g.title, text: `${text} Pay securely here:`, url: buildSplitLink(split) })
   }
 
-  const paidCount = g.splits.filter(s => s.status === 'paid').length
+  const progress = splitProgress(g)
+  const allPaid = progress.total > 0 && progress.paid === progress.total
+
+  // One message for the group chat: everyone still owing, with their own link.
+  const sendToGroup = (remind: boolean) => {
+    const list = remind ? progress.unpaid : g.splits
+    if (list.length === 0) return
+    const lines = list.map(sp => `${sp.name} (${sp.amount.toFixed(2)} ${g.currency}): ${buildSplitLink(sp)}`).join('\n')
+    const head = remind ? `Reminder for ${g.title}. Please pay your share:` : `${g.title}. Please pay your share:`
+    shareOnWhatsApp(`${head}\n${lines}`)
+  }
+
+  const markCash = (split: GroupPaymentSplit) => {
+    const splits = g.splits.map(sp => sp.id === split.id ? { ...sp, status: 'paid' as const, paidAt: new Date().toISOString() } : sp)
+    const done = splits.every(sp => sp.status === 'paid')
+    const patch = { splits, status: done ? ('completed' as const) : g.status }
+    updateGroupPaymentRequest(g.id, patch)
+    if (g.creatorAddress) void syncGprUpdate(g.creatorAddress, g.id, patch)
+    toast.success(`${split.name} marked as paid`)
+  }
 
   return (
     <div style={{ width: '100%', paddingBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 0 16px' }}>
-        <button onClick={onBack} style={{ width: 36, height: 36, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <X size={16} color={C.t2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 style={{ fontSize: 18, fontWeight: 600, color: C.text, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</h2>
-          <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{paidCount}/{g.splits.length} paid · {g.totalAmount.toFixed(2)} {g.currency}</div>
+          <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{g.refNumber}</div>
         </div>
       </div>
 
-      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '16px 20px', marginBottom: 12, textAlign: 'center' }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Total Split</div>
-        <div style={{ fontSize: 40, fontWeight: 600, color: C.text, fontFamily: 'var(--nan-mono)', letterSpacing: '-0.04em' }}>
-          {g.totalAmount.toFixed(2)} <span style={{ fontSize: 16, color: C.t3, fontWeight: 600 }}>{g.currency}</span>
+      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '18px 20px', marginBottom: 12 }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Total split</div>
+          <div style={{ fontSize: 40, fontWeight: 600, color: C.text, fontFamily: 'var(--nan-mono)', letterSpacing: '-0.04em' }}>
+            {g.totalAmount.toFixed(2)} <span style={{ fontSize: 16, color: C.t3, fontWeight: 600 }}>{g.currency}</span>
+          </div>
         </div>
-        <div style={{ marginTop: 8, fontSize: 13, color: paidCount === g.splits.length ? GREEN : GOLD, fontWeight: 600 }}>
-          {paidCount === g.splits.length ? '✓ All paid' : `${g.splits.length - paidCount} still pending`}
+        <div
+          role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}
+          aria-label={`${progress.paid} of ${progress.total} paid`}
+          style={{ height: 8, borderRadius: 4, background: C.surf2, overflow: 'hidden', marginTop: 16 }}
+        >
+          <div style={{ width: `${progress.percent}%`, height: '100%', background: allPaid ? GREEN : BLUE, borderRadius: 4, transition: 'width 0.3s' }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 12, fontWeight: 600 }}>
+          <span style={{ color: allPaid ? GREEN : C.t2 }}>{allPaid ? 'All paid' : `${progress.paid} of ${progress.total} paid`}</span>
+          <span style={{ color: C.t3, fontFamily: 'var(--nan-mono)' }}>{progress.paidAmount.toFixed(2)} / {progress.totalAmount.toFixed(2)}</span>
         </div>
       </div>
 
-      <button onClick={shareAll} style={{ width: '100%', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '13px', borderRadius: 13, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 14px rgba(18,89,245,0.25)' }}>
-        <Share2 size={15} /> Share all links
-      </button>
+      {!allPaid && (
+        <div style={{ display: 'grid', gridTemplateColumns: progress.paid > 0 ? '1fr' : '1fr 1fr', gap: 10, marginBottom: 12 }}>
+          {progress.paid === 0 && (
+            <button onClick={() => sendToGroup(false)} style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '13px', borderRadius: 13, background: '#128C7E', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <MessageCircle size={15} /> Send to group
+            </button>
+          )}
+          <button onClick={() => sendToGroup(true)} style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '13px', borderRadius: 13, background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', color: GOLD, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+            <Bell size={15} /> Remind {progress.unpaid.length} unpaid
+          </button>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {g.splits.map(sp => (
           <div key={sp.id} style={{ background: C.surf, border: `1px solid ${sp.status === 'paid' ? 'rgba(16,185,129,0.3)' : C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{sp.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp.status === 'paid' ? 0 : 10 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.name}</div>
                 {sp.email && <div style={{ fontSize: 11, color: C.t3, marginTop: 1 }}>{sp.email}</div>}
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontSize: 16, fontWeight: 600, color: sp.status === 'paid' ? GREEN : C.text, fontFamily: 'var(--nan-mono)' }}>{sp.amount.toFixed(2)}</div>
                 <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: sp.status === 'paid' ? 'rgba(16,185,129,0.10)' : 'rgba(245,158,11,0.10)', color: sp.status === 'paid' ? GREEN : GOLD }}>
                   {sp.status === 'paid' ? 'Paid' : 'Pending'}
@@ -1083,12 +1141,22 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
               </div>
             </div>
             {sp.status !== 'paid' && (
-              <button onClick={() => copyLink(sp)} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.15)', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-                {copiedId === sp.id ? <Check size={14} /> : <Copy size={14} />}
-                {copiedId === sp.id ? 'Copied!' : 'Copy pay link'}
-              </button>
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button onClick={() => sendOne(sp, false)} style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                    <Share2 size={14} /> Send
+                  </button>
+                  <button onClick={() => copyLink(sp)} style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.15)', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                    {copiedId === sp.id ? <Check size={14} /> : <Copy size={14} />}
+                    {copiedId === sp.id ? 'Copied' : 'Copy link'}
+                  </button>
+                </div>
+                <button onClick={() => markCash(sp)} style={{ width: '100%', minHeight: 44, marginTop: 4, background: 'none', border: 'none', color: C.t3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                  Paid in cash? Mark as paid
+                </button>
+              </>
             )}
-            {sp.paidAt && <div style={{ fontSize: 11, color: C.t3, marginTop: 6, textAlign: 'right' }}>Paid {new Date(sp.paidAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>}
+            {sp.paidAt && <div style={{ fontSize: 11, color: C.t3, marginTop: 6, textAlign: 'right' }}>Paid {new Date(sp.paidAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}{sp.paidTxHash ? '' : ' (cash)'}</div>}
           </div>
         ))}
       </div>
