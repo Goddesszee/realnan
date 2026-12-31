@@ -7,7 +7,7 @@ import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
-import { CardSourcePicker, canPayLoad, pickSource, useCardSources, type CardSource } from './CardSource'
+import { CardSourcePicker, canPay, pickSource, useCardSources, type CardSource } from './CardSource'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
@@ -73,7 +73,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   const { loadFee } = usePartnerTopUpFee(address, Number(amount))
   const needNow = Number(amount) + loadFee + cardFee(Number(amount))
   const source = chosen ?? pickSource(sources, needNow)
-  const enough = source === 'wallet' && canPayLoad(sources, needNow, cardFee(Number(amount)))
+  const enough = canPay(sources, source, needNow, cardFee(Number(amount)))
   return (
     <div>
       {error && <Err text={error} />}
@@ -168,41 +168,58 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
   // Where it lands: the personal wallet is the account's own address; business needs its business wallet.
   const destination = business ? (bizWallet?.address ?? '') : address
   const owner = pinMode === 'owner'
-  const amount = card.availableUsd ?? 0
+  const available = card.availableUsd ?? 0
+  // How much to take off (all of it unless lowered) and where it goes: the wallet, or the person's own dollar account (instant, no fee; it moves on to the wallet by itself from $5).
+  const [part, setPart] = useState('')
+  const [toUsdAccount, setToUsdAccount] = useState(false)
+  const partial = Number(part)
+  const amount = part !== '' && partial > 0 && partial < available ? Math.floor(partial * 100) / 100 : available
   // The account PIN that approves the move to the wallet: the business PIN already typed, or the account's own PIN.
   const accountPin = owner ? pin : movePin
-  const moveOn = !!destination && amount >= 0.5
+  const moveOn = !!destination && amount >= 0.5 && !toUsdAccount
   // A business with no wallet yet has nowhere to send it, so the money would stay on the bank side where it is hard to find. Ask for the wallet first.
   const noBizWallet = business && !destination
-  const ready = pinReady(pinMode, pin) && (!moveOn || owner || movePin.length >= 4)
+  const ready = pinReady(pinMode, pin) && (!moveOn || owner || movePin.length >= 4) && (part === '' || (partial > 0 && partial <= available))
   return (
     <div>
       {error && <Err text={error} />}
       {card.availableUsd !== undefined && (
         <div style={{ textAlign: 'center', padding: '4px 0 16px', fontFamily: F }}>
-          <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it</div>
+          <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it or part of it</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
           <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>
-            {moveOn ? `To your ${business ? 'business ' : ''}wallet.` : 'To your held money.'}
+            {toUsdAccount ? 'To your dollar account, instantly and free.' : moveOn ? `To your ${business ? 'business ' : ''}wallet.` : 'To your held money.'}
           </div>
         </div>
       )}
-      {moveOn && card.availableUsd !== undefined && card.availableUsd < WITHDRAW_MIN_USD && (
+      {moveOn && card.availableUsd !== undefined && amount < WITHDRAW_MIN_USD && (
         <div role="status" style={{ fontSize: 12.5, color: '#EF4444', margin: '0 0 12px', textAlign: 'center' }}>The smallest withdrawal to your wallet is {money(WITHDRAW_MIN_USD)}. This card holds {money(card.availableUsd)}, so add money to the card first or keep it for spending.</div>
       )}
       {noBizWallet && <Err text="Set up your business wallet on Home first. Money taken off the card goes to it, so nothing is left on the bank side." />}
+      {card.availableUsd !== undefined && (
+        <>
+          <input value={part} onChange={e => setPart(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder={`Amount to take off (leave empty for all ${money(available)})`} aria-label="Amount to take off the card" style={field} />
+          {part !== '' && !(partial > 0 && partial <= available) && <div role="status" style={{ fontSize: 12.5, color: '#EF4444', margin: '-2px 0 12px' }}>Enter an amount up to {money(available)}.</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+            {([[false, 'To my wallet'], [true, 'To my dollar account']] as const).map(([v, name]) => (
+              <button key={name} type="button" onClick={() => setToUsdAccount(v)} aria-pressed={toUsdAccount === v}
+                style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, border: `1px solid ${toUsdAccount === v ? '#1259F5' : 'rgba(128,128,128,0.35)'}`, background: toUsdAccount === v ? 'rgba(18,89,245,0.14)' : 'transparent', color: toUsdAccount === v ? '#1259F5' : T2 }}>{name}</button>
+            ))}
+          </div>
+        </>
+      )}
       {pinInput(pinMode, pin, setPin)}
       {moveOn && !owner && <PinInput value={movePin} onChange={setMovePin} label="Account PIN" length={4} />}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
         let taken: { amountUsd?: number; amount?: number } | undefined
-        try { setProgress('Taking it off the card…'); taken = await act<{ amountUsd?: number; amount?: number }>(address, card, 'card-unload', { pin, attemptId: attempt.current, amountUsd: amount }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; setProgress(''); throw e }
+        try { setProgress('Taking it off the card…'); taken = await act<{ amountUsd?: number; amount?: number }>(address, card, 'card-unload', { pin, attemptId: attempt.current, amountUsd: amount, ...(amount < available ? { partialUsd: amount } : {}), ...(toUsdAccount ? { destination: 'usd_account' } : {}) }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; setProgress(''); throw e }
         attempt.current = ''
         const got = Number(taken?.amountUsd ?? taken?.amount)
         const sendAmount = Math.floor(((Number.isFinite(got) && got > 0 ? got : amount) * 100)) / 100
         // It is in History from this moment, whatever happens to the last step.
-        recordCardActivity('withdraw', sendAmount, { last4: card.last4, note: moveOn ? `to your ${business ? 'business ' : ''}wallet` : 'held on the bank side' })
+        recordCardActivity('withdraw', sendAmount, { last4: card.last4, note: toUsdAccount ? 'to your dollar account' : moveOn ? `to your ${business ? 'business ' : ''}wallet` : 'held on the bank side' })
         if (moveOn && sendAmount >= WITHDRAW_MIN_USD) {
           moveAttempt.current = moveAttempt.current || newAttemptId()
           // The dollars can take a moment to show in the card wallet, so a "not enough balance" answer is tried again a few times.
@@ -222,8 +239,8 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
           }
         }
         setProgress(''); setPin(''); setMovePin('')
-        toast.success(`Withdrawn ${money(got > 0 ? got : amount)} from the card`, { description: 'It is held on the bank side. On Home, tap "held on the bank side" to move it to your wallet.' }); onDone()
-      })} disabled={busy || noBizWallet || !ready || (moveOn && (card.availableUsd ?? 0) < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
+        toast.success(`Withdrawn ${money(got > 0 ? got : amount)} from the card`, { description: toUsdAccount ? 'It is in your dollar account now. From $5 it moves on to your wallet by itself, or you can pay a card from it.' : 'It is held on the bank side. On Home, tap "held on the bank side" to move it to your wallet.' }); onDone()
+      })} disabled={busy || noBizWallet || !ready || (moveOn && amount < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : amount > 0 ? `Withdraw ${money(amount)}` : 'Withdraw'}</Btn>
       {busy && <SendingScreen title="Withdrawing" detail="Taking money out of your card" />}
     </div>
   )

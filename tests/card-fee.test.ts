@@ -311,16 +311,47 @@ test('the card fee is 3% of every load, at least $0.10 and at most $50', () => {
   expect(requiredMicro(1)).toBe(100_000)
 })
 
-test('a card cannot be created or topped up from held money: it is paid from the wallet only, and nothing is charged or loaded', async () => {
+test('a card paid from held money still pays the Nαn fee: it is taken first from the held balance, once, and given back if the card is refused', async () => {
   const token = await activate()
   const a = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
-  expect(a.code).toBe(400)
-  expect(a.body?.code).toBe('wallet_only')
-  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
-  expect(t.code).toBe(400)
-  expect(t.body?.code).toBe('wallet_only')
-  expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
+  expect(a.code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/transfers'))
+  expect(sent).toHaveLength(1)
+  const body = sent[0].body as Record<string, unknown>
+  expect(body.toAddress).toBe('0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2'); expect(body.autoConvert).toBe(true)
+  // 3% of $5 ($0.15) plus the $0.25 Nαn adds to a new reusable card
+  expect(Number(body.amountUsdc)).toBeCloseTo(0.4, 6)
+  // the fee went before the card, and no wallet money was needed for the load
+  expect(calls.findIndex(c => c.url.endsWith('/transfers'))).toBeLessThan(calls.findIndex(c => c.url.endsWith('/global/cards/issue')))
+  // the same attempt again does not take the fee twice
+  await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  expect(calls.filter(c => c.url.endsWith('/transfers'))).toHaveLength(1)
+  // a card the partner refuses outright gives the fee back as credit
+  calls = []; issueStatus = 422
+  const refused = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'i'.repeat(20), fundFrom: 'held' })
+  expect(refused.code).toBeGreaterThanOrEqual(400)
+  expect(Number(store.get('nanfee:credit:-777') ?? 0)).toBe(400_000)
+})
+
+test('a top-up paid from held money takes the fee first, then loads the card from the held balance', async () => {
+  const token = await activate()
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 10, attemptId: 't'.repeat(20), fundFrom: 'held' })
+  expect(t.code).toBe(200)
+  const fee = calls.findIndex(c => c.url.endsWith('/transfers')), load = calls.findIndex(c => c.url.endsWith('/topup'))
+  expect(fee).toBeGreaterThanOrEqual(0)
+  expect(fee).toBeLessThan(load)
+  expect(Number((calls[fee].body as Record<string, unknown>).amountUsdc)).toBeCloseTo(0.3, 6)
+})
+
+test('held money that cannot cover the Nαn fee does not load the card at all', async () => {
+  const token = await activate()
+  transferStatus = 402
+  const r = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'j'.repeat(20), fundFrom: 'held' })
+  expect(r.code).toBe(402)
+  expect(r.body?.code).toBe('fee_not_covered')
   expect(issues()).toBe(0)
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
+  expect(t.body?.code).toBe('fee_not_covered')
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
   // a plain wallet load with no fee paid is still refused
   const plain = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 5, cardType: 'virtual', attemptId: 'l'.repeat(20) })
@@ -401,4 +432,15 @@ test('a new card on an ordinary account is funded the usual way; the funding tar
   const r = await call({ action: 'card-fund-target', address: ME, token })
   expect(r.code).toBe(200)
   expect(r.body).toMatchObject({ success: true, same: true })
+})
+
+test('a card withdrawal can take part of the balance and go to the dollar account; a plain one still unloads everything to the wallet', async () => {
+  const token = await activate()
+  await call({ action: 'card-unload', address: ME, token, pin: '4829', cardId: 'card_mine', attemptId: 'p'.repeat(20), amountUsd: 10, partialUsd: 4, destination: 'usd_account' })
+  const first = calls.find(c => c.url.endsWith('/unload'))?.body as Record<string, unknown>
+  expect(first.amountUsd).toBe(4); expect(first.destination).toBe('usd_account')
+  calls = []
+  await call({ action: 'card-unload', address: ME, token, pin: '4829', cardId: 'card_mine', attemptId: 'q'.repeat(20), amountUsd: 10 })
+  const plain = calls.find(c => c.url.endsWith('/unload'))?.body as Record<string, unknown>
+  expect(plain.amountUsd).toBeUndefined(); expect(plain.destination).toBeUndefined()
 })

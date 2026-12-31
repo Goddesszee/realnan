@@ -84,3 +84,26 @@ export function proximRates(pockets: Pocket[]): Record<string, number> {
   }
   return out
 }
+
+/** The currencies Proxim funds a card from, by converting them to dollars itself. */
+export const CARD_FUNDING_CURRENCIES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AED'] as const
+
+/**
+ * What a card can be paid from out of held fiat: each global account's balance in the currencies Proxim funds cards from, in dollars.
+ * The dedicated naira account is left out: it is moved to the wallet on its own rail, not used to load a card. A pocket is valued at Proxim's own
+ * dollar figure when it gives one, else at `unitsPerUsd` (currency units per dollar); a currency with neither is left out, never guessed.
+ * Returns the total in dollars (rounded down to the cent) and a short label for each part, largest first.
+ */
+export function cardFundingFromPockets(pockets: Pocket[], unitsPerUsd: Record<string, number>): { usd: number; parts: Array<{ code: string; amount: number; usd: number }> } {
+  const byCode = new Map<string, { amount: number; usd: number }>()
+  for (const p of pockets) {
+    if (!(CARD_FUNDING_CURRENCIES as readonly string[]).includes(p.currency) || isNairaRail(p) || !(p.available > 0)) continue
+    const rate = p.currency === 'USD' ? 1 : unitsPerUsd[p.currency]
+    const usd = p.usdEquivalent !== undefined && Number.isFinite(p.usdEquivalent) && p.usdEquivalent >= 0 ? p.usdEquivalent : rate > 0 ? p.available / rate : NaN
+    if (!Number.isFinite(usd)) continue
+    const cur = byCode.get(p.currency) ?? { amount: 0, usd: 0 }
+    byCode.set(p.currency, { amount: cur.amount + p.available, usd: cur.usd + usd })
+  }
+  const parts = [...byCode.entries()].map(([code, v]) => ({ code, amount: v.amount, usd: v.usd })).sort((a, b) => b.usd - a.usd)
+  return { usd: Math.floor(parts.reduce((n, x) => n + x.usd, 0) * 100) / 100, parts }
+}

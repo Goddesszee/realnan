@@ -12,6 +12,7 @@ import { ProximError, missingFeatures, proximConfigured, proximEnvironment, prox
 import { describeShape } from '../api/_proxim-global'
 import { takeSnapshot } from '../api/_proxim-watch'
 import { PARTNER_BRIDGE_BPS, PARTNER_BRIDGE_FLAT_USD, PARTNER_CREATE_REUSABLE_USD, PARTNER_LOAD_BPS, PARTNER_LOAD_MIN_USD } from '../src/lib/proxim-schedule'
+import { DEFAULT_PARTNER_FEES } from '../api/_proxim-fees'
 
 type Row = { name: string; ok: boolean; note: string }
 const rows: Row[] = []
@@ -107,7 +108,7 @@ if (proximConfigured()) {
     const card = rails.get('virtual_cards'), bridge = rails.get('bridge'), payouts = rails.get('global_payouts'), naira = rails.get('naira_offramp')
     if (card && (Number(card.reusableIssueUsd) !== PARTNER_CREATE_REUSABLE_USD || Number(card.loadBps) !== PARTNER_LOAD_BPS || Number(card.loadMinUsd) !== PARTNER_LOAD_MIN_USD)) off.push('cards')
     if (bridge && (Number(bridge.flatUsd) !== PARTNER_BRIDGE_FLAT_USD || Number(bridge.bps) !== PARTNER_BRIDGE_BPS)) off.push('bridge')
-    if (payouts && (Number(payouts.bps) !== 60 || Number(payouts.minUsd) !== 0.5)) off.push('global payouts')
+    if (payouts && (Number(payouts.bps) !== DEFAULT_PARTNER_FEES.globalPayout.bps || Number(payouts.minUsd) !== DEFAULT_PARTNER_FEES.globalPayout.minUsd)) off.push('global payouts')
     if (naira && (Number(naira.bps) !== 50 || Number(naira.capNgn) !== 500)) off.push('naira payouts')
     if (off.length) throw new Error(`Proxim's schedule changed for: ${off.join(', ')}. Update src/lib/proxim-schedule.ts and the screens that show these fees`)
     return `${rails.size} rails, same as the screens`

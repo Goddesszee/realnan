@@ -116,3 +116,20 @@ test("every event on Proxim's webhooks page is known, and each account event ref
   expect(touchesAccount('developer.ping')).toBe(false)
   expect(isKnownEvent('something.new')).toBe(false)
 })
+
+test('the volume tier is read: Starter prices, the held-naira payout rate and what the next tier needs', async () => {
+  const { parsePartnerFees, partnerFeeText } = await import('../api/_proxim-fees')
+  const f = parsePartnerFees({
+    rails: [{ id: 'global_payouts', bps: 75, minUsd: 0.4 }, { id: 'virtual_cards', reusableIssueUsd: 1.5, disposableIssueUsd: 0, loadBps: 75, loadMinUsd: 0.25 }],
+    volumeTier: { id: 'starter', label: 'Starter (25% off retail)', discountPct: 25, nextTierThresholdUsd: 5000, remainingToScaleUsd: 5000, trailing30dVolumeUsd: 0, heldFiatNairaBps: 38, heldFiatNairaMinNgn: 35, heldFiatNairaCapNgn: 375, globalPayoutBps: 75, globalPayoutMinUsd: 0.4, virtualCardIssueUsd: 1.5, cardLoadBps: 75, cardLoadMinUsd: 0.25 },
+  })
+  expect(f.globalPayout).toEqual({ bps: 75, minUsd: 0.4 })
+  expect(f.cards.reusableIssueUsd).toBe(1.5)
+  expect(f.heldNairaPayout).toEqual({ bps: 38, minNgn: 35, capNgn: 375 })
+  expect(f.tier).toMatchObject({ id: 'starter', discountPct: 25, remainingToNextUsd: 5000 })
+  const text = partnerFeeText(f)
+  expect(text).toContain('Tier: Starter (25% off retail). $5,000 more in 30-day volume unlocks the next tier.')
+  expect(text).toContain('0.75% (at least $0.40)')
+  // A schedule with no tier keeps the built-in Starter prices.
+  expect(parsePartnerFees({ rails: [] }).tier.id).toBe('starter')
+})

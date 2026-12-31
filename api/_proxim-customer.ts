@@ -2564,7 +2564,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const fromHeld = str(b.fundFrom, 8) === 'held'
-        if (fromHeld) return fail(res, 400, 'wallet_only', 'Cards are paid from your wallet. Move your held money to your wallet first.')
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope, creation: true, singleUse: str(b.cardType, 12) === 'disposable' })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
@@ -2626,7 +2625,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const pin = gate.send
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
-        if (str(b.fundFrom, 8) === 'held') return fail(res, 400, 'wallet_only', 'Cards are paid from your wallet. Move your held money to your wallet first.')
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
@@ -2667,10 +2665,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(rawPin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const pin = gate.send
-        const unloaded = await post<unknown>(`/global/cards/${cardId}/unload`, { userId: cuid, ...(pin ? { pin } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`)
+        // Optional: take only part of what is on the card, and/or put it straight into the person's own dollar account (instant, no fee) instead of the wallet.
+        const partial = Number(b.partialUsd)
+        const toUsdAccount = str(b.destination, 12) === 'usd_account'
+        const unloaded = await post<unknown>(`/global/cards/${cardId}/unload`, { userId: cuid, ...(pin ? { pin } : {}), ...(Number.isFinite(partial) && partial > 0 && partial < 1_000_000 ? { amountUsd: Math.round(partial * 100) / 100 } : {}), ...(toUsdAccount ? { destination: 'usd_account' } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`)
         // The amount comes from Proxim's reply when it gives one; the screen's own figure is only a label for the history.
         const got = isObj(unloaded) ? Number(unloaded.amountUsd ?? unloaded.amount ?? unloaded.unloadedUsd) : NaN
-        const hint = Number(b.amountUsd)
+        const hint = Number.isFinite(partial) && partial > 0 ? partial : Number(b.amountUsd)
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `unload_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'withdraw', Number.isFinite(got) && got > 0 ? got : Number.isFinite(hint) && hint > 0 && hint < 1_000_000 ? hint : 0)
         await gate.done()
         return res.status(200).json(unloaded)

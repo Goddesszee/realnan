@@ -44,3 +44,9 @@ Proxim: one call (`GET /wallets/:userId/balance`, or `GET /accounts/me` for our 
 | Proxim's `totalUsd` never compared with Nαn's sum (an older note here said it was used) | A gap cannot be noticed | Not changed: `totalUsd` also covers business and personal for the owner account, so it is unsafe as a plain cross-check until tested with a live key |
 
 Best way forward: keep one balance call per account as the source of truth, show every pocket (never merge by currency alone), name anything that cannot be valued, and, once a live key is available, compare Nαn's sum with `totalUsd` for customer wallets and log the gap. `bun run proxim:check` with the live key prints the balance field names to confirm the rail values (`global`, `naira_only`, `naira_va`).
+
+## Cards: pay from held money (31 Dec 2026)
+
+- A card can be made or topped up from **My wallet** (USDC) or **Held money**: USDC at the bank plus global accounts in USD, EUR, GBP, CAD, AED and NGN, valued at Proxim's own dollar figure. Proxim converts them when the card is loaded. The dedicated naira account is not a card source.
+- Nαn's fee (3%, at least $0.10, plus $0.25 for a new reusable card or $1 for a single-use one) is always taken FIRST. From the wallet it is paid on chain to the fee wallet. From held money it is a transfer from the person's account to the fee wallet, and the card is only loaded after it succeeds. A card Proxim refuses outright gives the fee back as credit.
+- Card withdrawal can take part of the balance (`amountUsd`) and can go to the person's own dollar account (`destination: "usd_account"`, instant, $0). Held dollars still move on to the wallet by themselves from $5, with the 3% only on money received from a bank.

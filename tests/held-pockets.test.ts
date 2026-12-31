@@ -58,3 +58,20 @@ test("Proxim's real balance reply keeps each pocket's dollar value all the way t
   expect(valueHeld({ NGN: 18456.5, USD: 0.75 }, { NGN: 1470, ...proximRates(pockets) }).usd).toBeCloseTo(13.25, 6)
   expect(readFiatPockets([{ currency: 'EUR', available: 1, pending: 0 }])[0]).not.toHaveProperty('usdEquivalent')
 })
+
+import { cardFundingFromPockets } from '../src/lib/held-pockets'
+
+test('a card can be paid from global accounts in dollars, euros and the rest, valued at Proxim\'s figure, but not from the dedicated naira account', () => {
+  const f = cardFundingFromPockets([
+    { currency: 'USD', available: 0.75, pending: 0, accountRail: 'global', usdEquivalent: 0.75 },
+    { currency: 'EUR', available: 10, pending: 0, accountRail: 'global', usdEquivalent: 11.7 },
+    { currency: 'NGN', available: 18456.5, pending: 0, accountRail: 'naira_only', usdEquivalent: 12.5 },
+    { currency: 'GBP', available: 5, pending: 0, accountRail: 'global' },
+    { currency: 'KES', available: 900, pending: 0, accountRail: 'global', usdEquivalent: 7 },
+  ], { GBP: 0.8 })
+  // EUR 11.70 + USD 0.75 + GBP 5 / 0.8 = 6.25; the naira account and Kenyan shillings are not card sources
+  expect(f.usd).toBe(18.7)
+  expect(f.parts.map(p => p.code)).toEqual(['EUR', 'GBP', 'USD'])
+  // no figure and no rate: the pocket is left out, never guessed
+  expect(cardFundingFromPockets([{ currency: 'AED', available: 40, pending: 0, accountRail: 'global' }], {}).usd).toBe(0)
+})

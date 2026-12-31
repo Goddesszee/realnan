@@ -10,7 +10,7 @@ import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
-import { CardSourcePicker, canPayLoad, pickSource, useCardSources, type CardSource } from './CardSource'
+import { CardSourcePicker, canPay, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
@@ -69,7 +69,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   )
 }
 
-/** What Proxim's card quote says. `creationFeeUsd` is $1.25 for a reusable card and $0 for a single-use one; `userTotalUsd` is everything the person pays. */
+/** What Proxim's card quote says. `creationFeeUsd` is $1.50 for a reusable card and $0 for a single-use one; `userTotalUsd` is everything the person pays. */
 interface CardQuote { creationFeeUsd?: number; feeUsd?: number; userTotalUsd?: number; totalDebitUsd?: number }
 /** What the card provider charges to make a reusable card. Shown at once, then replaced by the provider's own quote when it arrives. */
 const PARTNER_CREATION_USD = PARTNER_CREATE_REUSABLE_USD
@@ -104,7 +104,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
     return () => { live = false; clearTimeout(t) }
   }, [address, form.amount, form.type])
 
-  // The card provider's own creation cost is $1.25. It is shown straight away and replaced by the provider's quote when that arrives, so nothing waits on the quote.
+  // The card provider's own creation cost is $1.50. It is shown straight away and replaced by the provider's quote when that arrives, so nothing waits on the quote.
   const partnerCreation = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
   const creationCost = partnerCreation ?? (form.type === 'disposable' ? 0 : PARTNER_CREATION_USD)
   /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else Proxim's published price (proximfi.xyz/api/v1/fees): the load plus 0.75% (at least $0.25) and the creation cost. */
@@ -119,7 +119,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   // What the card costs in all: the provider's total plus Nαn's two charges. The person pays it from whichever balance they pick.
   const needNow = partnerTotal(Number(form.amount) || 0) + nanFee(Number(form.amount) || 0)
   const source = chosen ?? pickSource(sources, needNow)
-  const enough = source === 'wallet' && canPayLoad(sources, needNow, nanFee(Number(form.amount) || 0))
+  const enough = canPay(sources, source, needNow, nanFee(Number(form.amount) || 0))
   const attempt = useRef('')
   const go = async () => {
     setBusy(true); setError('')
