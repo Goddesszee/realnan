@@ -1,4 +1,5 @@
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { resilientPublicClient } from '../../lib/arc-client'
 import { humanizeError } from '../../lib/friendly-error'
 import { getBizCreds } from '../../lib/business-wallet'
@@ -10,7 +11,7 @@ import { useAccount, useChainId, useSwitchChain, useReadContract, useBalance } f
 import { AppKit, isRateLimitError, isRetryableError, type SwapEstimate } from '@circle-fin/app-kit'
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { erc20Abi, type EIP1193Provider } from 'viem'
-import { ArrowUpDown, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
+import { ArrowUpDown, CheckCircle, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
 import { safeJson } from '../../lib/safe-json'
 import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
@@ -435,27 +436,21 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   const estimatedOut = reviewed?.estimate?.estimatedOutput
 
   const F    = 'var(--nan-font)'
-  const MONO = 'var(--nan-mono)'
 
   // ── Success screen ────────────────────────────────────────────────────────
   if (phase === 'done') return (
-    <div style={{ padding: inCard ? '20px 16px 24px' : '0 16px 80px', fontFamily: F }}>
-      <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-          <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
-        </div>
-        <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
-        <div style={{ fontSize: 12, color: c.t2, marginBottom: 16 }}>Your tokens have been exchanged.</div>
-        {txHash && (
-          <a href={explorerUrl || `https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', marginBottom: 16, fontFamily: MONO }}>
-            {txHash.slice(0, 14)}… <ExternalLink size={10} />
-          </a>
-        )}
-        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(18,89,245,0.25)' }}>
-          Swap again
-        </button>
-      </div>
+    <div style={{ padding: inCard ? '12px 4px 20px' : '0 12px 80px', fontFamily: F }}>
+      <PaymentSuccess
+        data={{ amount: amountIn, sign: '-', token: reviewed?.tokenIn ?? tokenIn, description: `Swap ${reviewed?.tokenIn ?? tokenIn} → ${reviewed?.tokenOut ?? tokenOut}`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', txHash: txHash || undefined }}
+        txHash={txHash || undefined}
+        explorerUrl={txHash ? (explorerUrl || `https://explorer.arc.io/tx/${txHash}`) : undefined}
+        headline="Swap complete"
+        subline="Your tokens have been exchanged."
+        to={estimatedOut ? `${estimatedOut.amount} ${tokenOut}` : tokenOut}
+        toLabel="You get"
+        onDone={reset}
+        doneLabel="Swap again"
+      />
     </div>
   )
 

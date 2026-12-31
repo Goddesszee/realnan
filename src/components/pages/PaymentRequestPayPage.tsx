@@ -19,7 +19,7 @@ import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, TearLin
 import { PayBankDetails } from '../pay/PayBankDetails'
 import { PayNairaPanel } from '../pay/PayNairaPanel'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
-import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -631,20 +631,12 @@ export function PaymentRequestPayPage({
   if (successHash) {
     return (
       <div style={{ minHeight: '100dvh', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 16px', fontFamily: F, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`, padding: '40px 32px', maxWidth: 460, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
-          <div style={{ marginBottom: 24 }}><NanLogo height={24} /></div>
-          <div style={{ width: 76, height: 76, borderRadius: '50%', background: '#DCFCE7', border: '2px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-            <CheckCircle2 size={34} color='#10B981' />
-          </div>
-          <h2 style={{ fontSize: 26, fontWeight: 600, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
-          <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
-            You successfully paid <strong style={{ color: '#111827' }}>{fmt(req.amount)} {req.currency}</strong><br />for "{req.title}".
-          </p>
-          <ReceiptPanel
-            data={{ amount: fmt(req.amount), sign: '-', token: req.currency, description: `Payment for "${req.title}"`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: req.creatorAddress, txHash: successHash, id: req.id }}
-            txHash={successHash}
-          />
-        </div>
+        <PaymentSuccess
+          data={{ amount: fmt(req.amount), sign: '-', token: req.currency, description: `Payment for "${req.title}"`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: req.creatorAddress, txHash: successHash, id: req.id }}
+          txHash={successHash}
+          to={req.creatorName || req.title}
+          subline={`Paid for "${req.title}"`}
+        />
         <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.35 }}>
           <NanLogo height={13} />
           <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by Nαn</span>

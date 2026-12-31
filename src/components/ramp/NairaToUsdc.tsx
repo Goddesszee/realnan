@@ -12,7 +12,7 @@ import { Btn, Card, Err, F, Line, T2, T3, TEXT, GREEN, BDR, SURF2, field, label,
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { getToken } from '../../lib/proxim-customer'
 import { nairaFeeNgn } from '../../lib/nan-fees'
-import { downloadReceipt } from '../../lib/receipt'
+import type { ReceiptData } from '../../lib/receipt'
 import { ARC_USDC } from '../../lib/ramp-fund'
 import {
   createOnrampOrder, fetchOnrampOrder, fetchOnrampStatus, isFinalOnramp, recallOnramp, rememberOnramp,
@@ -133,7 +133,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
       ['Date', when],
       ['Reference', arrived.id.length > 18 ? `${arrived.id.slice(0, 8)}…${arrived.id.slice(-6)}` : arrived.id],
     ]
-    const saveReceipt = () => void downloadReceipt({
+    const receipt: ReceiptData = {
       amount: fmt(arrived.usdc), sign: '+', token: 'USDC', description: 'Deposit from naira bank transfer', status: 'completed',
       timestamp: arrived.at, chain: 'Arc', id: arrived.id,
       rows: [
@@ -146,11 +146,11 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
         { label: 'Sent to', value: short(address), mono: true },
         { label: 'Reference', value: arrived.id.length > 18 ? `${arrived.id.slice(0, 8)}…${arrived.id.slice(-6)}` : arrived.id, mono: true },
       ],
-    })
+    }
     return (
       <SuccessSplash
-        title="Deposit successful" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your USDC is in your wallet."
-        rows={rows} secondary={{ label: 'Save receipt', onClick: saveReceipt }}
+        title="Deposit successful" detail="Your USDC is in your wallet."
+        rows={rows} receipt={receipt} to={short(address)} toLabel="Deposited to"
         onDone={reset} doneLabel="Done"
       />
     )

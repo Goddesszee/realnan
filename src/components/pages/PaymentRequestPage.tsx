@@ -4,15 +4,16 @@
  *   https://nan-puce.vercel.app/?pay=0x...&amount=25&note=Rent
  * Works for both connected wallet users and new visitors.
  */
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import React, { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowUpRight, Check, Copy, ExternalLink, AlertCircle, X, ChevronRight, Wallet } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, AlertCircle, X, ChevronRight, Wallet } from 'lucide-react'
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAccount, useReadContract } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import { formatAddress, formatUSDC, parseOnchainError } from '../../utils/format'
-import { getUsdc, buildTxExplorerUrl } from '@/onchain-facts'
+import { getUsdc } from '@/onchain-facts'
 import { parseAmount, Amount, usdcDecimalsFor } from '@/onchain-money'
 import { SendingScreen } from '../ui/SendingScreen'
 
@@ -151,34 +152,13 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
   if (displayStep === 'success') {
     return (
       <FullPage>
-        <div style={{ textAlign: 'center', padding: '40px 0' }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <Check size={28} color={BLACK} />
-          </div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 24 }}>
-            {formatUSDC(parseFloat(amount))} USDC sent to {formatAddress(params.to)}
-          </p>
-          {params.note && (
-            <p style={{ fontSize: 13, color: TEXT3, marginBottom: 20 }}>"{params.note}"</p>
-          )}
-          {txHash && (
-            <a
-              href={buildTxExplorerUrl(ARC_ID, txHash)}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: BLACK, textDecoration: 'none', marginBottom: 28 }}
-            >
-              <ExternalLink size={13} /> View on explorer
-            </a>
-          )}
-          <button
-            onClick={() => setActiveView('home')}
-            style={{ display: 'block', width: '100%', padding: '14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}
-          >
-            Back to Nαn
-          </button>
-        </div>
+        <PaymentSuccess
+          data={{ amount: formatUSDC(parseFloat(amount)), sign: '-', token: 'USDC', description: params.note ? params.note : `Sent ${formatUSDC(parseFloat(amount))} USDC`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: params.to, txHash: txHash ?? undefined }}
+          txHash={txHash ?? undefined}
+          to={formatAddress(params.to)}
+          onDone={() => setActiveView('home')}
+          doneLabel="Back to Nαn"
+        />
       </FullPage>
     )
   }

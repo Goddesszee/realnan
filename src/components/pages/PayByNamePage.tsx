@@ -32,7 +32,7 @@ import { PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/Pay
 import { PayBankDetails } from '../pay/PayBankDetails'
 import { PayNairaPanel } from '../pay/PayNairaPanel'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
-import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { createPublicClient } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { SendingScreen } from '../ui/SendingScreen'
@@ -134,7 +134,6 @@ function proofMessage(reason: string | undefined, handle: string): string {
 
 /** A link anyone can open to see this payment checked against the chain. */
 const proofUrl = (handle: string, txHash: string) => `${window.location.origin}/@${handle}?proof=${txHash}`
-const shortAddr = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
 
 // ── Wallet pay panel ───────────────────────────────────────────────────────────
 function WalletPayPanel({
@@ -531,43 +530,19 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
 
   return (
     <Shell>
-      <div style={{ textAlign: 'center', padding: '12px 0 4px' }}>
-        {/* Confetti ring */}
-        <div style={{ width: 84, height: 84, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(16,185,129,0.18) 0%, rgba(0,102,255,0.08) 100%)',
-          border: '2px solid rgba(16,185,129,0.30)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-          <CheckCircle2 size={38} color={GREEN} />
-        </div>
-        <h2 style={{ fontSize: 26, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 8 }}>
-          Payment sent!
-        </h2>
-        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6, marginBottom: 6 }}>
-          You sent <span style={{ color: TEXT, fontWeight: 600 }}>{fmt(amount)} USDC</span> to{' '}
-          <span style={{ color: BLUE, fontWeight: 600 }}>@{handle}</span>.
-        </p>
-        <p style={{ fontSize: 12, color: TEXT3, marginBottom: 24 }}>
-          Settled instantly on Arc.
-        </p>
-
-        {/* The receipt: the same picture that is shared, downloaded and printed */}
-        <ReceiptPanel
+      <div style={{ padding: '4px 0' }}>
+        <PaymentSuccess
           data={{ amount: fmt(amount), sign: '-', token: 'USDC', description: `Payment to @${handle}`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: toAddress, txHash }}
           txHash={txHash}
-        />
+          to={`@${handle}`}
+          subline="Settled instantly on Arc"
+        >
         <button onClick={copyLink}
-          style={{ width: '100%', marginTop: 12, height: 44, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          style={{ width: '100%', height: 46, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {copied ? <><Check size={15} /> Link copied</> : <><Copy size={15} /> Copy link to this payment</>}
         </button>
-
-        <div style={{ marginTop: 24 }}>
-          <a href="https://nanarc.xyz"
-            style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2,
-              border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600,
-              textDecoration: 'none', fontFamily: F }}>
-            Get your own Nαn name
-          </a>
-        </div>
+        <a href="https://nanarc.xyz" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#14532D', textDecoration: 'none', padding: '6px 0' }}>Get your own Nαn name</a>
+        </PaymentSuccess>
       </div>
     </Shell>
   )
@@ -577,44 +552,24 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
 function VerifiedScreen({ handle, proof, hash, toAddress }: { handle: string; proof: PaymentProof; hash: string; toAddress: string }) {
   const [copied, setCopied] = useState(false)
   const link = proofUrl(handle, hash)
-  const when = proof.at ? new Date(proof.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) : ''
   const copy = () => { void navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); toast.success('Proof link copied!') }
-  const row = (label: string, value: string) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${BDR}`, fontSize: 13 }}>
-      <span style={{ color: TEXT3 }}>{label}</span>
-      <span style={{ color: TEXT, fontWeight: 600, textAlign: 'right', wordBreak: 'break-all' }}>{value}</span>
-    </div>
-  )
   return (
     <Shell>
-      <div style={{ textAlign: 'center', padding: '12px 0 4px' }}>
-        <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-          <CheckCircle2 size={34} color={GREEN} />
-        </div>
-        <h2 style={{ fontSize: 24, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
-        <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
-          <strong style={{ color: TEXT }}>{fmt(proof.amount)} USDC</strong> was delivered to <strong style={{ color: BLUE }}>@{handle}</strong>. We checked it on Arc.
-        </p>
-        <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '6px 16px 8px', marginBottom: 18, textAlign: 'left' }}>
-          {row('Amount', `${fmt(proof.amount)} USDC`)}
-          {row('To', `@${handle}`)}
-          {proof.from && row('From', shortAddr(proof.from))}
-          {when && row('Time', when)}
-          {row('Transaction', `${hash.slice(0, 10)}…${hash.slice(-8)}`)}
-        </div>
-        <ReceiptPanel
+      <div style={{ padding: '4px 0' }}>
+        <PaymentSuccess
           data={{ amount: fmt(proof.amount), sign: '-', token: 'USDC', description: `Payment to @${handle}`, status: 'confirmed', timestamp: proof.at ?? new Date().toISOString(), chain: 'Arc', counterparty: toAddress, sender: proof.from, txHash: hash }}
           txHash={hash}
-        />
+          headline="Payment verified"
+          subline="We checked it on Arc"
+          to={`@${handle}`}
+          toLabel="Delivered to"
+        >
         <button onClick={copy}
-          style={{ width: '100%', marginTop: 12, height: 44, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          style={{ width: '100%', height: 46, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {copied ? <><Check size={15} /> Link copied</> : <><Copy size={15} /> Copy proof link</>}
         </button>
-        <div style={{ marginTop: 20 }}>
-          <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
-            Get your own Nαn name
-          </a>
-        </div>
+        <a href="https://nanarc.xyz" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#0B3CC1', textDecoration: 'none', padding: '6px 0' }}>Get your own Nαn name</a>
+        </PaymentSuccess>
       </div>
     </Shell>
   )

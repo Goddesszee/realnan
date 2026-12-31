@@ -30,7 +30,7 @@ import { NanLogo } from '../ui/Logo'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
-import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { haptic } from '../../hooks/useHaptics'
 import { useNanName } from '../../hooks/useNanName'
@@ -826,38 +826,16 @@ function SendFlow({
       txHash: finalTxHash,
     }
     return (
-      <div style={{
-        minHeight: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-        fontFamily: SANS, padding: '8px 20px 16px',
-      }}>
-        <div style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', marginBottom: 12 }}>
-            <div style={{
-              width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-              background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Check size={24} color="#10B981" />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.02em', margin: 0 }}>Sent!</h2>
-              <p style={{ fontSize: 13, color: 'var(--nan-text2)', margin: '2px 0 0' }}>
-                {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
-              </p>
-            </div>
-          </div>
-
-          {/* The receipt itself, with Download, Share and Print. Sized to fit the screen; tap it to see it full size. */}
-          <div style={{ marginBottom: 10, textAlign: 'left' }}>
-            <ReceiptPanel data={successReceiptData} txHash={finalTxHash} compact />
-          </div>
-
-          <button onClick={onSuccess} style={{
-            width: '100%', height: 46, borderRadius: 12,
-            background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
-            color: 'var(--nan-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: SANS,
-          }}>Back to Wallet</button>
-        </div>
+      <div style={{ minHeight: '100%', display: 'flex', justifyContent: 'center', fontFamily: SANS, padding: '8px 16px 20px' }}>
+        <PaymentSuccess
+          data={successReceiptData}
+          txHash={finalTxHash}
+          headline="Sent!"
+          subline={`${formatUSDC(parseFloat(amount))} ${selectedToken.symbol} is on its way, instantly`}
+          to={formatAddress(recipient)}
+          onDone={onSuccess}
+          doneLabel="Back to Wallet"
+        />
       </div>
     )
   }

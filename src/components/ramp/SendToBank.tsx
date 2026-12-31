@@ -27,6 +27,7 @@ import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
 import { describeTransfer } from './TransferReceipt'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { warmReceiptFonts } from '../../lib/receipt-image'
 import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
@@ -403,6 +404,13 @@ function SendFlow({ address }: { address: string }) {
   // ── tracking ───────────────────────────────────────────────────────────────
   if (stage === 'tracking' && order) {
     const r = receiptOf(order)
+    if (r.transfer && !r.transfer.bad) {
+      const pick = (...names: string[]) => (r.rows ?? []).filter(x => names.includes(x.label)).map(x => [x.label, x.value] as [string, string])
+      return shell('Transfer', reset, (
+        <PaymentSuccess data={r} headline={r.transfer.title} subline={r.transfer.pill} to={r.transfer.recipient} toLabel="Sent to"
+          details={[...pick('Bank', 'Date'), ...pick('You paid', 'Paid from', 'Rate'), ['Status', r.transfer.pill]]} onDone={reset} />
+      ), <NanLogo height={22} showText />)
+    }
     return shell('Transfer', reset, (
       <div>
         <ReceiptPanel data={r} />

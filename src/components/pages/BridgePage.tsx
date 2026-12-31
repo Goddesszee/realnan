@@ -16,6 +16,7 @@
  * - "Bridge again" success state matches SwapPage success screen.
  * - inCard padding tokens brought in line with SwapPage (14 px side gutter).
  */
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import { resilientPublicClient } from '../../lib/arc-client'
 import { humanizeError } from '../../lib/friendly-error'
 import React, { useState, useEffect, useCallback } from 'react'
@@ -726,7 +727,6 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
 export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const c = useNanTheme()
   const F = 'var(--nan-font)'
-  const MONO = 'var(--nan-mono)'
 
   const { connector, isConnected, address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
@@ -1242,40 +1242,25 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
     const mintTxHash = mintStep?.txHash
     const burnTxHash = burnStep?.txHash
     return (
-      <div style={{ padding: inCard ? '20px 16px 24px' : '0 16px 80px', fontFamily: F }}>
-        <div style={{ textAlign: 'center' as const, padding: '20px 0 12px' }}>
-          <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-            <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
-          </div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Bridge submitted</div>
-          <div style={{ fontSize: 12, color: c.t2, marginBottom: 16, lineHeight: 1.6 }}>
-            USDC is being minted on <strong style={{ color: c.text }}>{toChain.label}</strong> via CCTP V2{isPasskeyUser && recipient ? <>, to <span style={{ fontFamily: MONO }}>{recipient.slice(0, 8)}…{recipient.slice(-6)}</span></> : null}.
-          </div>
-
-          {/* Tx links */}
-          {(burnTxHash || mintTxHash) && (
-            <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 6, marginBottom: 16 }}>
-              {burnTxHash && (
-                <a href={`${fromChain.explorer}${burnTxHash}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
-                  Burn: {burnTxHash.slice(0, 12)}… <ExternalLink size={9} />
-                </a>
-              )}
-              {mintTxHash && (
-                <a href={`${toChain.explorer}${mintTxHash}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11, color: c.green, textDecoration: 'none', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
-                  Mint: {mintTxHash.slice(0, 12)}… <ExternalLink size={9} />
-                </a>
-              )}
-            </div>
+      <div style={{ padding: inCard ? '12px 4px 20px' : '0 12px 80px', fontFamily: F }}>
+        <PaymentSuccess
+          data={{ amount, sign: '-', token: 'USDC', description: `Bridge to ${toChain.label}`, status: mintTxHash ? 'confirmed' : 'pending', timestamp: new Date().toISOString(), chain: fromChain.label, txHash: burnTxHash }}
+          txHash={burnTxHash}
+          explorerUrl={burnTxHash ? `${fromChain.explorer}${burnTxHash}` : undefined}
+          headline="Bridge submitted"
+          subline={`USDC is being minted on ${toChain.label} via CCTP V2`}
+          to={toChain.label}
+          toLabel="Bridged to"
+          onDone={reset}
+          doneLabel="Bridge again"
+        >
+          {mintTxHash && (
+            <a href={`${toChain.explorer}${mintTxHash}`} target="_blank" rel="noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, fontSize: 13, fontWeight: 600, color: '#1259F5', textDecoration: 'none' }}>
+              Mint on {toChain.label}: {mintTxHash.slice(0, 12)}… <ExternalLink size={12} />
+            </a>
           )}
-
-          <button
-            onClick={reset}
-            style={{ width: '100%', height: 46, background: c.surf, border: `1px solid ${c.bdr2}`, borderRadius: 13, fontSize: 14, fontWeight: 600, color: c.text, cursor: 'pointer', fontFamily: F }}>
-            Bridge again
-          </button>
-        </div>
+        </PaymentSuccess>
       </div>
     )
   }

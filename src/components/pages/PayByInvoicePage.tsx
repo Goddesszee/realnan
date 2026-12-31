@@ -18,7 +18,7 @@ import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPrintStyles, 
 import { PayBankDetails } from '../pay/PayBankDetails'
 import { PayNairaPanel } from '../pay/PayNairaPanel'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
-import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { PaymentSuccess } from '../ui/PaymentSuccess'
 import type { ReceiptData } from '../../lib/receipt'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -29,7 +29,6 @@ const BLUE_M = 'rgba(18,89,245,0.18)'
 const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
 const AMBER = '#F59E0B'
-const AMBER_L = '#FEF3C7'
 const RED   = '#EF4444'
 const GREY  = '#6B7280'
 const BORDER = '#E5E7EB'
@@ -168,6 +167,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
       counterparty: invoice.payToAddress, txHash: paidTx || undefined, id: invoice.id,
       logoUrl: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(invoice.logoUrl ?? '') ? invoice.logoUrl : undefined,
     }
+    const senderLabel = /^0x[0-9a-fA-F]{20,}$/.test(invoice.businessName ?? '') ? shortAddr(invoice.businessName) : (invoice.businessName || 'Nαn user')
     return (
       <div style={{ minHeight: '100dvh', background: '#F3F5F9', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
@@ -179,16 +179,11 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <span style={{ fontSize: 15, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
           </div>
 
-          <div style={{ background: '#fff', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: isConfirmed ? GREEN_L : AMBER_L, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-              <CheckCircle2 size={32} color={isConfirmed ? GREEN : AMBER} />
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: '#111827', marginBottom: 6, letterSpacing: '-0.02em' }}>
-              {isConfirmed ? 'Payment confirmed!' : 'Payment claimed!'}
-            </div>
-            <div style={{ fontSize: 14, color: GREY, lineHeight: 1.5 }}>
-              {fmtAmt(invoice.total, invoice.currency)} to {invoice.businessName}
-            </div>
+          <div style={{ marginBottom: 16 }}>
+            <PaymentSuccess data={receiptData} txHash={paidTx || undefined}
+              headline={isConfirmed ? 'Payment confirmed!' : 'Payment claimed!'}
+              subline={isConfirmed ? 'Confirmed onchain' : 'We are waiting for it to show onchain'}
+              to={senderLabel} toLabel="Paid to" />
           </div>
 
           {claimResult && (
@@ -203,11 +198,6 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               )}
             </div>
           )}
-
-          {/* The receipt: the same picture that is shared, downloaded and printed */}
-          <div style={{ marginBottom: 16 }}>
-            <ReceiptPanel data={receiptData} txHash={paidTx || undefined} />
-          </div>
 
           <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '14px 18px', marginBottom: 20 }}>
             <div style={{ fontSize: 12, color: GREY, marginBottom: 4 }}>The merchant has been notified</div>
