@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { nanLogoSvg } from './brand-logo'
-import { buildReceiptImage as drawReceiptImage, convertedRows, moneyText, receiptReference, shortenPayoutText, TAGLINE } from './receipt-image'
+import { buildReceiptImage as drawReceiptImage, receiptMode, convertedRows, moneyText, receiptReference, shortenPayoutText, TAGLINE } from './receipt-image'
 import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
 import { printReceiptImage } from './receipt-print'
@@ -225,7 +225,7 @@ export async function printReceipt(data: ReceiptData) {
 // call `warmReceipt` as they open, so by the time Share is tapped the picture exists and the share starts at once.
 type Warm = { data: ReceiptData; picture?: Blob; pdf?: Blob | null }
 const warm = new Map<string, Warm>()
-const warmKey = (d: ReceiptData) => JSON.stringify(d)
+const warmKey = (d: ReceiptData) => JSON.stringify(d) + receiptMode()
 
 export function warmReceipt(data: ReceiptData): void {
   const key = warmKey(data)

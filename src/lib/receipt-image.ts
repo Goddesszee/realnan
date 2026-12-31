@@ -1,15 +1,18 @@
 /**
  * The Nαn receipt as a picture (PNG), drawn in the browser. One design for every receipt: a payment between wallets, a naira payout to a bank,
- * a conversion. No blue header. A faint Nαn mark sits behind the details as a watermark, the tear line has notches like a paper ticket, and a
- * strip of bars along the bottom is made from the receipt's own reference, so no two receipts look exactly alike.
+ * a conversion. Black in dark mode and white in light mode, with Nαn blue only for the mark, the status and the sign-off. The tear line has
+ * notches like a paper ticket, and a strip of bars is made from the receipt's own reference, so no two receipts look exactly alike.
  */
 import { BRAND_FONT } from './brand'
-import { drawNanLogo, NAN_BOX } from './brand-logo'
+import { drawNanLogo } from './brand-logo'
 import type { ReceiptData } from './receipt'
 
 const SANS = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const MONO = "Menlo, 'Courier New', monospace"
-const BLUE = '#1259F5', INK = '#0B1220', MUTED = '#7B8499', LINE = '#E6EAF2', PAGE = '#EEF2F9'
+const BLUE = '#1259F5'
+
+/** The receipt follows the app: black in dark mode, white in light mode. */
+export const receiptMode = (): 'dark' | 'light' => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark')
 export const TAGLINE = 'Borderless payment'
 /** The closing line at the bottom of every receipt. */
 const TAG_END = 'Spend globally, spend with style'
@@ -185,8 +188,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   const panelPad = 14, labelH = t ? 58 : 64
   const rowsH = labelH + f.rows.length * rowH + panelPad * 2 + 14
   // A bank transfer receipt is already long (steps and rows), so its footer is short: bars, reference and one line.
-  const bandH = 132
-  const footH = (t ? 124 : 222) + bandH
+  const footH = t ? 226 : 238
   const H = 24 + headH + heroH + tearH + rowsH + footH + 24
   const cardY = 24, cardH = H - 48
 
@@ -197,54 +199,42 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   if (!ctx) throw new Error('Canvas not supported')
   ctx.scale(scale, scale)
 
+  // colours: black in dark mode, white in light mode, Nαn blue for the accents
+  const dark = receiptMode() === 'dark'
+  const PAGE = dark ? '#000000' : '#EEF2F9'
+  const CARD = dark ? '#0B0E14' : '#FFFFFF'
+  const INK = dark ? '#FFFFFF' : '#0B1220'
+  const MUTED = dark ? '#8C96AB' : '#7B8499'
+  const LINE = dark ? '#1F2633' : '#E6EAF2'
+  const PANEL = dark ? '#121722' : '#F6F8FD'
+  const ACCENT = dark ? '#4F86FF' : BLUE
+  const TINT = dark ? 'rgba(18,89,245,0.22)' : 'rgba(18,89,245,0.10)'
+
   // page and card
   ctx.fillStyle = PAGE
   ctx.fillRect(0, 0, W, H)
   ctx.save()
-  ctx.shadowColor = 'rgba(18,40,90,0.14)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 12
-  ctx.fillStyle = '#FFFFFF'
+  if (!dark) { ctx.shadowColor = 'rgba(18,40,90,0.12)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10 }
+  ctx.fillStyle = CARD
   roundRect(ctx, CX, cardY, CW, cardH, 34)
   ctx.fill()
   ctx.restore()
-
-  // watermark: the Nαn mark, large, tilted and very faint, behind everything
-  ctx.save()
-  roundRect(ctx, CX, cardY, CW, cardH, 34); ctx.clip()
-  ctx.globalAlpha = 0.05
-  ctx.translate(mid, cardY + headH + heroH + tearH + rowsH / 2)
-  ctx.rotate(-0.26)
-  drawNanLogo(ctx, -(340 * (NAN_BOX.w / NAN_BOX.hFull)) / 2, -170, 340, BLUE, true)
-  ctx.restore()
-
-  // the Nαn blue top: header and hero sit on it, in white
-  const bandBottom = cardY + headH + heroH
-  ctx.save()
-  roundRect(ctx, CX, cardY, CW, cardH, 34); ctx.clip()
-  const top = ctx.createLinearGradient(CX, cardY, CX + CW, bandBottom)
-  top.addColorStop(0, '#2A6BFF'); top.addColorStop(0.55, BLUE); top.addColorStop(1, '#0B3CC1')
-  ctx.fillStyle = top
-  ctx.fillRect(CX, cardY, CW, bandBottom - cardY)
-  // soft light so the blue is not flat
-  const glow = ctx.createRadialGradient(CX + CW * 0.85, cardY + 30, 0, CX + CW * 0.85, cardY + 30, 340)
-  glow.addColorStop(0, 'rgba(255,255,255,0.26)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = glow; ctx.fillRect(CX, cardY, CW, bandBottom - cardY)
-  ctx.fillStyle = 'rgba(255,255,255,0.06)'
-  ctx.beginPath(); ctx.arc(CX - 40, bandBottom - 30, 190, 0, Math.PI * 2); ctx.fill()
-  ctx.restore()
+  if (dark) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; roundRect(ctx, CX, cardY, CW, cardH, 34); ctx.stroke() }
 
   // header: the mark, the tagline under it, and the status
   let y = cardY + 44
-  drawNanLogo(ctx, left, y, 58, '#FFFFFF', true)
-  ctx.fillStyle = 'rgba(255,255,255,0.88)'
+  drawNanLogo(ctx, left, y, 58, BLUE, true)
+  ctx.fillStyle = ACCENT
   ctx.font = `600 16px ${SANS}`
   ctx.textBaseline = 'alphabetic'
   spaced(ctx, TAGLINE.toUpperCase(), left + 2, y + 58 + 34, 3.4)
   ctx.font = `600 22px ${SANS}`
   const label = f.status.text
   const pillW = ctx.measureText(label).width + 44
-  ctx.fillStyle = '#FFFFFF'
+  const good = /^(Completed|Paid)$/.test(label), wait = /^(Pending|In progress)$/.test(label)
+  ctx.fillStyle = good ? TINT : wait ? 'rgba(245,158,11,0.16)' : 'rgba(239,68,68,0.16)'
   roundRect(ctx, right - pillW, y + 8, pillW, 42, 21); ctx.fill()
-  ctx.fillStyle = f.status.fg
+  ctx.fillStyle = good ? ACCENT : wait ? '#D97706' : '#EF4444'
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText(label, right - pillW / 2, y + 30)
   // the issuer's own logo, when they added one, sits beside the status
@@ -263,7 +253,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   // hero
   ctx.textBaseline = 'alphabetic'
   if (!t) {
-    ctx.fillStyle = 'rgba(255,255,255,0.78)'
+    ctx.fillStyle = MUTED
     ctx.font = `600 18px ${SANS}`
     spaced(ctx, f.sign === '+' ? 'PAYMENT RECEIVED' : f.sign === '-' ? 'PAYMENT SENT' : 'PAYMENT RECEIPT', left, y + 36, 3.2)
     const amountText = `${f.sign}${f.amount}`
@@ -271,33 +261,33 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     ctx.font = `600 ${size}px ${SANS}`
     const maxW = right - left - 150
     while (ctx.measureText(amountText).width > maxW && size > 38) { size -= 4; ctx.font = `600 ${size}px ${SANS}` }
-    ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'left'; ctx.fillStyle = INK
     ctx.fillText(amountText, left, y + 126)
     const aw = ctx.measureText(amountText).width
-    ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = `600 32px ${SANS}`
+    ctx.fillStyle = ACCENT; ctx.font = `600 32px ${SANS}`
     ctx.fillText(f.token, left + aw + 14, y + 126)
-    ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.font = `500 26px ${SANS}`
+    ctx.fillStyle = MUTED; ctx.font = `500 26px ${SANS}`
     let ny = y + 126 + 62
     for (const line of narrative) { ctx.fillText(line, left, ny); ny += 38 }
   } else {
     const bad = t.bad
-    const tone = '#FFFFFF'
-    const soft = 'rgba(255,255,255,0.18)'
+    const tone = bad ? '#EF4444' : BLUE
+    const soft = bad ? 'rgba(239,68,68,0.14)' : TINT
     ctx.fillStyle = soft; ctx.beginPath(); ctx.arc(mid, y + 46, 42, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(mid, y + 46, 29, 0, Math.PI * 2); ctx.fill()
-    ctx.strokeStyle = bad ? '#EF4444' : BLUE; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid, y + 46, 29, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath()
     if (bad) { ctx.moveTo(mid, y + 33); ctx.lineTo(mid, y + 50); ctx.moveTo(mid, y + 60); ctx.lineTo(mid, y + 60.5) }
     else { ctx.moveTo(mid - 12, y + 46); ctx.lineTo(mid - 3, y + 55); ctx.lineTo(mid + 14, y + 37) }
     ctx.stroke()
-    ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'center'; ctx.fillStyle = INK
     ctx.font = `600 26px ${SANS}`
     ctx.fillText(t.title, mid, y + 118)
     let size = 62
     ctx.font = `600 ${size}px ${SANS}`
     while (ctx.measureText(String(data.amount)).width > right - left && size > 38) { size -= 4; ctx.font = `600 ${size}px ${SANS}` }
     ctx.fillText(String(data.amount), mid, y + 118 + 12 + size * 0.86)
-    ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.font = `500 24px ${SANS}`
+    ctx.fillStyle = MUTED; ctx.font = `500 24px ${SANS}`
     ctx.fillText(`${bad ? 'To' : 'Sent to'} ${t.recipient}`.slice(0, 46), mid, y + 118 + 12 + size + 26)
     // live status pill
     const pillY = y + 118 + 12 + size + 26 + 16
@@ -305,7 +295,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     const text = t.pill.toUpperCase()
     const pw = ctx.measureText(text).width + 52
     ctx.fillStyle = soft; roundRect(ctx, mid - pw / 2, pillY, pw, 36, 18); ctx.fill()
-    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid - pw / 2 + 22, pillY + 18, 5, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = bad ? '#EF4444' : ACCENT; ctx.beginPath(); ctx.arc(mid - pw / 2 + 22, pillY + 18, 5, 0, Math.PI * 2); ctx.fill()
     ctx.textBaseline = 'middle'; ctx.fillText(text, mid + 8, pillY + 19)
     ctx.textBaseline = 'alphabetic'
     // three steps
@@ -314,13 +304,13 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
       const names = ['Initiated', 'Verified', t.step === 3 ? 'Paid' : 'Settling…']
       const xs = [left + 60, mid, right - 60]
       for (let i = 0; i < 3; i++) {
-        if (i > 0) { ctx.strokeStyle = t.step >= i ? '#FFFFFF' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 26, sy + 18); ctx.lineTo(xs[i] - 26, sy + 18); ctx.stroke() }
+        if (i > 0) { ctx.strokeStyle = t.step >= i ? BLUE : LINE; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 26, sy + 18); ctx.lineTo(xs[i] - 26, sy + 18); ctx.stroke() }
         const done = t.step > i, cur = t.step === i
         ctx.beginPath(); ctx.arc(xs[i], sy + 18, 17, 0, Math.PI * 2)
-        if (done) { ctx.fillStyle = '#FFFFFF'; ctx.fill() } else { ctx.strokeStyle = cur ? '#FFFFFF' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.stroke() }
-        if (done) { ctx.strokeStyle = BLUE; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 7, sy + 18); ctx.lineTo(xs[i] - 2, sy + 23); ctx.lineTo(xs[i] + 8, sy + 12); ctx.stroke() }
-        else if (cur) { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(xs[i], sy + 18, 6, 0, Math.PI * 2); ctx.fill() }
-        ctx.fillStyle = done || cur ? '#FFFFFF' : 'rgba(255,255,255,0.6)'; ctx.font = `600 20px ${SANS}`; ctx.textAlign = 'center'
+        if (done) { ctx.fillStyle = BLUE; ctx.fill() } else { ctx.strokeStyle = cur ? BLUE : (dark ? '#3A4254' : '#CBD2E0'); ctx.lineWidth = 4; ctx.stroke() }
+        if (done) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 7, sy + 18); ctx.lineTo(xs[i] - 2, sy + 23); ctx.lineTo(xs[i] + 8, sy + 12); ctx.stroke() }
+        else if (cur) { ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(xs[i], sy + 18, 6, 0, Math.PI * 2); ctx.fill() }
+        ctx.fillStyle = done || cur ? INK : MUTED; ctx.font = `600 20px ${SANS}`; ctx.textAlign = 'center'
         ctx.fillText(names[i], xs[i], sy + 62)
       }
     }
@@ -328,7 +318,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
   // tear line: dashed, with a notch cut out of each side like a paper ticket
   const tearY = cardY + headH + heroH + tearH / 2
-  ctx.strokeStyle = '#D5DBE8'; ctx.lineWidth = 2; ctx.setLineDash([10, 9])
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.setLineDash([10, 9])
   ctx.beginPath(); ctx.moveTo(CX + 34, tearY); ctx.lineTo(CX + CW - 34, tearY); ctx.stroke()
   ctx.setLineDash([])
   ctx.fillStyle = PAGE
@@ -340,7 +330,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `600 17px ${SANS}`
   spaced(ctx, t ? 'TRANSFER DETAILS' : 'TRANSACTION DETAILS', left, y + 40, 3.2)
   const panelY = y + labelH - 6, panelH = f.rows.length * rowH + panelPad * 2
-  ctx.fillStyle = '#F6F8FD'; roundRect(ctx, left - 26, panelY, right - left + 52, panelH, 24); ctx.fill()
+  ctx.fillStyle = PANEL; roundRect(ctx, left - 26, panelY, right - left + 52, panelH, 24); ctx.fill()
   ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke()
   const rowsTop = panelY + panelPad
   f.rows.forEach((row, i) => {
@@ -367,34 +357,17 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   }
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'
   ctx.fillStyle = MUTED; ctx.font = `600 18px ${MONO}`
-  ctx.fillText(ref, mid, barTop + barH + 30)
-  if (!t) {
-    // a quiet sign-off
-    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mid - 40, barTop + barH + 56); ctx.lineTo(mid + 40, barTop + barH + 56); ctx.stroke()
-    ctx.fillStyle = INK; ctx.font = `600 22px ${SANS}`
-    ctx.fillText('Thank you for using Nαn', mid, barTop + barH + 92)
-    ctx.fillStyle = MUTED; ctx.font = `500 18px ${SANS}`
-    ctx.fillText('This is an electronic receipt. Keep it for your records.', mid, barTop + barH + 120)
-  }
+  const refY = barTop + barH + 30
+  ctx.fillText(ref, mid, refY)
 
-  // the closing Nαn blue band
-  const bandTop = cardY + cardH - bandH
-  ctx.save()
-  roundRect(ctx, CX, cardY, CW, cardH, 34); ctx.clip()
-  const foot = ctx.createLinearGradient(CX, bandTop, CX + CW, cardY + cardH)
-  foot.addColorStop(0, BLUE); foot.addColorStop(1, '#0B3CC1')
-  ctx.fillStyle = foot; ctx.fillRect(CX, bandTop, CW, bandH)
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'
-  ctx.beginPath(); ctx.arc(CX + CW - 30, bandTop + 10, 120, 0, Math.PI * 2); ctx.fill()
-  ctx.restore()
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
-  let fs = 36
+  // the sign-off: one line in Nαn blue, one small line under it
+  let fs = 30
   ctx.font = `700 ${fs}px ${SANS}`
-  while (ctx.measureText(TAG_END).width > right - left && fs > 22) { fs -= 2; ctx.font = `700 ${fs}px ${SANS}` }
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fillText(TAG_END, mid, bandTop + 58)
-  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = `500 18px ${SANS}`
-  ctx.fillText('Powered by Nαn  ·  nanarc.xyz', mid, bandTop + 96)
+  while (ctx.measureText(TAG_END).width > right - left && fs > 20) { fs -= 2; ctx.font = `700 ${fs}px ${SANS}` }
+  ctx.fillStyle = ACCENT
+  ctx.fillText(TAG_END, mid, refY + 66)
+  ctx.fillStyle = MUTED; ctx.font = `500 17px ${SANS}`
+  ctx.fillText(`${TAGLINE}  ·  Powered by Nαn  ·  nanarc.xyz`, mid, refY + 98)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')

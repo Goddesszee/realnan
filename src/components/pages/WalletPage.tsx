@@ -31,6 +31,7 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { PaymentSuccess } from '../ui/PaymentSuccess'
+import { SendingScreen } from '../ui/SendingScreen'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { haptic } from '../../hooks/useHaptics'
 import { useNanName } from '../../hooks/useNanName'
@@ -842,29 +843,11 @@ function SendFlow({
 
   // ── submitting ─────────────────────────────────────────────────────────────
   if (displayStep === 'submitting') {
+    const note = isCircleUser
+      ? circleStatus === 'approving' ? 'Approve with your PIN in the Circle window.' : circleStatus === 'polling' ? 'Waiting for the network to confirm.' : 'Getting ready…'
+      : isPending ? 'Approve the transaction in your wallet.' : 'Waiting for the network to confirm.'
     return (
-      <div style={{
-        minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexDirection: 'column', gap: 16, fontFamily: SANS,
-      }}>
-        <div style={{
-          width: 64, height: 64, borderRadius: '50%',
-          background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <div style={{ width: 28, height: 28, border: '2px solid #1259F5', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-        </div>
-        <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--nan-text)', margin: 0 }}>
-          {isCircleUser
-            ? circleStatus === 'approving' ? 'Approve in popup' : circleStatus === 'polling' ? 'Confirming…' : 'Preparing…'
-            : isPending ? 'Confirm in wallet' : 'Confirming…'}
-        </h2>
-        <p style={{ fontSize: 14, color: 'var(--nan-text2)', margin: 0 }}>
-          {isCircleUser
-            ? circleStatus === 'approving' ? 'Approve the transaction in the Circle popup.' : 'Waiting for blockchain confirmation…'
-            : isPending ? 'Approve the transaction in your wallet.' : 'Waiting for blockchain confirmation…'}
-        </p>
-      </div>
+      <SendingScreen title="Sending" detail={`${formatUSDC(parseFloat(amount) || 0)} ${selectedToken.symbol} to ${formatAddress(recipient)}`} note={note} />
     )
   }
 
