@@ -68,13 +68,16 @@ export function executeWithGuard<S extends ExecSdk>(
 
 /**
  * Circle's web SDK needs `getDeviceId()` called once right after it is created: it opens the iframe session that `execute` uses, and
- * without it an approval can fail silently. A slow or failing answer must never block a payment, so this gives up after a few seconds.
+ * without it an approval can fail silently. The SDK gives up on its own after 10 seconds, so this waits for it to finish (11 seconds at most).
+ * It must not stop waiting sooner: when the device answer arrives late, the SDK closes whatever window has the same id, which on a slow
+ * connection was the PIN window the person had just been shown, and the approval looked "cancelled".
  * Returns the browser's device ID when it could be read.
  */
-export async function primeCircleSdk(sdk: { getDeviceId: () => Promise<string> }, timeoutMs = 4000): Promise<string | undefined> {
+export async function primeCircleSdk(sdk: { getDeviceId: () => Promise<string> }, timeoutMs = 11_000): Promise<string | undefined> {
   try {
     return await Promise.race([sdk.getDeviceId(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))])
   } catch { /* optional: carry on and let execute report any real problem */ }
+  removeCircleOverlay()
   return undefined
 }
 

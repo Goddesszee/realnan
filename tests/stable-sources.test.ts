@@ -19,3 +19,11 @@ describe('eurcToSwap', () => {
     expect(eurcToSwap(10, { usdc: 9.996, eurc: 50 })).toBeNull()
   })
 })
+
+test('a payment of the whole balance is short by the network fee, and one with a few cents spare is not', async () => {
+  const { usdcShortfall } = await import('../src/lib/stable-sources')
+  expect(usdcShortfall(1, 1)).toBe(0.02)
+  expect(usdcShortfall(1, 1.01)).toBe(0.01)
+  expect(usdcShortfall(1, 1.02)).toBeNull()
+  expect(usdcShortfall(1, 5)).toBeNull()
+})

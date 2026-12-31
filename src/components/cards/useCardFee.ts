@@ -6,7 +6,7 @@
 import { useCallback, useMemo } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { ARC_USDC, formatUsdc, payerAddress, sendUsdcOnArc } from '../../lib/ramp-fund'
-import { ensureWalletUsdc } from '../../lib/stable-sources'
+import { assertUsdcForPayment, ensureWalletUsdc } from '../../lib/stable-sources'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
@@ -70,6 +70,7 @@ export function useCardFee(address: string) {
     }
     // A wallet that holds EURC but too little USDC converts what the fee needs, so the fee is always paid first.
     if (!business) { try { if (await ensureWalletUsdc(payerAddress(env), q.payUsd, env, notify)) await sleep(2000) } catch (e) { throw new Error(e instanceof Error ? e.message : 'We could not convert your EURC to USDC. Nothing was spent.') } }
+    if (!business) await assertUsdcForPayment(payerAddress(env), q.payUsd)
     notify(`Paying the Nαn fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
       to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
@@ -102,6 +103,7 @@ export function useCardFee(address: string) {
       else { const { userToken } = await ensureCircleCreds(); if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken }) }
     }
     if (!business) { try { if (await ensureWalletUsdc(payerAddress(env), q.payUsd, env, notify)) await sleep(2000) } catch (e) { throw new Error(e instanceof Error ? e.message : 'We could not convert your EURC to USDC. Nothing was spent.') } }
+    if (!business) await assertUsdcForPayment(payerAddress(env), q.payUsd)
     notify(purpose === 'monthly' ? `Paying the monthly account fee of $${q.payUsd.toFixed(2)}…` : `Paying the account opening fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
       to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,

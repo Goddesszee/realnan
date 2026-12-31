@@ -50,3 +50,24 @@ export async function ensureWalletUsdc(wallet: string, needUsdc: number, env: Wa
   await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: amount.toFixed(2) }, env, notify)
   return true
 }
+
+/** Arc charges its network fee in USDC, from the same wallet. A few cents are kept back so a payment of the whole balance can still be sent. */
+export const NETWORK_FEE_ALLOWANCE = 0.02
+
+/** How much more USDC the wallet needs to send `needUsdc` and pay the network fee, or null when it has enough. Pure, so it can be tested. */
+export function usdcShortfall(needUsdc: number, haveUsdc: number): number | null {
+  const short = Math.round((needUsdc + NETWORK_FEE_ALLOWANCE - haveUsdc) * 100) / 100
+  return short > 0 ? short : null
+}
+
+/**
+ * Stops a payment that the wallet cannot cover once the network fee is added, before the PIN window opens, with a plain message.
+ * (Without it the wallet's approval window can close with no clear reason.) Does nothing when the balance cannot be read.
+ */
+export async function assertUsdcForPayment(wallet: string, needUsdc: number): Promise<void> {
+  let have: ArcStables
+  try { have = await readArcStables(wallet) } catch { return }
+  const short = usdcShortfall(needUsdc, have.usdc)
+  if (short === null) return
+  throw new Error(`Your wallet has $${have.usdc.toFixed(2)} USDC. This payment is $${needUsdc.toFixed(2)} and the network fee is paid from the same wallet, so add at least $${short.toFixed(2)} more USDC and try again. Nothing was spent.`)
+}
