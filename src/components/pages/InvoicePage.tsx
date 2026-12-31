@@ -14,7 +14,7 @@ import {
   FileText, Plus, Download, Share2, Printer, Copy,
   Trash2, X, Check, AlertCircle,
   ArrowRight, CheckCircle2, Clock, ExternalLink,
-  ChevronDown, Eye, Zap, MessageCircle, RefreshCw,
+  ChevronDown, Eye, MessageCircle, RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, type Invoice, type InvoiceLineItem, type InvoiceStatus, type RecurringTask } from '../../store/appStore'
@@ -29,6 +29,8 @@ import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { RoundBack as NavBack } from '../ui/RoundBack'
+import { InvoiceStepFlow } from './InvoiceStepFlow'
+import { RequestMoneyFlow } from './RequestMoneyFlow'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const AMBER = '#F59E0B'
@@ -785,57 +787,19 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
 
     // ── Quick form ────────────────────────────────────────────────────────────
     if (newMode === 'quick') return (
-      <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
-        {renderHeader('Request money', () => setView('list'))}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
-          <div style={{ background: SURF, ...look, borderRadius: 20, padding: '20px 16px 18px', textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: T2 }}>How much are you requesting?</div>
-            <input className="nan-amt nan-bare-input" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount} autoFocus
-              onChange={e => setForm(f => ({ ...f, quickAmount: e.target.value }))} placeholder="0.00" aria-label="Amount"
-              style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', textAlign: 'center', color: TEXT, fontSize: 'clamp(40px, 13vw, 56px)', fontWeight: 600, letterSpacing: '-0.04em', fontFamily: F, margin: '8px 0 12px', fontVariantNumeric: 'tabular-nums' }} />
-            {errors.quickAmount && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{errors.quickAmount}</div>}
-            <div style={{ maxWidth: 200, margin: '0 auto', textAlign: 'left' }}>
-              <CurrencyPicker value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} />
-            </div>
-          </div>
-
-          <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Field t2={T2} red={RED} label="What's it for? (optional)">
-              <input value={form.quickNote} onChange={e => setForm(f => ({ ...f, quickNote: e.target.value }))}
-                placeholder="Dinner, rent, design work…" style={inputBase} />
-            </Field>
-            <Field t2={T2} red={RED} label="Who is paying? (optional)">
-              <input value={form.quickRecipient} onChange={e => setForm(f => ({ ...f, quickRecipient: e.target.value }))}
-                placeholder="Name or email" style={inputBase} />
-            </Field>
-            {!business && (
-              <Field t2={T2} red={RED} label="Your Nαn name (optional)">
-                <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
-                  placeholder="@yourname" style={inputBase} />
-              </Field>
-            )}
-          </div>
-
-          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, padding: '0 4px' }}>
-            {walletAddress
-              ? <>Paid into {business ? 'your business account' : 'your Nαn wallet'}: <span style={{ fontFamily: 'var(--nan-mono)', color: TEXT }}>{walletAddress.slice(0, 8)}…{walletAddress.slice(-6)}</span>. Payers can use a card, bank transfer or any wallet.</>
-              : business ? 'Create your business wallet first. It gives you the address payers send to.' : 'Sign in to a wallet first. It is where the money is paid.'}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setView('list')} style={btnGhost}>Cancel</button>
-            <button onClick={handleCreateQuick} style={btnPrimary}>
-              <Zap size={15} /> Create &amp; share
-            </button>
-          </div>
-        </div>
-      </div>
+      <RequestMoneyFlow form={form} setForm={setForm as never} error={errors.quickAmount} business={business}
+        onExit={() => setView('list')} onCreate={handleCreateQuick} />
     )
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
   // VIEW: NEW (full) / EDIT — shared full invoice form
   // ═══════════════════════════════════════════════════════════════════════════
+  // A new full invoice is made in three steps; they fill in this same form and end in the same Save draft and Create & send.
+  if (view === 'new' && newMode === 'full') return (
+    <InvoiceStepFlow form={form} setForm={setForm} total={totals.total} business={business} bizArc={bizArc}
+      onExit={() => setView('list')} onSaveDraft={() => handleCreate('draft')} onCreate={() => handleCreate('sent')} />
+  )
   const isEdit = view === 'edit'
   return (
     <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
