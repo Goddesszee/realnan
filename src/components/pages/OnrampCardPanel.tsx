@@ -1,25 +1,47 @@
 /**
- * OnrampCardPanel — shared inline Circle Onramp widget for public pay pages.
- * Calls /api/onramp-session, embeds the Circle iframe, and reports success.
+ * OnrampCardPanel - pay by debit card, Apple Pay or Google Pay with Circle's Onramp widget.
+ *
+ * Built the way Circle documents it (App Kit > Onramp):
+ *   1. our server mints a short-lived session (it holds the API key and the referrer domain),
+ *   2. the browser mounts Circle's widget with `kit.onramp.mountIframe` and listens to its lifecycle callbacks,
+ *   3. Circle delivers the USDC to the destination wallet.
+ * The widget origin must be the same on the server and the client, so it is read from the session the server minted and checked against
+ * Circle's two known origins (production and sandbox) before it is used. The container needs a fixed height or the iframe collapses.
+ * Docs: https://docs.arc.io/app-kit/onramp and /app-kit/references/onramp-hosting-requirements
  */
-import React, { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react'
+import type { AppKit } from '@circle-fin/app-kit'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const BLUE = '#1259F5'
 const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
 
-type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
-
+/** Circle's Onramp widget origins: production and sandbox. Anything else is refused. */
+const WIDGET_ORIGINS = ['https://onramp.arc.io', 'https://onramp-sandbox.arc.io']
+/** The widget is cross-origin, so it cannot size itself: the container must have a fixed height. */
+const WIDGET_HEIGHT = 720
 /** Smallest card payment to someone else's pay link, in USD. Matches api/_pay-card.ts. */
 const MIN_PAY_USD = 1
 
-async function mintOnrampSession(
-  destinationAddress: string,
-  amount: number,
-  forRecipient: boolean,
-): Promise<{ widgetUrl?: string; error?: string }> {
+type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
+type Session = Parameters<AppKit['onramp']['mountIframe']>[0]['session']
+
+/** What to tell the payer when Circle ends the flow without a payment. Cancelling is not an error. */
+function notCompletedText(code: string): string | null {
+  switch (code) {
+    case 'CANCELED_BY_CUSTOMER': return null
+    case 'SESSION_TIMEOUT': return 'The checkout timed out. Please start again.'
+    case 'NO_PAYMENT_OPTIONS': return 'No card payment is available for this amount or country. Try a bank transfer or a wallet instead.'
+    case 'CUSTOMER_PENDING_REVIEW': return 'Circle is still reviewing your details. You can try again once that is done.'
+    case 'CUSTOMER_REJECTED': return 'Circle could not verify your details, so the payment did not go ahead. Try another way to pay.'
+    case 'PAYMENT_PROVIDER_ERROR': return 'Your card payment did not go through. Try again or use another way to pay.'
+    default: return 'The card payment did not finish. Please try again.'
+  }
+}
+
+async function mintSession(destinationAddress: string, amount: number, forRecipient: boolean): Promise<{ session?: Session; error?: string }> {
   try {
     // Paying someone else's link: the payer is usually a visitor with no account, and the USDC goes to the link's owner.
     // Topping up your own wallet needs you to be signed in.
@@ -37,11 +59,20 @@ async function mintOnrampSession(
       if (res.status === 403 && !forRecipient) return { error: 'That wallet is not on your account.' }
       return { error: text && !/^onramp_not_configured$/.test(text) ? text : 'Card payments are not available right now. Please try another way to pay.' }
     }
-    const d = await res.json() as { widgetUrl?: string }
-    return d
+    const body = await res.json() as Session | { data?: Session }
+    const session = ('data' in body && body.data ? body.data : body) as Session
+    return { session }
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Network error' }
   }
+}
+
+/** The widget origin the server minted the session for, if it is one of Circle's. */
+function widgetOriginOf(session: Session): string | null {
+  try {
+    const origin = new URL((session as { widgetUrl?: string }).widgetUrl ?? '').origin
+    return WIDGET_ORIGINS.includes(origin) ? origin : null
+  } catch { return null }
 }
 
 interface Props {
@@ -55,47 +86,69 @@ interface Props {
 
 export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 'USDC', forRecipient = false }: Props) {
   const [state, setState]     = useState<OnrampState>('idle')
-  const [widgetUrl, setUrl]   = useState('')
-  const [widgetReady, setRdy] = useState(false)
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady]     = useState(false)
   const [error, setError]     = useState('')
+  const container = useRef<HTMLDivElement>(null)
   const tooSmall = forRecipient && amount > 0 && amount < MIN_PAY_USD
 
   const start = useCallback(async () => {
-    setState('loading'); setError('')
-    const { widgetUrl: url, error: err } = await mintOnrampSession(toAddress, amount, forRecipient)
-    if (err || !url) { setError(err ?? 'Could not start checkout'); setState('error'); return }
-    setUrl(url); setState('widget')
+    setState('loading'); setError(''); setReady(false)
+    const { session: s, error: err } = await mintSession(toAddress, amount, forRecipient)
+    if (err || !s) { setError(err ?? 'Could not start checkout'); setState('error'); return }
+    if (!widgetOriginOf(s)) { setError('Card checkout is not set up correctly. Please try another way to pay.'); setState('error'); return }
+    setSession(s); setState('widget')
   }, [toAddress, amount, forRecipient])
 
+  // Mount Circle's widget once its container is on the page; close it when the payer leaves or starts over.
   useEffect(() => {
-    if (state !== 'widget') return
-    const onMsg = (evt: MessageEvent) => {
+    if (state !== 'widget' || !session || !container.current) return
+    const origin = widgetOriginOf(session)
+    if (!origin) return
+    let widget: { close: () => void } | undefined
+    let cancelled = false
+    const fail = (text: string) => { setError(text); setState('error') }
+    void (async () => {
       try {
-        const msg = evt.data as { event?: string; code?: string }
-        if (!msg?.event) return
-        if (msg.event === 'INITIALIZATION_SUCCESS') setRdy(true)
-        if (msg.event === 'DEPOSIT_SUBMITTED' || msg.event === 'DEPOSIT_SETTLED') setState('success')
-        if (msg.event === 'DEPOSIT_NOT_COMPLETED' && msg.code === 'CANCELED_BY_CUSTOMER') setState('idle')
-      } catch { /* ignore */ }
-    }
-    window.addEventListener('message', onMsg)
-    return () => window.removeEventListener('message', onMsg)
-  }, [state])
+        const { AppKit: Kit } = await import('@circle-fin/app-kit')
+        if (cancelled || !container.current) return
+        const kit = new Kit({ onramp: { widgetBaseUrl: origin } })
+        widget = kit.onramp.mountIframe({
+          session,
+          container: container.current,
+          title: 'Pay by card',
+          onInitializationSuccess: () => setReady(true),
+          onInitializationError: () => fail('Card checkout could not open. Please try again or use another way to pay.'),
+          onDepositSubmitted: () => setState('success'),
+          // Card, Apple Pay and Google Pay only, and only if the widget is still open: a best-effort signal.
+          onDepositSettled: () => setState('success'),
+          onDepositNotCompleted: ({ code }) => {
+            const text = notCompletedText(String(code))
+            if (text) fail(text); else setState('idle')
+          },
+          onSessionExpired: () => fail('The checkout expired. Please start again.'),
+        })
+      } catch (e) {
+        if (!cancelled) fail(e instanceof Error && e.message ? e.message : 'Card checkout could not open.')
+      }
+    })()
+    return () => { cancelled = true; widget?.close() }
+  }, [state, session])
 
   if (state === 'success') return (
-    <div style={{ textAlign: 'center', padding: '20px 0' }}>
+    <div role="status" style={{ textAlign: 'center', padding: '20px 0' }}>
       <div style={{ width: 64, height: 64, borderRadius: '50%', background: GREEN_L,
         display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
       <div style={{ fontSize: 18, fontWeight: 600, color: '#111827', marginBottom: 6 }}>
-        {forRecipient ? 'Payment submitted!' : 'Purchase submitted!'}
+        {forRecipient ? 'Payment submitted' : 'Purchase submitted'}
       </div>
       <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6 }}>
-        {currency} will arrive with {recipientLabel} once Circle settles the card payment.
+        {currency} will arrive with {recipientLabel} once Circle settles the card payment. This usually takes a few minutes, and you can close this page.
       </div>
       <button onClick={() => setState('idle')}
-        style={{ marginTop: 20, padding: '11px 28px', borderRadius: 12,
+        style={{ marginTop: 20, minHeight: 44, padding: '11px 28px', borderRadius: 12,
           background: '#F9FAFB', border: '1px solid #E5E7EB',
           color: '#6B7280', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
         Done
@@ -105,38 +158,33 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
 
   if (state === 'widget') return (
     <div style={{ position: 'relative' }}>
-      {!widgetReady && (
+      {!ready && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', background: '#fff', zIndex: 5,
-          gap: 12, borderRadius: 14 }}>
+          gap: 12, borderRadius: 14, height: WIDGET_HEIGHT }}>
           <Loader2 size={28} color={BLUE} style={{ animation: 'onramp-spin 1s linear infinite' }} />
           <div style={{ fontSize: 13, color: '#6B7280' }}>Loading checkout…</div>
         </div>
       )}
-      <iframe
-        src={widgetUrl}
-        title="Circle Onramp"
-        onLoad={() => setRdy(true)}
-        allow="camera; microphone; payment; clipboard-write"
-        referrerPolicy="strict-origin-when-cross-origin"
-        style={{ width: '100%', height: 600, border: 'none', borderRadius: 14, display: 'block' }}
-      />
+      {/* Circle fills this box; it needs an explicit height. */}
+      <div ref={container} style={{ width: '100%', height: WIDGET_HEIGHT, borderRadius: 14, overflow: 'hidden' }} />
       <button onClick={() => setState('idle')}
-        style={{ marginTop: 10, width: '100%', padding: '10px', borderRadius: 12, background: 'none',
-          border: '1px solid #E5E7EB', color: '#9CA3AF', fontSize: 13, fontWeight: 600,
+        style={{ marginTop: 10, width: '100%', minHeight: 44, padding: '10px', borderRadius: 12, background: 'none',
+          border: '1px solid #E5E7EB', color: '#6B7280', fontSize: 13, fontWeight: 600,
           cursor: 'pointer', fontFamily: F }}>
-        ← Back
+        Back
       </button>
       <style>{`@keyframes onramp-spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   )
 
-  // idle or error
+  // idle, loading or error
+  const blocked = state === 'loading' || amount <= 0 || tooSmall
   return (
     <div>
       {state === 'error' && (
-        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', marginBottom: 14 }}>
+        <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA',
+          borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#B91C1C', marginBottom: 14, lineHeight: 1.5 }}>
           {error}
         </div>
       )}
@@ -145,26 +193,26 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         directly to <strong style={{ color: '#111827' }}>{recipientLabel}</strong>. No crypto wallet needed.
       </p>
       {amount <= 0 && (
-        <div style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: '#6B7280', textAlign: 'center', marginBottom: 10 }}>
           Enter an amount above to continue.
         </div>
       )}
-      {forRecipient && amount > 0 && amount < MIN_PAY_USD && (
-        <div style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', marginBottom: 10 }}>
+      {tooSmall && (
+        <div style={{ fontSize: 12, color: '#6B7280', textAlign: 'center', marginBottom: 10 }}>
           The smallest card payment is {MIN_PAY_USD} USD. For less, pay by bank transfer or from a wallet.
         </div>
       )}
       <button
         onClick={() => { void start() }}
-        disabled={state === 'loading' || amount <= 0 || tooSmall}
+        disabled={blocked}
         style={{ width: '100%', height: 54, borderRadius: 14,
-          background: (state === 'loading' || amount <= 0 || tooSmall) ? '#F9FAFB' : BLUE,
-          border: (state === 'loading' || amount <= 0 || tooSmall) ? '1px solid #E5E7EB' : 'none',
-          color: (state === 'loading' || amount <= 0 || tooSmall) ? '#9CA3AF' : '#fff',
+          background: blocked ? '#F9FAFB' : BLUE,
+          border: blocked ? '1px solid #E5E7EB' : 'none',
+          color: blocked ? '#9CA3AF' : '#fff',
           fontSize: 16, fontWeight: 600,
-          cursor: (state === 'loading' || amount <= 0 || tooSmall) ? 'not-allowed' : 'pointer',
+          cursor: blocked ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-          boxShadow: (state === 'loading' || amount <= 0 || tooSmall) ? 'none' : '0 4px 24px rgba(18,89,245,0.30)',
+          boxShadow: blocked ? 'none' : '0 4px 24px rgba(18,89,245,0.30)',
           transition: 'all 0.15s' }}>
         {state === 'loading'
           ? <><Loader2 size={18} style={{ animation: 'onramp-spin 1s linear infinite' }} />Opening checkout…</>
@@ -172,7 +220,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
             ? <><CreditCard size={18} />Enter amount above</>
             : <><CreditCard size={18} />Pay {amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} with Card</>}
       </button>
-      <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
         Powered by Circle · Debit card, Apple Pay, Google Pay · Fees shown at checkout
       </p>
       <style>{`@keyframes onramp-spin { to { transform: rotate(360deg) } }`}</style>

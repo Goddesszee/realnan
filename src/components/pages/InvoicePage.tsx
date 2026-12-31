@@ -491,6 +491,17 @@ export function InvoicePage() {
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
+  // One main action. With nothing yet it sits at the bottom of the screen; once there is a list it sits right under the summary, so the list is never hidden behind it.
+  const cta = (
+    <div style={{ marginTop: 'auto', padding: desktop ? '16px 0 8px' : '16px 16px calc(16px + env(safe-area-inset-bottom, 0px))' }}>
+      <button onClick={startQuick} style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
+        Request money
+      </button>
+      <button onClick={startFull} style={{ width: '100%', minHeight: 44, marginTop: 4, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+        Need items, tax and a PDF? Create a full invoice
+      </button>
+    </div>
+  )
   return (
     <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: desktop ? '100%' : 'calc(100dvh - var(--nan-nav-h, 72px))', fontFamily: F, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, padding: desktop ? '8px 0 24px' : '12px 16px 24px', display: 'flex', flexDirection: 'column' }}>
@@ -523,7 +534,9 @@ export function InvoicePage() {
           </div>
         )}
 
-        <div style={{ marginTop: scoped.length > 0 ? 18 : 0 }}>
+        {scoped.length > 0 && <div style={{ margin: desktop ? '14px 0 0' : '18px -16px 0' }}>{cta}</div>}
+
+        <div style={{ marginTop: scoped.length > 0 ? 6 : 0 }}>
       {scoped.length > 0 && (
         <>
           <div role="tablist" aria-label="Filter" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 14px', padding: '0 16px', scrollbarWidth: 'none' }}>
@@ -630,15 +643,7 @@ export function InvoicePage() {
         </div>
       </div>
 
-      {/* One main action, always at the bottom. A full invoice is the quiet second choice. */}
-      <div style={{ position: 'sticky', bottom: 0, padding: desktop ? '12px 0 8px' : '12px 16px calc(14px + env(safe-area-inset-bottom, 0px))', background: pageBg, borderTop: desktop ? 'none' : `1px solid ${BDR}` }}>
-        <button onClick={startQuick} style={{ width: '100%', height: 56, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
-          Request money
-        </button>
-        <button onClick={startFull} style={{ width: '100%', minHeight: 44, marginTop: 4, border: 'none', background: 'none', color: T2, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-          Need items, tax and a PDF? Create a full invoice
-        </button>
-      </div>
+      {scoped.length === 0 && cta}
     </div>
   )
   }
