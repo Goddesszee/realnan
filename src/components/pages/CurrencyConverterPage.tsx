@@ -5,12 +5,11 @@
 import { useMemo, useState } from 'react'
 import { FlagBadge } from '../ui/FlagBadge'
 import { ArrowUpDown, ChevronDown } from 'lucide-react'
-import { useFxRates, currencyList, currencyFlag, type DisplayCurrency } from '../../lib/display-currency'
+import { useFxRates, currencyList, type DisplayCurrency } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, cardStyle } from '../ui/PageShell'
-import { Flag } from '../ui/Flag'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const BDR   = 'var(--nan-bdr)'
@@ -70,8 +69,8 @@ export function CurrencyConverterPage() {
 
   const chip = (code: string, which: 'from' | 'to') => (
     <button onClick={() => pick(which)} aria-label={which === 'from' ? 'Choose currency to convert from' : 'Choose currency to convert to'}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px', borderRadius: 24, border: 'none', background: fill, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
-      <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}><Flag>{currencyFlag(code)}</Flag></span>
+      style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px 0 8px', borderRadius: 24, border: 'none', background: fill, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+      <FlagBadge code={code} size={28} />
       <span style={{ fontSize: 15, fontWeight: 600 }}>{code}</span>
       <ChevronDown size={14} color={T3} />
     </button>
