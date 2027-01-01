@@ -27,3 +27,23 @@ test('a payment of the whole balance is short by the network fee, and one with a
   expect(usdcShortfall(1, 1.02)).toBeNull()
   expect(usdcShortfall(1, 5)).toBeNull()
 })
+
+test('EURC covers a shortfall partly when it is all there is, and not at all when it is dust', async () => {
+  const { eurcPartialSwap } = await import('../src/lib/stable-sources')
+  // needs $10, wallet has $4 USDC and $3 EURC: all $3 is swapped and the rest comes from held money
+  expect(eurcPartialSwap(10, { usdc: 4, eurc: 3 })).toBe(3)
+  // EURC is more than needed: only what is needed (plus the price-move room) is swapped
+  expect(eurcPartialSwap(10, { usdc: 4, eurc: 50 })).toBe(6.19)
+  expect(eurcPartialSwap(10, { usdc: 12, eurc: 50 })).toBeNull()
+  expect(eurcPartialSwap(10, { usdc: 4, eurc: 0.03 })).toBeNull()
+})
+
+test('what a payment can draw on beyond the wallet USDC: EURC and held money worth $5 or more, never naira', async () => {
+  const { extraSpendableUsd, HELD_CONVERT_MIN_USD } = await import('../src/lib/stable-sources')
+  expect(HELD_CONVERT_MIN_USD).toBe(5)
+  // 9.2 EURC at 0.92 EUR per USD is about $10, and a GBP pocket worth $20 counts; a $3 pocket and naira do not
+  const x = extraSpendableUsd({ eurc: 9.2, eurPerUsd: 0.92, fiat: [{ currency: 'GBP', usd: 20 }, { currency: 'EUR', usd: 3 }, { currency: 'NGN', usd: 100 }] })
+  expect(x).toBeGreaterThan(29); expect(x).toBeLessThan(30)
+  expect(extraSpendableUsd({ eurc: 5, fiat: [] })).toBe(0)
+  expect(extraSpendableUsd({ eurc: 0, eurPerUsd: 0.92, fiat: [{ currency: 'USD', usd: 5 }] })).toBe(4.95)
+})

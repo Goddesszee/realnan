@@ -71,3 +71,27 @@ export async function assertUsdcForPayment(wallet: string, needUsdc: number): Pr
   if (short === null) return
   throw new Error(`Your wallet has $${have.usdc.toFixed(2)} USDC. This payment is $${needUsdc.toFixed(2)} and the network fee is paid from the same wallet, so add at least $${short.toFixed(2)} more USDC and try again. Nothing was spent.`)
 }
+
+/** How much EURC to swap toward a USDC shortfall when EURC covers only part of it (the rest comes from held money): all it can give, up to what is needed. Null when none is worth swapping. */
+export function eurcPartialSwap(needUsdc: number, have: ArcStables): number | null {
+  const short = needUsdc - have.usdc
+  if (!(short > 0.005)) return null
+  const want = Math.ceil((short * BUFFER + 0.01) * 100) / 100
+  const give = Math.min(want, Math.floor(have.eurc * 100) / 100)
+  return give >= 0.05 ? give : null
+}
+
+/** The smallest amount the banking partner turns into USDC, in dollars. Held money under it stays where it is. */
+export const HELD_CONVERT_MIN_USD = 5
+/** A little is kept back from what is counted as coverable, so a small move in a price never leaves a payment short. */
+const COVER_HAIRCUT = 0.99
+
+/**
+ * How much MORE than the wallet's USDC can be spent in one payment: the wallet's EURC (swapped to USDC) and held bank money worth the partner's minimum
+ * or more (turned into USDC and moved to the wallet). Naira is left out because it only converts from the holder's own name. Pure, so it can be tested.
+ */
+export function extraSpendableUsd(a: { eurc: number; eurPerUsd?: number; fiat: Array<{ currency: string; usd: number }> }): number {
+  const eurc = a.eurPerUsd && a.eurPerUsd > 0 && a.eurc > 0 ? (a.eurc / a.eurPerUsd) * COVER_HAIRCUT : 0
+  const held = a.fiat.reduce((n, p) => (p.currency !== 'NGN' && p.currency !== 'NGN2' && p.usd >= HELD_CONVERT_MIN_USD ? n + p.usd * COVER_HAIRCUT : n), 0)
+  return Math.floor((eurc + held) * 100) / 100
+}

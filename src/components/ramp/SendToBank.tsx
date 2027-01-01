@@ -37,6 +37,7 @@ import { Btn, Card } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { useSpendFromTotal } from '../../hooks/useSpendFromTotal'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
@@ -106,6 +107,8 @@ function SendFlow({ address }: { address: string }) {
   })
   const walletReady = rawUsdc !== undefined || (business && !bizWallet)
   const available = walletReady ? Number(rawUsdc) / 1e6 : 0
+  // The payment is paid from the whole balance: EURC in the wallet and held bank money make up what the wallet's USDC lacks (brought in when it is sent).
+  const spend = useSpendFromTotal(address)
   const { address: wagmiAddress, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address: wagmiAddress, chainId, connector, switchChainAsync }), [wagmiAddress, chainId, connector, switchChainAsync])
@@ -292,7 +295,7 @@ function SendFlow({ address }: { address: string }) {
     : ''
   // A little room for Proxim's fee (0.5%) and NAN's fee (0.6%, taken first from the same balance), so a payment that cannot be covered is caught here and not at the PIN.
   const needUsd = quote ? quote.amountUsdc * 1.012 + 0.02 : 0
-  const lacks = !!quote && walletReady && available < needUsd
+  const lacks = !!quote && walletReady && available + spend.coverableUsd < needUsd
   const short = fromAccount ? n > balance.heldNgn : lacks
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
@@ -345,6 +348,9 @@ function SendFlow({ address }: { address: string }) {
     let sendStarted = false
     try {
       setProgress('Preparing your payment…')
+      // Short of USDC in the wallet but covered by the rest of the balance: bring it in first (before an order is made, so its quote does not run down).
+      let covered = false
+      if (!business && spend.coverableUsd > 0 && available < needUsd) { await spend.cover(needUsd, setProgress); covered = true }
       // Reuse this review's order while it is still valid: a retry must never create a second order that could be paid as well.
       const kept = createdRef.current
       created = kept && orderStillValid(kept) ? kept : await createRampOrder({
@@ -354,7 +360,7 @@ function SendFlow({ address }: { address: string }) {
       createdRef.current = created
       if (business && !bizWallet) throw new Error('Create your business wallet first, or pay from your business naira account.')
       const toSend = parseFloat(created.amountToTransfer)
-      if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
+      if (!(toSend > 0) || (!covered && toSend > available)) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
       try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
       setProgress(`Sending ${toSend.toFixed(2)} USDC…`)
       sendStarted = true

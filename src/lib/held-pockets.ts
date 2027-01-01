@@ -107,3 +107,8 @@ export function cardFundingFromPockets(pockets: Pocket[], unitsPerUsd: Record<st
   const parts = [...byCode.entries()].map(([code, v]) => ({ code, amount: v.amount, usd: v.usd })).sort((a, b) => b.usd - a.usd)
   return { usd: Math.floor(parts.reduce((n, x) => n + x.usd, 0) * 100) / 100, parts }
 }
+
+/** The smallest amount the banking partner turns into USDC (the server's CONVERT_MIN_USD). Under it, money stays held in its own currency. */
+export const CONVERT_MIN_USD = 5
+/** What to tell the person about money too small to move yet, or '' when nothing needs saying. Naira is left out: it can also be paid straight to a bank. */
+export const belowMinimumNote = (code: string, usd: number): string => (code !== 'NGN' && code !== 'NGN2' && usd > 0 && usd < CONVERT_MIN_USD ? `Under $${CONVERT_MIN_USD}: it moves to your wallet as USDC once it reaches $${CONVERT_MIN_USD}.` : '')

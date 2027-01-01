@@ -491,3 +491,27 @@ test('business categories and the email-link status are plain reads for the sign
   expect(calls.some(c => c.method === 'GET' && c.url.endsWith('/global/business-categories'))).toBe(true)
   expect(calls.some(c => c.method === 'GET' && c.url.endsWith('/kyc/link/status/-777'))).toBe(true)
 })
+
+test('settle turns each held currency worth $5 or more into USDC, leaves a smaller one held, and sends only to the person\'s own wallet', async () => {
+  balance = { ...balance, onchainUsdc: 0, arcUsdc: 0, fiatBalances: [
+    { currency: 'USD', available: 12, pending: 0, accountType: 'personal', accountRail: 'global' },
+    { currency: 'EUR', available: 3, pending: 0, accountType: 'personal', accountRail: 'global' },
+    { currency: 'GBP', available: 20, pending: 0, accountType: 'personal', accountRail: 'global' },
+  ] }
+  const token = await activate()
+  let converted = false
+  respond = url => {
+    if (url.startsWith('https://open.er-api.com')) return json({ rates: { USD: 1, EUR: 0.9, GBP: 0.8 } })
+    if (url.endsWith('/wallets/-777/convert')) { converted = true; balance = { ...balance, onchainUsdc: 37, arcUsdc: 37, fiatBalances: [{ currency: 'EUR', available: 3, pending: 0, accountType: 'personal', accountRail: 'global' }] }; return json({ success: true, converted: true }) }
+    return null
+  }
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token })
+  expect(r.code).toBe(200)
+  const conv = calls.filter(c => c.url.endsWith('/wallets/-777/convert')).map(c => (c.body as { currency: string }).currency).sort()
+  expect(conv).toEqual(['GBP', 'USD'])
+  expect(converted).toBe(true)
+  expect(r.body?.belowMinimum).toEqual(['EUR'])
+  expect(r.body?.settled).toBe(37)
+  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 37 })
+})

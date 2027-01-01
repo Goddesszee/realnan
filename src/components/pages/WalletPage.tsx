@@ -27,6 +27,7 @@ import { SendAmountPage } from '../ui/SendAmountPage'
 import { SendReviewPage } from '../ui/SendReviewPage'
 import { HideInFrame } from '../ui/HideInFrame'
 import { NanLogo } from '../ui/Logo'
+import { useSpendFromTotal } from '../../hooks/useSpendFromTotal'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
@@ -597,6 +598,10 @@ function SendFlow({
 
   const { switchChain } = useSwitchChain()
   const { rawNum, loaded: balanceLoaded, refetch: refetchBalance } = useTokenBalance(selectedToken.address, selectedToken.decimals, _address)
+  // A USDC payment is paid from the whole balance: what the wallet lacks is brought in from EURC and held bank money when the payment is sent.
+  const spend = useSpendFromTotal(_address)
+  const extraSpend = selectedToken.symbol === 'USDC' ? spend.coverableUsd : 0
+  const spendLimit = rawNum + extraSpend
   // The Home total adds up every network, EURC and bank balances. Only the selected token on Arc can be sent here, so say so.
   const portfolio = usePortfolioBalances(_address)
   const otherUsd = Number(String(portfolio.nonArcTotalUsd).replace(/[^0-9.-]/g, ''))
@@ -711,12 +716,12 @@ function SendFlow({
     const n = parseFloat(amount)
     if (!amount || isNaN(n) || n <= 0) { setAmountError('Enter a valid amount'); return false }
     if (!balanceLoaded) { void refetchBalance(); setAmountError('Could not read your wallet balance. Check your connection and try again.'); return false }
-    if (n > rawNum) { setAmountError(`Insufficient balance. You have ${formatBalance(rawNum)} ${selectedToken.symbol}`); return false }
+    if (n > spendLimit) { setAmountError(`Insufficient balance. You can spend ${formatBalance(spendLimit)} ${selectedToken.symbol}`); return false }
     setAmountError('')
     return true
   }
 
-  const handleSend = () => {
+  const proceedSend = () => {
     if (isPasskeyUser) {
       // Circle Modular Wallet (passkey/WebAuthn) path — uses sendFromPasskeyWallet
       const clientKey = getClientKey()
@@ -800,6 +805,17 @@ function SendFlow({
     })
   }
 
+  // Pays from the whole balance: when the wallet holds less USDC than the payment (plus the network fee), the rest is brought in first.
+  const handleSend = () => {
+    const n = parseFloat(amount)
+    if (selectedToken.symbol === 'USDC' && extraSpend > 0 && n > rawNum - 0.02) {
+      setStep('submitting')
+      spend.cover(n + 0.02, m => toast.message(m)).then(() => proceedSend()).catch(err => { setStep('error'); toast.error(err instanceof Error ? err.message : 'We could not add the rest of your balance. Nothing was sent.') })
+      return
+    }
+    proceedSend()
+  }
+
   // ── desktop numpad key handler ─────────────────────────────────────────────
   const handleKey = (key: string) => {
     setAmountError('')
@@ -854,7 +870,7 @@ function SendFlow({
   // ── DESKTOP layout ─────────────────────────────────────────────────────────
   if (isDesktop) {
     const numVal = parseFloat(amount) || 0
-    const canProceedAmount = amount !== '' && numVal > 0 && numVal <= rawNum
+    const canProceedAmount = amount !== '' && numVal > 0 && numVal <= spendLimit
     const KEYS = ['1','2','3','4','5','6','7','8','9','.','0','backspace']
 
     return (
@@ -894,6 +910,7 @@ function SendFlow({
             </div>
             <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--nan-text3)', marginBottom: 20 }}>
               {formatBalance(rawNum)} {selectedToken.symbol} available
+              {extraSpend >= 0.01 && <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.4 }}>+ ${extraSpend.toFixed(2)} from your EURC and held money, used automatically when you send</div>}
               <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.4 }}>{otherHint}</div>
             </div>
             {amountError && <p style={{ fontSize: 12, color: '#EF4444', textAlign: 'center', marginBottom: 8 }}>{amountError}</p>}
@@ -1222,7 +1239,7 @@ function SendFlow({
           onRecipient={raw => { setRecipient(raw === '@' ? '' : raw && !raw.startsWith('@') && !/^0x/i.test(raw) ? `@${raw}` : raw); setResolvedName(null); setRecipientError('') }}
           avatar={/^0x/i.test(recipient) ? <span style={{ width: 36, height: 36, borderRadius: 18, background: 'var(--nan-bg)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }}>{(recipientName[0] ?? '?').toUpperCase()}</span> : <NanLogo size={36} showText={false} />}
           recipientNote={recipientError ? { text: recipientError, tone: 'bad' } : nameResolving ? { text: 'Finding that Nαn name…', tone: 'info' } : resolvedName ? { text: 'Nαn name found', tone: 'good' } : null}
-          symbol={selectedToken.symbol} balanceText={formatBalance(rawNum)} balance={rawNum} onAdd={() => setActiveView('onramp')}
+          symbol={selectedToken.symbol} balanceText={formatBalance(spendLimit)} balance={spendLimit} onAdd={() => setActiveView('onramp')}
           tokens={SEND_TOKENS.map(t => ({ symbol: t.symbol, label: t.label }))}
           onPickToken={sym => { const t = SEND_TOKENS.find(x => x.symbol === sym); if (t) { setSelectedToken(t); setAmountError('') } }}
           amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
@@ -1253,7 +1270,7 @@ function SendFlow({
           symbol={selectedToken.symbol} amount={amount} onAmount={v => { setAmount(v); setAmountError('') }}
           tokens={SEND_TOKENS.map(t => ({ symbol: t.symbol, label: t.label }))}
           onPickToken={sym => { const t = SEND_TOKENS.find(x => x.symbol === sym); if (t) { setSelectedToken(t); setAmountError('') } }}
-          balance={rawNum} balanceText={formatBalance(rawNum)}
+          balance={spendLimit} balanceText={formatBalance(spendLimit)}
           quote={<div style={{ padding: '6px 0' }}><RateNote bare amount={parseFloat(amount)} symbol={selectedToken.symbol} /></div>}
           note={note} onNote={setNote}
           busy={isPending || isConfirming}

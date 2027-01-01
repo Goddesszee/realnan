@@ -3,8 +3,10 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { FlagBadge } from '../ui/FlagBadge'
 import { BANK_TITLES, displayCode } from '../../hooks/useProximAccounts'
 import { F, NUM, currencySymbol } from './shared'
+import { belowMinimumNote } from '../../lib/held-pockets'
 
 export interface GlobalBalanceRow { code: string; amount: number; usd: number }
+
 export interface GlobalBalancesProps {
   C: NanTheme
   /** What is held in each currency, in that currency, with its dollar value. Currencies holding nothing are left out. */
@@ -40,6 +42,7 @@ export function GlobalBalances({ C, rows, arrivingUsd, actionNeeded, hidden, onO
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600 }}>{displayCode(r.code)}</span>
             <span style={{ display: 'block', fontSize: 12.5, color: C.t2 }}>{BANK_TITLES[r.code] ?? r.code}</span>
+            {belowMinimumNote(r.code, r.usd) && <span style={{ display: 'block', fontSize: 12, color: C.t3, marginTop: 2 }}>{belowMinimumNote(r.code, r.usd)}</span>}
           </span>
           <span style={{ textAlign: 'right', ...NUM }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600 }}>{mask(fmt(r.code, r.amount))}</span>

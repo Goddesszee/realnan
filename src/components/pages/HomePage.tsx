@@ -45,7 +45,7 @@ import { BalanceOverview, type OverviewRow } from '../home/BalanceOverview'
 import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
-import { heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
+import { belowMinimumNote, heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
 import { dropShownTwice } from '../../lib/history-dedupe'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
@@ -211,16 +211,15 @@ export function HomePage() {
   const heldOnBankUsd = Math.max(0, prox.balanceUsd ?? 0)
   // Nothing the person holds is left out of the Unified balance: euro coins held at the bank side, and money on its way (Solana or bridged USDC, and
   // bank deposits Proxim has not released yet) count too. The money on its way is listed apart as "Arriving".
-  const heldEurcUsd = Math.max(0, prox.balanceEurc || 0) / (eurPerUsd || 1)
   const pendingFiatUsd = (prox.portfolio?.fiatBalances ?? []).reduce((n, p) => { const r = perUsd[String(p.currency).toUpperCase()]; return r && p.pending > 0 ? n + p.pending / r : n }, 0)
   // Held money Proxim is converting to USDC right now (its own total, else the sum of the conversions it lists), and whether one waits for the person's answer to a request.
   const convs = prox.portfolio?.pendingConversions ?? []
   const convertingUsd = prox.portfolio?.pendingFiatToOnchainUsd ?? convs.reduce((n, c) => n + (c.amountUsd ?? 0), 0)
   const convActionNeeded = convs.some(c => c.actionNeeded)
   const arrivingUsd = Math.max(0, prox.pendingUsd || 0) + pendingFiatUsd + Math.max(0, convertingUsd)
-  // USDC Proxim holds for the person on other networks (Base, Gateway): theirs, counted in the total, but not spendable on Arc until it is moved.
-  const otherNetUsd = Math.max(0, Number(prox.portfolio?.onchain?.baseUsdc) || 0) + Math.max(0, Number(prox.portfolio?.onchain?.gatewayUsdc) || 0)
-  const extraUsd = heldEurcUsd + arrivingUsd + otherNetUsd
+  // USDC and EURC live in the person's own Nαn wallets only: Proxim holds bank money (every other currency) and nothing in those two coins, so a coin
+  // balance on Proxim's side is never shown as a balance of its own. Only what is on its way to the wallet shows (as Arriving / Moving to your wallet).
+  const extraUsd = arrivingUsd
   const walletUsdNum = (isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd) + extraUsd
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
   const displayTotal = bankUsd > 0 || heldOnBankUsd > 0 || extraUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
@@ -459,9 +458,8 @@ export function HomePage() {
     holdings: [
       { label: 'USDC', flag: currencyFlag('USD'), color: C.blue, text: asMoney(walletUsdc) },
       { label: 'EURC', flag: currencyFlag('EUR'), color: '#0099CC', text: asMoney(walletEurcUsd) },
-      ...(heldEurcUsd >= 0.01 ? [{ label: 'EURC at bank', flag: currencyFlag('EUR'), color: '#0099CC', text: asMoney(heldEurcUsd) }] : []),
       ...(arrivingUsd >= 0.01 ? [{ label: 'Arriving', color: '#8A94A6', text: asMoney(arrivingUsd) }] : []),
-      ...(heldOnBankUsd > 0 ? [{ label: 'USDC at bank', flag: currencyFlag('USD'), color: '#6366F1', text: asMoney(heldOnBankUsd) }] : []),
+      ...(heldOnBankUsd > 0 ? [{ label: 'Moving to your wallet', flag: currencyFlag('USD'), color: '#6366F1', text: asMoney(heldOnBankUsd) }] : []),
       ...fiatRows.map(r => ({ label: r.code, flag: currencyFlag(r.code), color: r.code === 'NGN' ? '#00A651' : '#F59E0B', text: asMoney(r.usd) })),
       ...(otherUsd >= 0.01 ? [{ label: 'Other', color: '#8A94A6', text: asMoney(otherUsd) }] : []),
     ],
@@ -592,7 +590,7 @@ export function HomePage() {
           const bal = banks[code]?.balance ?? prox.held[code] ?? (code === 'NGN' ? nairaBalance : undefined) ?? 0
           const sym = currencySymbol(code) || `${code} `
           return {
-            id: code, label: code === 'NGN' ? 'Naira' : code, sub: code === 'NGN' ? 'NGN' : (BANK_TITLES[code] ?? undefined), flagCode: code,
+            id: code, label: code === 'NGN' ? 'Naira' : code, sub: code === 'NGN' ? 'NGN' : ([BANK_TITLES[code], belowMinimumNote(code, perUsd[code] ? bal / perUsd[code] : 0)].filter(Boolean).join(' · ') || undefined), flagCode: code,
             usd: perUsd[code] ? bal / (perUsd[code]) : 0, amountText: `${sym}${fmt2(bal)}`, fmt: n => `${sym}${fmt2(n)}`,
             actions: [{ label: 'Account details', onClick: () => setAcctDetail(code) }],
             // Money still clearing into this account, and whether the person has the account at all (a missing one stays listed, so it is one tap to open).
@@ -618,8 +616,7 @@ export function HomePage() {
             motion={motion}
             extras={[
               ...(isBiz && bw.canHaveWallet && bw.wallet === null ? [{ id: 'bizwallet', label: 'Business wallet', sub: bw.error || 'Create it to hold USDC and EURC', amountText: bw.creating ? 'Creating…' : 'Create', onClick: () => { void bw.create() } }] : []),
-              ...(otherNetUsd >= 0.01 ? [{ id: 'othernet', label: 'USDC on other networks', sub: 'Held for you on Base or Gateway. Not spendable on Arc until it is moved.', amountText: `$${fmt2(otherNetUsd)}`, onClick: () => undefined }] : []),
-              ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Held money', sub: 'Waiting to move to your wallet', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
+              ...(heldOnBankUsd >= 0.01 ? [{ id: 'held', label: 'Moving to your wallet', sub: 'On its way from the bank side. It moves by itself.', amountText: `$${fmt2(heldOnBankUsd)}`, onClick: leave(() => setHeldOpen(true)) }] : []),
               ...(!isBiz && portfolio.nonArcNetworksWithBalance > 0 ? [{ id: 'chains', label: 'Other chains', sub: `${portfolio.nonArcNetworksWithBalance} ${portfolio.nonArcNetworksWithBalance === 1 ? 'network' : 'networks'}`, amountText: `$${portfolio.nonArcTotalUsd}`, onClick: leave(() => setTokenSheet('USDC')) }] : []),
             ]}
             rewards={isBiz ? undefined : { onOpen: leave(() => setRewardsOpen(true)) }}
