@@ -320,7 +320,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   // Step 4: how much they get, on a keypad, with what it costs underneath.
   if (stage === 'amount' && cur && rail) {
     const price = live?.key === liveKey && amountOk ? live.quote : null
-    const box = { background: SOFT, borderRadius: 18, padding: '10px 16px', marginTop: 8 } as const
+    const box = { background: SOFT, borderRadius: 18, padding: '7px 16px', marginTop: 6 } as const
     const big = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
     return (
       <>
@@ -350,7 +350,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
             <div data-fade style={{ marginTop: 'auto', paddingTop: 10, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {KEYS.map(k => (
                 <button key={k} type="button" aria-label={k === 'del' ? 'Delete' : k} onClick={() => { setError(''); setAmount(a => press(a, k)) }}
-                  style={{ height: 'clamp(38px, 6.4dvh, 52px)', border: 'none', borderRadius: 14, background: SOFT, color: TEXT, fontFamily: F, fontSize: 21, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
+                  style={{ height: 'clamp(34px, 6dvh, 52px)', border: 'none', borderRadius: 14, background: SOFT, color: TEXT, fontFamily: F, fontSize: 21, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
               ))}
             </div>
           </div>,
@@ -368,13 +368,13 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     const bankish = (f: { label: string }) => PLACE.test(f.label) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
     const accountFields = rail.fields.filter(f => !bankish(f))
     const bankFields = rail.fields.filter(bankish)
-    const bare = { width: '100%', boxSizing: 'border-box', height: 26, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
+    const bare = { width: '100%', boxSizing: 'border-box', height: 22, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
     // Inside "Their bank" the heading already says whose address it is, so the labels stay short enough to read.
     const short = (label: string) => {
       const t = label.replace(/^bank address\s*/i, '').replace(/^line ?1$/i, 'Street address').replace(/^line ?2$/i, 'Address line 2')
       return t ? t[0].toUpperCase() + t.slice(1) : label
     }
-    const fieldBox = { background: SOFT, borderRadius: 16, padding: '8px 14px' } as const
+    const fieldBox = { background: SOFT, borderRadius: 14, padding: '5px 12px' } as const
     const fieldRow = (f: (typeof rail.fields)[number]) => (
       <div key={f.key} style={{ ...fieldBox, flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.required ? short(f.label) : `${short(f.label)} (optional)`}</div>
@@ -392,14 +392,14 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
           const max = PLACE.test(f.label) ? 3 : 2
           const run = [f]
           while (fields[i + 1] && SHORT.test(fields[i + 1].label) && !fields[i + 1].options && run.length < max && (PLACE.test(fields[i + 1].label) === PLACE.test(f.label))) { i++; run.push(fields[i]) }
-          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 8, marginTop: 8 }}>{run.map(fieldRow)}</div>)
-        } else out.push(<div key={f.key} style={{ display: 'flex', marginTop: 8 }}>{fieldRow(f)}</div>)
+          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 6, marginTop: 6 }}>{run.map(fieldRow)}</div>)
+        } else out.push(<div key={f.key} style={{ display: 'flex', marginTop: 6 }}>{fieldRow(f)}</div>)
       }
       return out
     }
-    const head = (t: string) => <div style={{ margin: 'clamp(6px, 1.6dvh, 16px) 0 0', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
+    const head = (t: string) => <div style={{ margin: '8px 0 0', fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
     const noteRow = (
-      <div style={{ ...fieldBox, marginTop: 8 }}>
+      <div style={{ ...fieldBox, marginTop: 6 }}>
         <div style={{ fontSize: 13.5, color: MUTED }}>Note (optional)</div>
         <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
       </div>
@@ -407,9 +407,9 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     return (
       <>
         {page('Send money',
-          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div style={{ ...fieldBox, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
-              <span style={{ fontSize: 30, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
+          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 4 }}>
+            <div style={{ ...fieldBox, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px' }}>
+              <span style={{ fontSize: 26, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
               <span><b style={{ display: 'block', fontSize: 16 }}>{cur.code} · {cur.name}</b><span style={{ fontSize: 13, color: MUTED }}>by {rail.label}</span></span>
             </div>
             {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
@@ -428,16 +428,15 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     return (
       <>
         {page('Review transfer',
-          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div ref={card} style={{ background: SOFT, borderRadius: 20, padding: '22px 16px', marginBottom: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
-              {avatar(64)}
-              <div style={{ marginTop: 10, fontSize: 14 }}>{who} receives</div>
-              <div style={{ marginTop: 2, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
+          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 4 }}>
+            <div ref={card} style={{ background: SOFT, borderRadius: 20, padding: '10px 14px', marginBottom: 8, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
+              {avatar(40)}
+              <div style={{ marginTop: 4, fontSize: 13 }}>{who} receives</div>
+              <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
               <div style={{ fontSize: 13, color: MUTED }}>{where}</div>
             </div>
             <div data-fade>
-            <Card>
-              <Line k="From" v="Your USD balance" />
+            <Card style={{ padding: '2px 14px', marginBottom: 8 }}>
               <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
               <Line k="Transfer fee" v={`$${fmt(quote.transferFeeUsd)}`} />
               {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
@@ -447,11 +446,13 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
               <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
             </Card>
             </div>
-            {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 && (
-              <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: MUTED }}>The transfer fee is a fixed charge for this payment route, so it costs more on small amounts. Sending a larger amount in one payment lowers the fee as a share of what you send.</div>
+            {(short || quote.transferFeeUsd > quote.transferAmountUsd * 0.1) && (
+              <div style={{ marginBottom: 8, fontSize: 13, lineHeight: 1.4, color: MUTED }}>
+                {short ? `$${fmt(total - (balance ?? 0))} comes from your wallet when you send. ` : ''}
+                {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 ? 'This route has a fixed fee, so small amounts cost more.' : ''}
+              </div>
             )}
-            {short && <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: MUTED }}>${fmt(total - (balance ?? 0))} will be taken from your wallet when you send. You approve it with your PIN or wallet.</div>}
-            <div style={{ marginTop: 16 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
+            <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
             {busy && <SendingScreen detail={`${cur.code} ${fmt(Number(amount))}`} note={progress} />}
           </div>,
