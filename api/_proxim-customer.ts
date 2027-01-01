@@ -17,7 +17,7 @@ import { alertError } from './_nan-bot.js'
 import { FIAT_CODES, readPendingConversions, statementCurrencies, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readCardTransactions, cardLoadEntries, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
-import { PARTNER_RAIL_DOWN, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
+import { PARTNER_RAIL_DOWN, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply, whyForbidden } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -2393,7 +2393,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         await gate.done()
         return res.status(200).json({ success: true, order: out.order })
       }
-      case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
+      case 'payout-corridors': {
+        try { return res.status(200).json(await get('/global/corridors')) } catch (e) {
+          // The list names no customer, so a refusal is about our own key or account. The cause goes to the server log, never to the person.
+          if (e instanceof ProximError && e.status === 403) console.warn(`[proxim-customer] corridors refused (403 ${e.code}): ${await proximRequest<unknown>('/auth/me').then(r => whyForbidden(r.data)).catch(() => 'could not read /auth/me')}`)
+          throw e
+        }
+      }
       // Whether the banking partner can take payouts in each currency right now, and how long to wait when it cannot. Read-only.
       case 'payout-corridor-status': return res.status(200).json(await get('/global/corridors/status'))
       case 'payout-quote': {

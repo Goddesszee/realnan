@@ -64,6 +64,18 @@ export function missingFeatures(me: unknown): string[] | null {
   if (!have) return null
   return have.includes('all') ? [] : REQUIRED_PROXIM_FEATURES.filter(f => !have.includes(f))
 }
+/**
+ * Why Proxim may be refusing a call that every customer would get refused alike (a 403 on a list that names no one): a feature the key lacks, or a developer
+ * account that is not at the `global` tier. Read from `/auth/me`. For the server log only; the person sees a plain "not available right now".
+ */
+export function whyForbidden(me: unknown): string {
+  const lacking = missingFeatures(me) ?? []
+  const c = me && typeof me === 'object' ? (me as { compliance?: { tier?: unknown; globalEnabled?: unknown } }).compliance : undefined
+  const parts: string[] = []
+  if (lacking.length) parts.push(`the key lacks: ${lacking.join(', ')}`)
+  if (c && (c.tier !== 'global' || c.globalEnabled !== true)) parts.push(`the developer account is at tier "${typeof c.tier === 'string' ? c.tier : 'unknown'}" (global needs Business KYB)`)
+  return parts.length ? parts.join('; ') : 'the key has every feature and the global tier, so check the key\'s IP allowlist and expiry'
+}
 export const IDEMPOTENCY_RE = /^[A-Za-z0-9._:-]{8,128}$/
 export const newIdempotencyKey = () => `idem_${crypto.randomUUID()}`
 

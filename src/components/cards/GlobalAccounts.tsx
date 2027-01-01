@@ -12,6 +12,7 @@ import { ProvisioningNotice, type Provisioning } from './ProvisioningNotice'
 import { PROXIM_LINKED_EVENT } from './LinkProxim'
 import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
+import { isApprovedStatus } from '../../lib/identity-status'
 
 /** Used when the fees could not be read: the account then shows only its Close option. */
 const NO_FEES: AcctFees = { openFeeUsd: 0, monthlyFeeUsd: 0, noticeDays: 2, exempt: true, creditUsd: 0, subs: [] }
@@ -30,7 +31,7 @@ const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'issueDate' | 'idNumber'
   { test: /(^|[._])(state|province|region)($|[._])/i, key: 'state', label: 'State or region', type: 'text' },
 ]
 
-interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees; provisioning?: Provisioning }
+interface GlobalStatus { /** The partner could not be asked just now: this says nothing about whether the person is verified. */ kycUnavailable?: boolean; kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees; provisioning?: Provisioning }
 
 export function GlobalAccounts({ address, currency, onChanged }: { address: string; /** The currency page this is shown on, so the right account can be opened. */ currency?: string; onChanged?: () => void }) {
   const [st, setSt] = useState<GlobalStatus | null>(null)
@@ -60,7 +61,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const business = kind === 'business'
 
   const load = useCallback(async () => {
-    try { setSt(await callCustomer<GlobalStatus>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
+    try { setSt(await callCustomer<GlobalStatus>(address, 'global-status')); setError('') } catch (e) { setSt(prev => prev ?? { kycUnavailable: true }); setError(errText(e)) }
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
   // Right after a Proxim profile is linked, forget the earlier "needs the full check" and read the status again.
@@ -73,7 +74,9 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   // Having any account already means the identity check passed, even when the status text is not one of the approved words.
   // This matches the Home list, which shows "Open this account" for the same person.
-  const approved = !needsGlobal && (/approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0)
+  const approved = !needsGlobal && (isApprovedStatus(status) || (st?.accounts ?? []).length > 0)
+  // The status could not be read: offer to try again instead of asking someone who may already be verified to start over.
+  const unreadable = st?.kycUnavailable === true && !approved
   const rejected = /reject|declin|fail/.test(status)
   // Same rule as the Verify page: any status other than "none", approved or rejected means Proxim already has the person's check.
   const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
@@ -165,7 +168,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const wantCur = (currency ?? '').toUpperCase()
   const hasCur = (st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === wantCur)
 
-  if (business && st !== null && !approved && !waiting) return <><BusinessKyb address={address} onSubmitted={() => { void load(); onChanged?.() }} />{error && <Err text={error} />}</>
+  if (business && st !== null && !approved && !waiting && !unreadable) return <><BusinessKyb address={address} onSubmitted={() => { void load(); onChanged?.() }} />{error && <Err text={error} />}</>
 
   return (
     <Card>
@@ -254,7 +257,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
         </div>
       )}
 
-      {st !== null && !approved && !waiting && (
+      {st !== null && unreadable && (
+        <>
+          <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>We could not read your verification status just now. If you have already verified, it will show here again in a moment.</div>
+          <Btn onClick={() => { setSt(null); void load() }}>Try again</Btn>
+        </>
+      )}
+
+      {st !== null && !approved && !waiting && !unreadable && (
         <>
           <Btn onClick={() => useAppStore.getState().setActiveView('verify')}>Start verification</Btn>
         </>

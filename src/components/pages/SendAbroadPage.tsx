@@ -29,6 +29,7 @@ import { CurrencyPill, currencySymbol, groupTyped } from '../ui/CurrencyPill'
 import { FlagBadge } from '../ui/FlagBadge'
 import { SendingScreen } from '../ui/SendingScreen'
 import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
+import { needsIdentity, readIdentity, type IdentityReply } from '../../lib/identity-status'
 
 type Stage = 'pick' | 'rail' | 'amount' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -100,11 +101,17 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     let on = true
     callCustomer(address, 'payout-corridors')
       .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
-      .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
+      .catch(e => {
+        if (!on) return
+        setList([])
+        // A refusal of the list itself is about our payment account, not about this person's identity: say so plainly, without the partner's wording.
+        setLoadError(e instanceof CustomerError && e.code === 'forbidden' ? 'Sending money abroad is not available right now. Your account is fine. Please try again later.' : errText(e))
+      })
     // Whether the banking partner is taking payouts in each currency right now. A reply that cannot be read blocks nothing.
     callCustomer(address, 'payout-corridor-status').then(r => { if (on) setCorridors(readCorridorStatus(r)) }).catch(() => undefined)
-    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
-      .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
+    // A check that could not be read right now stays unknown (null): it never turns a verified person into "not verified".
+    callCustomer<IdentityReply>(address, 'global-status')
+      .then(g => { if (on) { const r = readIdentity(g); setVerified(r === 'verified' ? true : r === 'unknown' ? null : false) } })
       .catch(() => undefined)
     const t = setTimeout(refreshBalance, 0)
     return () => { on = false; clearTimeout(t) }
@@ -206,8 +213,15 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
 
   const reset = () => { setStage('pick'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
 
-  const needsVerify = (e: unknown) => /kyc|verif|compliance/i.test(`${e instanceof CustomerError ? e.code ?? '' : ''} ${e instanceof Error ? e.message : ''}`)
-  const fail = (e: unknown) => { setError(errText(e)); if (needsVerify(e)) { setVerified(false); setVerifyOpen(true) } }
+  // Only the partner's own "identity check needed" answer counts, and the check is read again before anyone is asked to verify:
+  // a verified person who hit some other problem keeps the form and just sees the message.
+  const fail = (e: unknown) => {
+    setError(errText(e))
+    if (!needsIdentity(e instanceof CustomerError ? { code: e.code, message: e.message } : null)) return
+    callCustomer<IdentityReply>(address, 'global-status')
+      .then(g => { const r = readIdentity(g); if (r === 'none' || r === 'pending') { setVerified(false); setVerifyOpen(true) } })
+      .catch(() => undefined)
+  }
 
   const MUTED = '#525C74', LINE = '#E3E8F4'
   const page = (title: string, body: ReactNode, opts: { back?: () => void; footer?: ReactNode } = {}) => (
@@ -224,8 +238,8 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     <Sheet title="Verify your identity" full onClose={() => { setVerifyOpen(false); setError('') }}>
       <GlobalAccounts address={address} onChanged={() => {
         // Only an approved check clears the banner; a check that is still under review keeps it.
-        callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
-          .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
+        callCustomer<IdentityReply>(address, 'global-status')
+          .then(g => { const r = readIdentity(g); if (r === 'verified') setVerified(true) })
           .catch(() => undefined)
       }} />
     </Sheet>

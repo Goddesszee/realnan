@@ -15,13 +15,14 @@ import { dialCode, fullPhone } from '../../lib/countries'
 import { DOC_ACCEPT, docTooLarge, isAllowedDoc, readDoc } from '../../lib/kyc-files'
 import { clearDraft, loadDraft, loadDraftFile, saveDraft, saveDraftFile } from '../../lib/kyc-draft'
 import { notifyIdentityApproved, notifyIdentitySent } from '../../lib/notify'
+import { isApprovedStatus } from '../../lib/identity-status'
 
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
 /** Proxim opens bank accounts only for adults. */
 const isAdult = (dob: string) => { const d = new Date(`${dob}T00:00:00Z`); if (Number.isNaN(d.getTime())) return false; const t = new Date(); t.setUTCFullYear(t.getUTCFullYear() - 18); return d <= t && d.getUTCFullYear() >= 1900 }
 const STEPS = ['About you', 'Address, BVN and NIN', 'Documents'] as const
 
-interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: unknown[] }
+interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: unknown[]; /** The partner could not be asked just now: this says nothing about whether the person is verified. */ kycUnavailable?: boolean }
 
 /** A shorter field than the shared one, so each step fits on one screen. */
 const fcStyle = { ...field, minHeight: 46, padding: '10px 14px', borderRadius: 14, fontSize: 15 }
@@ -77,7 +78,7 @@ export function VerifyIdentityPage() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }))
 
   const load = useCallback(async () => {
-    try { setSt(await callCustomer<Status>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
+    try { setSt(await callCustomer<Status>(address, 'global-status')); setError('') } catch (e) { setSt(prev => prev ?? { kycUnavailable: true }); setError(errText(e)) }
   }, [address])
   useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
 
@@ -111,7 +112,9 @@ export function VerifyIdentityPage() {
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   // Any existing account (for example one pulled from your Proxim account) means you are already verified.
-  const approved = /approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0
+  const approved = isApprovedStatus(status) || (st?.accounts ?? []).length > 0
+  // The status could not be read: say so and offer to try again, instead of showing the form to someone who may already be verified.
+  const unreadable = st?.kycUnavailable === true && !approved
   const rejected = /reject|declin|fail/.test(status)
   useEffect(() => { if (approved && address) notifyIdentityApproved(address) }, [approved, address])
   // Any status other than "none", approved or rejected means Proxim already has this person's check, so never register them again.
@@ -202,6 +205,14 @@ export function VerifyIdentityPage() {
       <div style={{ fontSize: 22, fontWeight: 600, margin: '14px 0 6px' }}>You are verified</div>
       <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Open my accounts</button>
     </div>,
+  )
+
+  if (unreadable) return wrap(
+    <>
+      {error && <Err text={error} />}
+      <Banner>We could not read your verification status just now. If you have already verified, it will show here again in a moment.</Banner>
+      <button onClick={() => { setSt(null); void load() }} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+    </>,
   )
 
   if (waiting) return wrap(

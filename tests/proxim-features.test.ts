@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test'
-import { missingFeatures, keyFeatures, REQUIRED_PROXIM_FEATURES } from '../api/_proxim'
+import { missingFeatures, keyFeatures, REQUIRED_PROXIM_FEATURES, whyForbidden } from '../api/_proxim'
 
 test('the features Proxim lists for the key are read under either name, and "all" covers everything', () => {
   expect(keyFeatures({ scopes: ['wallets', 'onramp'] })).toEqual(['wallets', 'onramp'])
@@ -37,4 +37,17 @@ test('the partner balance is remembered briefly, and a refused key is not asked 
   await expect(partnerBalance(6)).rejects.toThrow()
   await expect(partnerBalance(6)).rejects.toThrow()
   expect(urls.length).toBe(2)
+})
+
+test('a list with no customer in it, refused: the missing key feature is named', () => {
+  const me = { scopes: ['wallets', 'transfers', 'onramp', 'offramp', 'virtual_cards', 'bridge', 'crypto_deposits'], compliance: { tier: 'global', globalEnabled: true } }
+  expect(whyForbidden(me)).toBe('the key lacks: global_payouts')
+})
+
+test('a list with no customer in it, refused: a developer account below the global tier is named', () => {
+  expect(whyForbidden({ scopes: ['all'], compliance: { tier: 'naira_only', globalEnabled: false } })).toContain('tier "naira_only"')
+})
+
+test('when the key and tier are fine, the allowlist and expiry are the next thing to look at', () => {
+  expect(whyForbidden({ scopes: ['all'], compliance: { tier: 'global', globalEnabled: true } })).toContain('allowlist')
 })
