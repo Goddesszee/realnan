@@ -904,7 +904,7 @@ export function RecurringPage() {
         </div>
       )}
       {payTask && (
-        <Sheet title="Pay from business account" onClose={() => { if (!bizBusy) setPayTask(null) }} zIndex={1300}>
+        <Sheet full title="Pay from business account" onClose={() => { if (!bizBusy) setPayTask(null) }} zIndex={1300}>
           <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.5 }}>
             {payTask.name.replace(/^agent:/, '')}: <b style={{ color: TEXT }}>{payTask.amount} USDC</b> to {formatAddress(payTask.recipient)}. Approve it with your business account PIN. Business payments are never sent on their own.
           </div>

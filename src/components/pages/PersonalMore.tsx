@@ -54,7 +54,7 @@ export function PersonalMore() {
         {rows.map(r => row(r))}
       </div>
 
-      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
+      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={name => { setPayLinkOpen(false); if (name) useAppStore.getState().setNanNamePrefill({ name }); setActiveView('nan-name') }} />}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </PageShell>

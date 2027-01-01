@@ -307,7 +307,7 @@ export function ProfilePage() {
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
       {pinOpen && (
-        <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
+        <Sheet full title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
           {pinErr ? <div style={{ fontSize: 14, color: C.t2 }}>{pinErr}</div>
             : !pinInfo ? <div style={{ fontSize: 14, color: C.t2 }}>Loading…</div>
             : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This PIN is set in your business account app.</div>

@@ -633,7 +633,7 @@ export function NanNamePage() {
       )}
 
       {bw.setupOpen && (
-        <Sheet title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
+        <Sheet full title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
           <CircleEmailLogin mode="business" onSuccess={() => { const w = cachedBusinessWallet(); if (w) bw.onSetupDone(w) }} />
         </Sheet>
       )}

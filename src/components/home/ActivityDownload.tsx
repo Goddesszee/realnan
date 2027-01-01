@@ -29,7 +29,7 @@ export function ActivityDownload({ C, items, onClose }: { C: NanTheme; items: Ac
   const download = () => saveFile(activityCsv(picked), `nan-activity-${ymd(new Date())}.csv`, 'Your activity is ready')
 
   return (
-    <Sheet title="Download activity" onClose={onClose} zIndex={1100}>
+    <Sheet full title="Download activity" onClose={onClose} zIndex={1100}>
       <div style={{ fontFamily: F }}>
         <div style={{ fontSize: 13, color: C.t3, marginBottom: 12 }}>Choose how many days to include.</div>
         <div role="radiogroup" aria-label="Days to download" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

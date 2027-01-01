@@ -256,7 +256,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       <DevicesList address={address} />
 
       {open && (
-        <Sheet title={TITLES[open]} onClose={() => setOpen(null)} full={open === 'history'}>
+        <Sheet title={TITLES[open]} onClose={() => setOpen(null)} full>
           {open === 'details' && card && <DetailsSheet address={address} card={card} pinMode={pinMode} onReveal={d => { setShown({ ...d, cardId: card.cardId }); setOpen(null) }} />}
           {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'unload' && card && <UnloadSheet address={address} card={card} pinMode={pinMode} onDone={done} />}

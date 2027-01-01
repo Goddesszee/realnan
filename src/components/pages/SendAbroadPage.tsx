@@ -4,7 +4,7 @@
  * confirm with your wallet PIN, then follow the payout until it is delivered.
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlagBadge } from '../ui/FlagBadge'
 import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
@@ -15,7 +15,10 @@ import {
 import { currencyFlag } from '../../lib/display-currency'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { useAppStore } from '../../store/appStore'
-import { Btn, Card, Err, F, GREEN, Line, RED, T2, T3, TEXT, BLUE, BDR, errText, field, label } from '../cards/ui'
+import { useGoBack } from '../../hooks/useGoBack'
+import { FullPage, PageButton } from '../ui/FullPage'
+import { currencySymbol } from '../home/shared'
+import { Card, Err, F, GREEN, Line, RED, T3, TEXT, BLUE, errText } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
 import { PickerField } from '../cards/PickerField'
 import { FundSheet } from '../cards/WalletSheets'
@@ -29,12 +32,14 @@ import { Flag } from '../ui/Flag'
 import { SendingScreen } from '../ui/SendingScreen'
 import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 
-type Stage = 'pick' | 'form' | 'review' | 'status'
+type Stage = 'amount' | 'pick' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
 const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
 
-export function SendAbroadPage() {
+export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
+  const goBackView = useGoBack('send-abroad')
+  const close = onClose ?? goBackView
   const { address, state, arc, error: setupError, ready, reload } = useCustomer()
   const setActiveView = useAppStore(s => s.setActiveView)
   // A payout is paid from your own wallet: the shortfall is sent to the payout wallet just before the payout, never held there in advance.
@@ -43,7 +48,7 @@ export function SendAbroadPage() {
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [balance, setBalance] = useState<number | null>(null)
-  const [stage, setStage] = useState<Stage>('pick')
+  const [stage, setStage] = useState<Stage>('amount')
   const [search, setSearch] = useState('')
   const [cur, setCur] = useState<PayoutCurrency | null>(null)
   const [railKey, setRailKey] = useState('')
@@ -73,7 +78,7 @@ export function SendAbroadPage() {
     if (state !== 'ready') return
     let on = true
     callCustomer(address, 'payout-corridors')
-      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
+      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); const first = l.find(c => c.code === 'USD') ?? l[0]; if (first) { setCur(c => c ?? first); setRailKey(k => k || (first.rails[0]?.railKey ?? '')) }; if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
       .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
     callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
@@ -108,7 +113,7 @@ export function SendAbroadPage() {
   const choose = (c: PayoutCurrency) => {
     // Naira has its own bank picker (type the account number and the name is found), so it opens there.
     if (c.code === 'NGN' && nairaRampVisible()) { setActiveView('cashout'); return }
-    setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setStage('form')
+    setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setStage('amount')
   }
   // Rules Proxim publishes for some rails (whole shillings for KES and TZS, the Zelle range, the Alipay minimum and phone format), told on the form.
   const ruleProblem = cur && rail ? amountRuleError(cur.code, rail.railKey, Number(amount)) : ''
@@ -154,173 +159,224 @@ export function SendAbroadPage() {
     setBusy(false)
   }
 
-  const reset = () => { setStage('pick'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
+  const reset = () => { setStage('amount'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
 
   const needsVerify = (e: unknown) => /kyc|verif|compliance/i.test(`${e instanceof CustomerError ? e.code ?? '' : ''} ${e instanceof Error ? e.message : ''}`)
   const fail = (e: unknown) => { setError(errText(e)); if (needsVerify(e)) { setVerified(false); setVerifyOpen(true) } }
 
-  const link = (text: string, onClick: () => void) => (
-    <button onClick={onClick} style={{ border: 'none', background: 'none', padding: '8px 0', fontFamily: F, fontSize: 14, fontWeight: 600, color: BLUE, cursor: 'pointer' }}>{text}</button>
+  const MUTED = '#525C74', LINE = '#E3E8F4'
+  const page = (title: string, body: ReactNode, opts: { back?: () => void; footer?: ReactNode } = {}) => (
+    <FullPage title={title} onBack={opts.back ?? close} footer={opts.footer}>{body}</FullPage>
   )
 
-  if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
-  if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Sending abroad is not available right now.</div>
-  if (!address) return <Err text="Sign in to send money abroad." />
-  if (state === 'locked') return <UnlockDevice onDone={reload} />
-  if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
+  if (state === 'loading') return page('Send abroad', <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>)
+  if (state === 'off') return page('Send abroad', <div style={{ fontFamily: F, fontSize: 16, color: MUTED }}>Sending abroad is not available right now.</div>)
+  if (!address) return page('Send abroad', <Err text="Sign in to send money abroad." />)
+  if (state === 'locked') return page('Send abroad', <UnlockDevice onDone={reload} />)
+  if (state === 'setup') return page('Send abroad', <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>)
 
   const verifySheet = verifyOpen && (
-        <Sheet title="Verify your identity" onClose={() => { setVerifyOpen(false); setError('') }}>
-          <GlobalAccounts address={address} onChanged={() => {
-            // Only an approved check clears the banner; a check that is still under review keeps it.
-            callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
-              .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
-              .catch(() => undefined)
-          }} />
-        </Sheet>
-      )
+    <Sheet title="Verify your identity" full onClose={() => { setVerifyOpen(false); setError('') }}>
+      <GlobalAccounts address={address} onChanged={() => {
+        // Only an approved check clears the banner; a check that is still under review keeps it.
+        callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+          .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
+          .catch(() => undefined)
+      }} />
+    </Sheet>
+  )
 
   // Not verified yet: ask for the identity check first, instead of letting the person fill in a payment and then meet an error.
   if (verified === false && stage !== 'status') {
     return (
-      <div style={{ fontFamily: F, color: TEXT }}>
-        <Card>
-          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Verify your identity first</div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2, marginBottom: 14 }}>Verify once to send money abroad.</div>
-          <Btn onClick={() => setVerifyOpen(true)}>Verify now</Btn>
-        </Card>
+      <>
+        {page('Send abroad',
+          <div style={{ fontFamily: F, color: TEXT, paddingTop: 8 }}>
+            <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em' }}>Verify your identity first</div>
+            <div style={{ marginTop: 8, fontSize: 17, lineHeight: 1.5, color: MUTED }}>Verify once to send money abroad.</div>
+          </div>,
+          { footer: <PageButton onClick={() => setVerifyOpen(true)}>Verify now</PageButton> })}
         {verifySheet}
-      </div>
+      </>
     )
   }
 
-  return (
-    <div style={{ fontFamily: F, color: TEXT }}>
-      {stage === 'pick' && (
-        <>
-          <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>Choose the currency your recipient should get.</div>
-          <div style={{ position: 'relative', marginBottom: 10 }}>
-            <Search size={16} color={T3} style={{ position: 'absolute', left: 14, top: 15 }} />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency" aria-label="Search currency" style={{ ...field, paddingLeft: 40, marginBottom: 0 }} />
-          </div>
-          {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-          {loadError && <Err text={loadError} />}
-          {list !== null && list.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {shown.length === 0 && <div style={{ padding: 16, fontSize: 14, color: T2 }}>No currency matches that search.</div>}
-              {shown.map(c => (
-                <button key={c.code} onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 14px', border: `1px solid ${BDR}`, borderRadius: 18, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
-                  <FlagBadge code={c.code} size={38} />
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{c.code}</span>
-                    <span style={{ display: 'block', fontSize: 13, color: T2 }}>{c.name}</span>
-                  </span>
-                  <ChevronRight size={16} color={T3} />
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+  // The currency list, as its own page.
+  if (stage === 'pick') {
+    return page('Choose currency',
+      <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
+        <div style={{ position: 'relative', marginBottom: 6 }}>
+          <Search size={18} color={T3} style={{ position: 'absolute', left: 16, top: 17 }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency" aria-label="Search currency" className="nan-bare-input"
+            style={{ width: '100%', boxSizing: 'border-box', height: 52, paddingLeft: 46, borderRadius: 20, background: '#EDF3FF', fontFamily: F, fontSize: 17, color: '#0A0F24', outline: 'none' }} />
+        </div>
+        {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
+        {loadError && <Err text={loadError} />}
+        {list !== null && shown.length === 0 && !loadError && <div style={{ padding: '16px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
+        {shown.map(c => (
+          <button key={c.code} type="button" onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 64, padding: '8px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
+            <FlagBadge code={c.code} size={38} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{c.code}</span>
+              <span style={{ display: 'block', fontSize: 15, color: MUTED }}>{c.name}</span>
+            </span>
+            <ChevronRight size={18} color={T3} />
+          </button>
+        ))}
+      </div>,
+      { back: () => { setStage('amount'); setSearch('') } })
+  }
 
-      {stage === 'form' && cur && rail && (
-        <>
-          <Card>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 24 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{cur.code} · {cur.name}</span>
-              {link('Change', () => { setStage('pick'); setError('') })}
+  // How much they get, in which currency, and how it should arrive.
+  if (stage === 'amount') {
+    const size = amount.length <= 4 ? 88 : amount.length <= 7 ? 68 : 48
+    return page('Send abroad',
+      <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
+        {cur && rail ? (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(28px, 4dvh)' }}>
+              <div style={{ fontSize: 16, color: MUTED }}>They get</div>
+              <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0" aria-label={`Amount they get in ${cur.code}`} autoComplete="off" className="nan-bare-input"
+                style={{ width: '100%', marginTop: 6, height: 'min(104px, 13dvh)', textAlign: 'center', border: 'none', outline: 'none', background: 'transparent', fontFamily: F, fontSize: `min(${size}px, 11dvh)`, fontWeight: 700, letterSpacing: '-0.04em', color: '#0A0F24', fontVariantNumeric: 'tabular-nums' }} />
+              <button type="button" onClick={() => { setStage('pick'); setSearch('') }} aria-haspopup="dialog"
+                style={{ marginTop: 14, minHeight: 50, padding: '0 22px', borderRadius: 25, border: 'none', background: '#EEF4FF', color: '#1D4ED8', fontFamily: F, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {cur.code} · {cur.name} <span aria-hidden style={{ fontSize: 15 }}>{'\u25BE'}</span>
+              </button>
+              {ruleProblem && amount && <div role="alert" style={{ marginTop: 10, fontSize: 14, color: RED, textAlign: 'center' }}>{ruleProblem}</div>}
             </div>
-            {cur.rails.length > 1 && (
-              <div style={{ marginTop: 8 }}>
-                <div style={label}>How it is paid</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {cur.rails.map(r => (
-                    <button key={r.railKey} onClick={() => { setRailKey(r.railKey); setValues({}) }} aria-pressed={rail.railKey === r.railKey}
-                      style={{ minHeight: 38, padding: '0 14px', borderRadius: 12, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${rail.railKey === r.railKey ? BLUE : BDR}`, background: rail.railKey === r.railKey ? 'rgba(18,89,245,0.10)' : 'transparent', color: rail.railKey === r.railKey ? BLUE : T2 }}>{r.label}</button>
-                  ))}
-                </div>
-              </div>
+
+            <div style={{ marginTop: 'min(40px, 5dvh)', fontSize: 17, fontWeight: 700 }}>How should it arrive?</div>
+            <div role="radiogroup" aria-label="How should it arrive?" style={{ marginTop: 4 }}>
+              {cur.rails.map(r => {
+                const on = r.railKey === rail.railKey
+                return (
+                  <button key={r.railKey} type="button" role="radio" aria-checked={on} onClick={() => { setRailKey(r.railKey); setValues({}) }}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 62, padding: 0, border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', fontFamily: F, fontSize: 18, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+                    <span>{r.label}</span>
+                    <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, boxSizing: 'border-box', flexShrink: 0, border: on ? 'none' : '2px solid #C9D1E3', background: on ? '#2563EB' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {on && <span style={{ width: 9, height: 9, borderRadius: 5, background: '#fff' }} />}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        ) : (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
+            {list === null ? <Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /> : <Err text={loadError || 'No currencies are available right now.'} />}
+          </div>
+        )}
+      </div>,
+      { footer: <PageButton disabled={!cur || !rail || !amountOk} onClick={() => { setError(''); setStage('form') }}>Continue</PageButton> })
+  }
+
+  // Who gets it: their account and their bank, one plain field after another.
+  if (stage === 'form' && cur && rail) {
+    const ACCOUNT_WORDS = /holder|routing|account|iban|sort|swift|bic|phone|mobile|email|wallet|beneficiary|recipient|id number/i
+    const PLACE = /^(city|town|state|province|region|postal|post code|postcode|zip)/i
+    const bankish = (f: { label: string }) => PLACE.test(f.label.trim()) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
+    const accountFields = rail.fields.filter(f => !bankish(f))
+    const bankFields = rail.fields.filter(bankish)
+    const bare = { width: '100%', boxSizing: 'border-box', height: 40, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 18, color: '#0A0F24' } as const
+    const fieldRow = (f: (typeof rail.fields)[number], inRow = false) => (
+      <div key={f.key} style={{ flex: inRow ? 1 : undefined, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: '12px 0 4px', marginBottom: 2 }}>
+        <div style={{ fontSize: 15.5, color: MUTED }}>{f.required ? f.label : `${f.label} (optional)`}</div>
+        {f.options
+          ? <div style={{ marginTop: 6, marginBottom: 6 }}><PickerField title={f.label} placeholder="Choose" value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
+          : <input value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} aria-label={f.label} autoComplete="off" className="nan-bare-input" style={bare} />}
+      </div>
+    )
+    // City, state and postal code sit side by side.
+    const renderGroup = (fields: typeof rail.fields) => {
+      const out: ReactNode[] = []
+      for (let i = 0; i < fields.length; i++) {
+        if (PLACE.test(fields[i].label.trim()) && fields[i + 1] && PLACE.test(fields[i + 1].label.trim())) {
+          const run = [fields[i]]
+          while (fields[i + 1] && PLACE.test(fields[i + 1].label.trim()) && run.length < 3) { i++; run.push(fields[i]) }
+          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 24 }}>{run.map(f => fieldRow(f, true))}</div>)
+        } else out.push(fieldRow(fields[i]))
+      }
+      return out
+    }
+    const head = (t: string) => <div style={{ margin: '22px 0 0', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
+    const noteRow = (
+      <div style={{ borderBottom: `1px solid ${LINE}`, padding: '12px 0 4px' }}>
+        <div style={{ fontSize: 15.5, color: MUTED }}>Note (optional)</div>
+        <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
+      </div>
+    )
+    const sym = currencySymbol(cur.code) || `${cur.code} `
+    return (
+      <>
+        {page('Who gets it?',
+          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
+            <div style={{ fontSize: 17, color: MUTED }}>{sym}{amount} by {rail.label}</div>
+            {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
+            {accountFields.length > 0 && <>{head(bankFields.length ? 'Their account' : 'Their details')}{renderGroup(accountFields)}</>}
+            {bankFields.length > 0 && <>{head('Their bank')}{renderGroup(bankFields)}</>}
+            {bankFields.length === 0 ? <div style={{ marginTop: 6 }}>{noteRow}</div> : noteRow}
+            {error && <div style={{ marginTop: 14 }}><Err text={error} /></div>}
+          </div>,
+          { back: () => { setStage('amount'); setError('') }, footer: <PageButton disabled={busy || missing} onClick={() => void getQuote()}>{busy ? 'Getting the price…' : missing ? 'Fill in their details' : 'See the cost'}</PageButton> })}
+        {verifySheet}
+      </>
+    )
+  }
+
+  if (stage === 'review' && cur && quote) {
+    return (
+      <>
+        {page('Review',
+          <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
+            <div style={{ textAlign: 'center', padding: '4px 0 14px' }}>
+              <div style={{ fontSize: 16, color: MUTED }}>They get</div>
+              <div style={{ marginTop: 4, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
+            </div>
+            <Card>
+              <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
+              <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
+              <Line k="Transfer fee" v={`$${fmt(quote.transferFeeUsd)}`} />
+              {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
+              <Line k="You pay" v={`$${fmt(total)}`} />
+              {/* The exchange rate alone: what the recipient gets for the amount, before any fee. */}
+              {quote.transferAmountUsd > 0 && Number(amount) > 0 ? <Line k="Rate" v={`1 USD = ${fmt(Number(amount) / quote.transferAmountUsd, 4)} ${cur.code}`} /> : null}
+              <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
+            </Card>
+            {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 && (
+              <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: MUTED }}>The transfer fee is a fixed charge for this payment route, so it costs more on small amounts. Sending a larger amount in one payment lowers the fee as a share of what you send.</div>
             )}
-          </Card>
+            {short && <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: MUTED }}>${fmt(total - (balance ?? 0))} will be taken from your wallet when you send. You approve it with your PIN or wallet.</div>}
+            <div style={{ marginTop: 16 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
+            {error && <Err text={error} />}
+            {busy && <SendingScreen detail={`${cur.code} ${fmt(Number(amount))}`} note={progress} />}
+          </div>,
+          { back: () => { setStage('form'); setError('') }, footer: <PageButton disabled={busy || !/^\d{4,6}$/.test(pin)} onClick={() => void send()}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</PageButton> })}
+        {verifySheet}
+      </>
+    )
+  }
 
-          <Card>
-            <div style={label}>Recipient gets ({cur.code})</div>
-            <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0.00" aria-label={`Amount in ${cur.code}`} style={{ ...field, fontSize: 22, fontWeight: 600 }} />
-            <div style={label}>Recipient details</div>
-            {rail.fields.length === 0 && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>The partner needs no extra details for this currency.</div>}
-            {rail.fields.map(f => f.options ? (
-              <div key={f.key} style={{ marginBottom: 10 }}><PickerField title={f.label} placeholder={f.label} value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
-            ) : (
-              <input key={f.key} value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} placeholder={f.required ? f.label : `${f.label} (optional)`} aria-label={f.label} autoComplete="off" style={field} />
-            ))}
-            <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} placeholder="Note (optional)" aria-label="Note" style={field} />
-          </Card>
+  if (stage === 'status' && cur) {
+    return page('Payment',
+      <div style={{ fontFamily: F, color: TEXT, textAlign: 'center', paddingTop: 'min(40px, 5dvh)' }}>
+        <div style={{ width: 64, height: 64, borderRadius: 32, margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(37,99,235,0.12)' }}>
+          {phase === 'done' ? <Check size={30} color={GREEN} /> : phase === 'failed' || phase === 'refunded' ? <AlertTriangle size={28} color={RED} /> : <Loader2 size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
+        </div>
+        <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}>{cur.code} {fmt(Number(amount))}</div>
+        <div style={{ marginTop: 6, fontSize: 17, color: MUTED }}>{phaseText[phase]}</div>
+        {reference && <div style={{ marginTop: 24, textAlign: 'left' }}><Line k="Reference" v={reference} mono copy /></div>}
+      </div>,
+      { footer: <PageButton onClick={reset}>{isFinalPayout(phase) ? 'Send another' : 'Send another payment'}</PageButton> })
+  }
 
-          {ruleProblem && amount && <Err text={ruleProblem} />}
-          {error && <Err text={error} />}
-          <Btn onClick={() => void getQuote()} disabled={busy || !amountOk || missing}>{busy ? 'Getting the price…' : 'See the cost'}</Btn>
-        </>
-      )}
-
-      {stage === 'review' && cur && quote && (
-        <>
-          <Card>
-            <div style={{ textAlign: 'center', padding: '4px 0 12px' }}>
-              <div style={{ fontSize: 13, color: T2 }}>Recipient gets</div>
-              <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
-            </div>
-            <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
-            <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
-            <Line k="Transfer fee" v={`$${fmt(quote.transferFeeUsd)}`} />
-            {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
-            <Line k="You pay" v={`$${fmt(total)}`} />
-            {/* The exchange rate alone: what the recipient gets for the amount, before any fee. */}
-            {quote.transferAmountUsd > 0 && Number(amount) > 0 ? <Line k="Rate" v={`1 USD = ${fmt(Number(amount) / quote.transferAmountUsd, 4)} ${cur.code}`} /> : null}
-            <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
-          </Card>
-
-          {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 && (
-            <Card>
-              <div style={{ fontSize: 14, color: T2, lineHeight: 1.5 }}>The transfer fee is a fixed charge for this payment route, so it costs more on small amounts. Sending a larger amount in one payment lowers the fee as a share of what you send.</div>
-            </Card>
-          )}
-
-          {short && (
-            <Card>
-              <div style={{ fontSize: 14, color: T2 }}>${fmt(total - (balance ?? 0))} will be taken from your wallet when you send. You approve it with your PIN or wallet.</div>
-            </Card>
-          )}
-
-          <PinInput value={pin} onChange={setPin} label="Payments PIN" />
-          {error && <Err text={error} />}
-          <Btn onClick={() => void send()} disabled={busy || !/^\d{4,6}$/.test(pin)}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
-          {busy && <SendingScreen detail={`${cur.code} ${fmt(Number(amount))}`} note={progress} />}
-          <div style={{ textAlign: 'center' }}>{link('Edit details', () => { setStage('form'); setError('') })}</div>
-        </>
-      )}
-
-      {stage === 'status' && cur && (
-        <Card>
-          <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.12)' }}>
-              {phase === 'done' ? <Check size={28} color={GREEN} /> : phase === 'failed' || phase === 'refunded' ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 600 }}>{cur.code} {fmt(Number(amount))}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{phaseText[phase]}</div>
-          </div>
-          {reference && <Line k="Reference" v={reference} mono copy />}
-          <div style={{ marginTop: 12 }}><Btn onClick={reset}>{isFinalPayout(phase) ? 'Send another' : 'Send another payment'}</Btn></div>
-        </Card>
-      )}
-
-      {verifySheet}
-
+  return (
+    <>
+      {page('Send abroad', <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>)}
       {fundOpen && (
-        <Sheet title="Add USDC to payout wallet" onClose={() => setFundOpen(false)}>
+        <Sheet title="Add USDC to payout wallet" full onClose={() => setFundOpen(false)}>
           <FundSheet arc={arc} onDone={() => { setFundOpen(false); setTimeout(refreshBalance, 4000) }} />
         </Sheet>
       )}
-    </div>
+    </>
   )
 }
