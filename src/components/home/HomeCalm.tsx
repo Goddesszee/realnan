@@ -11,7 +11,6 @@ import { ExchangeRates } from './ExchangeRates'
 import { BusinessHome } from './BusinessHome'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { Flag } from '../ui/Flag'
-import { WrappedBanner } from './WrappedBanner'
 
 interface Props {
   C: NanTheme
@@ -193,8 +192,6 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <WrappedBanner go={p.go} />
-            <div style={{ marginTop: 14 }} />
             <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
             <div style={{ marginTop: 14 }}>

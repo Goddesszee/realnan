@@ -46,7 +46,6 @@ const InvoicePage = lazyWithReload('invoicePage', () => import('./components/pag
 const BusinessAccountPage = lazyWithReload('businessAccountPage', () => import('./components/pages/BusinessAccountPage').then(m => ({ default: m.BusinessAccountPage })))
 const BatchPayrollPage = lazyWithReload('batchPayrollPage', () => import('./components/pages/BatchPayrollPage').then(m => ({ default: m.BatchPayrollPage })))
 const BusinessReportPage = lazyWithReload('businessReportPage', () => import('./components/pages/BusinessReportPage').then(m => ({ default: m.BusinessReportPage })))
-const WrappedStory = lazyWithReload('wrappedStory', () => import('./components/wrapped/WrappedStory').then(m => ({ default: m.WrappedStory })))
 const BusinessCustomersPage = lazyWithReload('businessCustomersPage', () => import('./components/pages/BusinessCustomersPage').then(m => ({ default: m.BusinessCustomersPage })))
 const SafeSalePage = lazyWithReload('safeSalePage', () => import('./components/pages/SafeSalePage').then(m => ({ default: m.SafeSalePage })))
 const AgentPage = lazyWithReload('agentPage', () => import('./components/pages/AgentPage').then(m => ({ default: m.AgentPage })))
@@ -192,7 +191,7 @@ export default function App() {
   // Keep signed-in users signed in: auth is persisted, but the current view is not,
   // so every reload used to start on the landing page. Restore the last page instead.
   useEffect(() => {
-    const NO_RESTORE = new Set(['landing', 'login', 'onboarding', 'name', 'admin', 'wrapped'])
+    const NO_RESTORE = new Set(['landing', 'login', 'onboarding', 'name', 'admin'])
     const st = useAppStore.getState()
     const a = st.auth
     if ((st.activeView === 'landing' || st.activeView === 'login') && (a?.walletAddress || a?.circleWalletAddress || a?.userToken || a?.sessionToken)) {
@@ -350,8 +349,6 @@ export default function App() {
   if (activeView === 'name') return <><WelcomeBalloon /><NamePage /></>
   if (activeView === 'admin') return <Suspense fallback={<PageLoading />}><AdminDashboard /></Suspense>
   if (activeView === 'setup') return <MainnetSetupPage />
-  // Wrapped is a full-screen story: it has no shell around it.
-  if (activeView === 'wrapped') return <ErrorBoundary><Suspense fallback={<PageLoading />}><WrappedStory /></Suspense></ErrorBoundary>
 
   // App pages — inside the shell
   return (

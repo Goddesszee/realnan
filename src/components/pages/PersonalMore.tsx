@@ -3,7 +3,7 @@
  * Pay link, Split bill, Nαn AI, Rewards and Statements open from here; Gateway is one more row.
  */
 import { useState, type ElementType, type ReactNode } from 'react'
-import { AtSign, FileDown, FileText, Gift, Layers, Link2, Sparkles, Users } from 'lucide-react'
+import { AtSign, FileDown, FileText, Gift, Layers, Link2, Users } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { NanNameCard } from '../home/NanNameCard'
 import { RewardsSheet } from './RewardsSheet'
@@ -11,7 +11,6 @@ import { AgentRobot } from './AgentRobot'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
-import { WRAPPED_YEAR, wrappedOpen } from '../../lib/wrapped'
 
 interface RowProps { label: string; sub: string; icon: ReactNode; right?: string; onClick: () => void }
 
@@ -47,7 +46,6 @@ export function PersonalMore() {
     { label: 'Rewards', sub: 'Earn USDC for inviting friends', icon: disc(Gift), onClick: () => setRewardsOpen(true) },
     { label: 'Gateway', sub: 'Move money across networks', icon: disc(Layers), onClick: () => setActiveView('gateway') },
     { label: 'Statements', sub: 'Download your account statements', icon: disc(FileDown), onClick: () => setActiveView('exports') },
-    ...(wrappedOpen() ? [{ label: `${WRAPPED_YEAR} Wrapped`, sub: 'Your year in money', icon: disc(Sparkles), onClick: () => setActiveView('wrapped') }] : []),
   ]
 
   return (

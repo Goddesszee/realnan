@@ -17,6 +17,9 @@ import { registerChain } from './tracing'
 const arc = defineChain({
   ...arcBase,
   nativeCurrency: { name: 'USD Coin', symbol: 'USDC', decimals: 18 },
+  // viem ships Arc with no RPC or explorer, so a wallet asked to add the network had nothing to connect to.
+  rpcUrls: { default: { http: ['https://rpc.mainnet.arc.io'] } },
+  blockExplorers: { default: { name: 'Arcscan', url: 'https://explorer.arc.io' } },
 })
 
 // Unichain Mainnet (chainId 130)

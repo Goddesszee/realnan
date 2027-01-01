@@ -300,6 +300,35 @@ export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: s
   })
 }
 
+/** Proxim rejects a V2 timestamp more than 5 minutes from our clock (their webhook docs). */
+export const WEBHOOK_TOLERANCE_SECONDS = 300
+
+/**
+ * Checks `X-Proxim-Signature-V2: t=<unix_seconds>,v1=<hex>`, where v1 is HMAC-SHA256 of `<t>.<exact raw body>`. Same keys as the legacy check
+ * (the `whsec_...` secret from `PROXIM_WEBHOOK_SECRET`, and always SHA-256(apiKey.trim())). Retries and manual replays are re-signed with a fresh
+ * `t`, so the freshness rule applies to every attempt.
+ * Answers 'ok', 'stale' (valid signature, timestamp too old or too far ahead) or 'bad' (missing, malformed or wrong signature).
+ */
+export function verifyProximWebhookV2(rawBody: Buffer | string, v2Header: string | undefined, apiKey: string = proximKey(), nowMs: number = Date.now()): 'ok' | 'stale' | 'bad' {
+  if (!v2Header) return 'bad'
+  const parts = new Map<string, string>()
+  for (const piece of String(v2Header).split(',')) {
+    const i = piece.indexOf('=')
+    if (i > 0) parts.set(piece.slice(0, i).trim().toLowerCase(), piece.slice(i + 1).trim())
+  }
+  const t = parts.get('t') ?? '', v1 = (parts.get('v1') ?? '').toLowerCase()
+  if (!/^\d{9,12}$/.test(t) || !/^[0-9a-f]{64}$/.test(v1)) return 'bad'
+  const keys = [process.env.PROXIM_WEBHOOK_SECRET ?? '', apiKey].filter(k => k.trim())
+  const body = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody)
+  const signed = Buffer.concat([Buffer.from(`${t}.`), body])
+  const match = keys.some(k => {
+    const expected = crypto.createHmac('sha256', signingSecretOf(k)).update(signed).digest()
+    return crypto.timingSafeEqual(expected, Buffer.from(v1, 'hex'))
+  })
+  if (!match) return 'bad'
+  return Math.abs(nowMs / 1000 - Number(t)) > WEBHOOK_TOLERANCE_SECONDS ? 'stale' : 'ok'
+}
+
 /** What a Dedicated Naira account conversion answers while it settles: money leaves the naira account at once, the USDC lands in about a minute. */
 export interface ConvertReply {
   /** True while the conversion is still settling (about 30 to 60 seconds). The USDC is NOT available yet, so nothing may be sent on from it. */

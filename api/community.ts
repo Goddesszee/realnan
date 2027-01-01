@@ -1067,7 +1067,10 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       await kv.ltrim('tx:ledger', 0, 1999)
     }
     // Per-wallet index so /api/activity-feed can restore history on any device (once per wallet+hash)
-    if (walletAddress && (await kv.set(`txw:${walletAddress.toLowerCase()}:${hashKey}`, 1, { nx: true, ex: YEAR })) !== null) {
+    // Only the wallet's own signed-in owner may write to its history. A chain-verified hash proves the money moved, not who is reporting it, so anyone else's
+    // report counts toward the ledger above and nothing more (otherwise a 0.000001 USDC send could plant text in a stranger's feed).
+    const mayWriteFeed = !!walletAddress && (owns(caller, walletAddress) || (!!sess?.verified && !!sess.walletAddress && addr(sess.walletAddress).toLowerCase() === walletAddress.toLowerCase()))
+    if (mayWriteFeed && (await kv.set(`txw:${walletAddress.toLowerCase()}:${hashKey}`, 1, { nx: true, ex: YEAR })) !== null) {
       const walletKey = `activity:${walletAddress.toLowerCase()}`
       await kv.lpush(walletKey, record)
       await kv.ltrim(walletKey, 0, 499)          // keep last 500 per wallet

@@ -104,6 +104,13 @@ const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet is paid from your 
 function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLinked = false) {
   if (!(e instanceof ProximError)) alertError('proxim-customer', 'internal_error', e instanceof Error ? e.message : String(e))
   const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
+  // Proxim locks PIN checks after repeated wrong PINs (423). Same wording and status as our own lockout.
+  if (err.status === 423 || err.code === 'pin_locked') return fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE)
+  // The per-key daily spend cap is reached: waiting a moment will not help, so do not say "busy".
+  if (err.status === 429 && err.code === 'daily_spend_cap_exceeded') {
+    alertError('proxim-customer', 'daily_spend_cap_exceeded', 'The Proxim key reached its daily spend cap.')
+    return fail(res, 429, 'daily_limit_reached', 'Payments are paused for today because the daily limit was reached. Please try again tomorrow.')
+  }
   if (err.status === 429) {
     res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
     return fail(res, 429, err.code, 'The payment partner is busy. Please try again in a moment.', { retryAfterSeconds: err.retryAfterSeconds })

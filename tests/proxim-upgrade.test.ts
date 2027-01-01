@@ -451,3 +451,19 @@ test('a stolen device token with someone else\'s sign-in cannot start a naira tr
   expect(read.code).toBe(401)
   expect(calls.length).toBe(0)
 })
+
+test('webhook: a V2-signed delivery with a stale timestamp is refused on every attempt, and a fresh one is accepted', async () => {
+  const v2Of = (raw: string, t: number) => `t=${t},v1=${crypto.createHmac('sha256', crypto.createHash('sha256').update(KEY).digest('hex')).update(`${t}.${raw}`).digest('hex')}`
+  const send = (t: number, attempt: string) => {
+    const body = envelope('deposit.completed', { userId: -778, reference: `v2_${t}_${attempt}` })
+    const raw = JSON.stringify(body)
+    const req = Object.assign(Readable.from([Buffer.from(raw)]), { method: 'POST', headers: { 'x-proxim-signature-v2': v2Of(raw, t), 'x-proxim-delivery': String(body.id), 'x-proxim-event': 'deposit.completed', 'x-proxim-attempt': attempt } })
+    const res = { code: 0, body: undefined as unknown, status(c: number) { res.code = c; return res }, json(b: unknown) { res.body = b; return res } }
+    return handleProximWebhook(req as never, res as never).then(() => res)
+  }
+  const nowS = Math.floor(Date.now() / 1000)
+  expect((await send(nowS - 3600, '1')).code).toBe(400)
+  expect((await send(nowS - 3600, '2')).code).toBe(400)
+  expect((await send(nowS, '1')).code).toBe(200)
+  expect((await send(nowS, '3')).code).toBe(200)
+})
