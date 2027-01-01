@@ -280,35 +280,38 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   // Who gets it: their account and their bank, one plain field after another.
   if (stage === 'form' && cur && rail) {
     const ACCOUNT_WORDS = /holder|routing|account|iban|sort|swift|bic|phone|mobile|email|wallet|beneficiary|recipient|id number/i
-    const PLACE = /^(city|town|state|province|region|postal|post code|postcode|zip)/i
-    const bankish = (f: { label: string }) => PLACE.test(f.label.trim()) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
+    const PLACE = /\b(city|town|state|province|region|postal|post ?code|zip)\b/i
+    const SHORT = /routing|account number|sort|swift|bic|iban|city|town|state|province|region|postal|post ?code|zip|country|code$/i
+    const bankish = (f: { label: string }) => PLACE.test(f.label) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
     const accountFields = rail.fields.filter(f => !bankish(f))
     const bankFields = rail.fields.filter(bankish)
-    const bare = { width: '100%', boxSizing: 'border-box', height: 32, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
-    const fieldRow = (f: (typeof rail.fields)[number], inRow = false) => (
-      <div key={f.key} style={{ flex: inRow ? 1 : undefined, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: 'clamp(4px, 1dvh, 10px) 0 2px' }}>
-        <div style={{ fontSize: 14.5, color: MUTED }}>{f.required ? f.label : `${f.label} (optional)`}</div>
+    const bare = { width: '100%', boxSizing: 'border-box', height: 30, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
+    const fieldRow = (f: (typeof rail.fields)[number]) => (
+      <div key={f.key} style={{ flex: 1, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: 'clamp(3px, 0.8dvh, 8px) 0 1px' }}>
+        <div style={{ fontSize: 13.5, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.required ? f.label : `${f.label} (optional)`}</div>
         {f.options
-          ? <div style={{ marginTop: 6, marginBottom: 6 }}><PickerField title={f.label} placeholder="Choose" value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
+          ? <div style={{ marginTop: 3, marginBottom: 3 }}><PickerField title={f.label} placeholder="Choose" value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
           : <input value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} aria-label={f.label} autoComplete="off" className="nan-bare-input" style={bare} />}
       </div>
     )
-    // City, state and postal code sit side by side.
+    // Short details sit side by side (routing and account number; city, state and postal code), so the whole form stays on one screen.
     const renderGroup = (fields: typeof rail.fields) => {
       const out: ReactNode[] = []
       for (let i = 0; i < fields.length; i++) {
-        if (PLACE.test(fields[i].label.trim()) && fields[i + 1] && PLACE.test(fields[i + 1].label.trim())) {
-          const run = [fields[i]]
-          while (fields[i + 1] && PLACE.test(fields[i + 1].label.trim()) && run.length < 3) { i++; run.push(fields[i]) }
-          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 24 }}>{run.map(f => fieldRow(f, true))}</div>)
-        } else out.push(fieldRow(fields[i]))
+        const f = fields[i]
+        if (SHORT.test(f.label) && !f.options) {
+          const max = PLACE.test(f.label) ? 3 : 2
+          const run = [f]
+          while (fields[i + 1] && SHORT.test(fields[i + 1].label) && !fields[i + 1].options && run.length < max && (PLACE.test(fields[i + 1].label) === PLACE.test(f.label))) { i++; run.push(fields[i]) }
+          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 16 }}>{run.map(fieldRow)}</div>)
+        } else out.push(<div key={f.key} style={{ display: 'flex' }}>{fieldRow(f)}</div>)
       }
       return out
     }
-    const head = (t: string) => <div style={{ margin: 'clamp(8px, 2dvh, 18px) 0 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
+    const head = (t: string) => <div style={{ margin: 'clamp(6px, 1.6dvh, 16px) 0 0', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
     const noteRow = (
-      <div style={{ borderBottom: `1px solid ${LINE}`, padding: 'clamp(4px, 1dvh, 10px) 0 2px' }}>
-        <div style={{ fontSize: 14.5, color: MUTED }}>Note (optional)</div>
+      <div style={{ borderBottom: `1px solid ${LINE}`, padding: 'clamp(3px, 0.8dvh, 8px) 0 1px' }}>
+        <div style={{ fontSize: 13.5, color: MUTED }}>Note (optional)</div>
         <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
       </div>
     )

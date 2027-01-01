@@ -53,10 +53,10 @@ export function BankAccountPage({ C, code, acct, held, unavailable, onChanged, a
         <div style={{ marginTop: 'clamp(8px, 2dvh, 16px)', marginBottom: 'clamp(4px, 1.4dvh, 12px)', fontSize: 16, lineHeight: 1.4, color: MUTED }}>{how}</div>
         <RateLine C={C} code={cur} />
         {acct.rows.map(([k, v]) => (
-          <div key={k} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, padding: 'clamp(6px, 1.5dvh, 12px) 0', borderBottom: `1px solid ${LINE}` }}>
+          <div key={k} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, padding: 'clamp(5px, 1.1dvh, 10px) 0', borderBottom: `1px solid ${LINE}` }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 14.5, color: MUTED }}>{k}</div>
-              <div style={{ marginTop: 2, fontSize: 19, fontWeight: 700, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{v}</div>
+              <div style={{ marginTop: 1, fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{v}</div>
             </div>
             <button type="button" onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ minWidth: 44, minHeight: 44, margin: '-6px -6px 0 0', padding: '0 6px', border: 'none', background: 'none', color: '#2563EB', fontFamily: F, fontSize: 15.5, fontWeight: 700, cursor: 'pointer', textAlign: 'right' }}>
               {copied === v ? 'Copied' : 'Copy'}
