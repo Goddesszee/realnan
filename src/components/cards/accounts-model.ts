@@ -1,5 +1,6 @@
 /** Turns the Proxim naira account and global accounts into one list the Accounts screen can show. */
 import type { GlobalAccount, NairaStatus } from '../../lib/proxim-customer'
+import { accountCurrencyOpen, type AccountEntity } from '../../lib/account-currencies'
 
 export interface Acct { code: string; title: string; balance?: number; rows: Array<[string, string]>
   /** Comes from the global accounts (the full identity check), not from the dedicated naira account. */
@@ -44,8 +45,16 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
  * The currencies to offer for opening. One naira account per person: once someone has a naira account of either kind (listed as NGN), the second kind (NGN2) is not offered.
  * A person who already holds both keeps seeing both, because an account that exists is never hidden.
  */
-export const offerCodes = (codes: readonly string[], have: Record<string, unknown>): string[] =>
-  codes.filter(c => c !== 'NGN2' || !have.NGN || !!have.NGN2)
+export const offerCodes = (codes: readonly string[], have: Record<string, unknown>, entity?: AccountEntity): string[] =>
+  codes.filter(c => (c !== 'NGN2' || !have.NGN || !!have.NGN2) && (!!have[c] || canOffer(c, entity)))
+
+/**
+ * True when a currency can be opened now, so it is worth offering. One that cannot (paused by the partner bank, or not offered to this kind of account)
+ * is hidden, so nobody taps "Open" and meets a refusal. The dedicated naira account (NGN, a BVN or NIN check) is its own flow and is always offered;
+ * NGN2 is the global naira account, which follows the partner's pause. An account the person already has is kept by the callers, never hidden.
+ */
+export const canOffer = (code: string, entity?: AccountEntity): boolean =>
+  code === 'NGN' ? true : code === 'NGN2' ? accountCurrencyOpen('NGN', entity) : accountCurrencyOpen(code, entity)
 
 export const formatBalance = (code: string, n: number | undefined) =>
   n === undefined ? code : `${code} ${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

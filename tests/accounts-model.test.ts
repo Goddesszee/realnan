@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { buildAccounts, offerCodes } from '../src/components/cards/accounts-model'
+import { UNAVAILABLE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies'
+import { buildAccounts, canOffer, offerCodes } from '../src/components/cards/accounts-model'
 
 test('a pending account is marked, and never replaces an account that has details', () => {
   const out = buildAccounts(null, [
@@ -32,13 +33,27 @@ test('the dedicated naira account and the global NGN account are two accounts fr
 
 test('one naira account per person: the second kind of naira account is not offered once either exists, but an account already held stays', () => {
   const codes = ['NGN2', 'KES', 'USD']
-  // nothing yet: both ways to a naira account are open to them
-  expect(offerCodes(codes, {})).toEqual(['NGN2', 'KES', 'USD'])
+  // nothing yet: whatever the partner can open is offered
+  expect(offerCodes(codes, {})).toEqual(codes.filter(c => canOffer(c)))
   // the dedicated naira account (BVN or NIN), or the global one when it is the only one, are both listed as NGN: NGN2 is hidden
-  expect(offerCodes(codes, { NGN: {} })).toEqual(['KES', 'USD'])
-  // a person who already holds both keeps seeing both
-  expect(offerCodes(codes, { NGN: {}, NGN2: {} })).toEqual(['NGN2', 'KES', 'USD'])
+  expect(offerCodes(codes, { NGN: {} })).not.toContain('NGN2')
+  // a person who already holds both keeps seeing both, even while the global naira account is paused
+  expect(offerCodes(codes, { NGN: {}, NGN2: {} })).toContain('NGN2')
   // and the lists agree: the global NGN account alone is listed as NGN, never NGN2
   const only = buildAccounts(null, [{ id: '1', currency: 'NGN', accountNumber: '1234567890', status: 'active' }])
   expect(only.map(a => a.code)).toEqual(['NGN'])
+})
+
+test('currencies the partner cannot open are hidden, unless the person already has the account', () => {
+  // Other test files empty the shared pause list, so this one sets the pause it is about: KES and GHS, paused for everyone.
+  const was = UNAVAILABLE_ACCOUNT_CURRENCIES.splice(0, UNAVAILABLE_ACCOUNT_CURRENCIES.length, 'KES', 'GHS')
+  try {
+    expect(offerCodes(['KES', 'GHS', 'USD'], {})).toEqual(['USD'])
+    expect(offerCodes(['KES', 'GHS', 'USD'], { KES: {} })).toEqual(['KES', 'USD'])
+    // MXN is for businesses only, USD for individuals only
+    expect(offerCodes(['MXN', 'USD'], {}, 'personal')).toEqual(['USD'])
+    expect(offerCodes(['MXN', 'USD'], {}, 'business')).toEqual(['MXN'])
+    // the dedicated naira account is its own flow and is always offered
+    expect(canOffer('NGN')).toBe(true)
+  } finally { UNAVAILABLE_ACCOUNT_CURRENCIES.splice(0, UNAVAILABLE_ACCOUNT_CURRENCIES.length, ...was) }
 })

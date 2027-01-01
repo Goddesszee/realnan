@@ -1,4 +1,4 @@
-import { offerCodes } from '../cards/accounts-model'
+import { canOffer, offerCodes } from '../cards/accounts-model'
 import { mergeProxFiat } from '../../lib/proxim-fiat'
 import { useState, useEffect, useMemo } from 'react'
 import { onlyActivity } from '../../lib/scope'
@@ -204,7 +204,8 @@ export function HomePage() {
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
   // One naira account per person: once someone has a naira account (either kind), the second kind is no longer offered. An account they already hold stays listed.
-  const intlCodes = useMemo(() => offerCodes(INTL_CURRENCIES, banks), [banks])
+  // Currencies the partner bank cannot open now (or does not offer to this kind of account) are hidden. One the person already has, or holds money in, stays.
+  const intlCodes = useMemo(() => offerCodes(INTL_CURRENCIES, { ...banks, ...Object.fromEntries(Object.entries(prox.held).filter(([, v]) => v > 0)) }, isBiz ? 'business' : 'personal'), [banks, prox.held, isBiz])
 
   // Personal: the wallet's on-chain balance. Business: the business account's own USDC. Never both.
   // Business: the wallet's USDC and EURC plus whatever the bank side holds. EURC is valued in dollars at today's rate.
@@ -607,7 +608,7 @@ export function HomePage() {
         const eurcAmt = isBiz ? (bizWallet ? bw.eurc : 0) : Number(portfolio.byToken.EURC.quantity) || 0
         const stableActions = [{ label: 'Add money', onClick: leave(addMoney) }, { label: 'Send', onClick: leave(() => setSendOpen(true)) }]
         // Every currency, the ones holding money first and Naira ahead of the rest.
-        const currencyRows = [...BANK_CURRENCIES].map(fiatRow)
+        const currencyRows = [...BANK_CURRENCIES].map(fiatRow).filter(r => r.opened || canOffer(r.id, isBiz ? 'business' : 'personal'))
           .map((r, i) => ({ r, i })).sort((a, b) => (b.r.usd > 0 ? 1 : 0) - (a.r.usd > 0 ? 1 : 0) || b.r.usd - a.r.usd || (a.r.id === 'NGN' ? -1 : 0) - (b.r.id === 'NGN' ? -1 : 0) || a.i - b.i).map(x => x.r)
         return (
           <BalanceOverview C={C} hidden={hidden} money={money} totalUsd={Number.isFinite(totalUsdNum) ? totalUsdNum : 0}
