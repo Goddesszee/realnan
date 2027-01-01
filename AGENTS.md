@@ -231,3 +231,9 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 - Add money uses the card chooser (`CardChooser`, slim cards with the Nαn pouch); Send money is a different screen on purpose (name field, recent people, list of other ways). Held currencies and the Unified balance breakdown live in the Accounts page (`UnifiedBreakdown`, `GlobalBalances` in `src/components/home/GlobalBalances.tsx`), not on Home.
 - Withdraw to crypto (USDC to another network) now has its own view `withdraw-crypto`, opened from Send money: Nαn-blue page with a white sheet, round keys and a slide-to-withdraw button (`WithdrawCrypto.tsx`, `SwipeToConfirm.tsx`); the PIN is asked in a sheet after the slide.
 - Receiving-bank fees and why money is not credited: `src/lib/inbound-fees.ts`, `src/lib/credit-reasons.ts`, `CreditStatus.tsx` on Accounts; an absorbed deposit (`status: fee_absorbed`) is recorded and pushed as 'was not credited'.
+
+## Nαn Wrapped (Jan 2027)
+- `wrapped` view (src/components/wrapped/): a full-screen tap-through story of the person's 2026, opened from a Home banner (src/components/home/WrappedBanner.tsx) and a row in More. Shown 1 Dec 2026 to 31 Mar 2027 (`wrappedOpen` in src/lib/wrapped.ts).
+- Numbers come only from the person's own saved activity (personal space, completed payments, that year): `computeWrapped` in src/lib/wrapped.ts, tested in tests/wrapped.test.ts. A year with no payments shows an empty page, never sample figures. Bridges and swaps are counted as "moves", not payments.
+- The shared picture is drawn on the device (src/components/wrapped/wrapped-card.ts) and goes to the share sheet, or is saved as a PNG.
+- To run it for another year, change `WRAPPED_YEAR` and the window in `wrappedOpen`.
