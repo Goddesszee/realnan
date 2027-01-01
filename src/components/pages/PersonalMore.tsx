@@ -1,40 +1,27 @@
 /**
  * More (personal): the things that are not needed every day, one tidy list.
- * Pay link, Split bill, Nαn AI, Rewards, Held money and Statements open from here; Gateway is one more row.
+ * Pay link, Split bill, Nαn AI, Rewards and Statements open from here; Gateway is one more row.
  */
 import { useState, type ElementType, type ReactNode } from 'react'
-import { useAccount } from 'wagmi'
-import { AtSign, Banknote, FileDown, FileText, Gift, Layers, Link2, Users } from 'lucide-react'
+import { AtSign, FileDown, FileText, Gift, Layers, Link2, Users } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
-import { Sheet } from '../cards/Sheet'
 import { NanNameCard } from '../home/NanNameCard'
-import { HeldMoneySheet } from '../home/HeldMoneySheet'
 import { RewardsSheet } from './RewardsSheet'
 import { AgentRobot } from './AgentRobot'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
-import { useWorkspace } from '../../hooks/useWorkspace'
-import { useProximAccounts } from '../../hooks/useProximAccounts'
 import { useAppStore } from '../../store/appStore'
-import { payerAddress } from '../../lib/ramp-fund'
 
 interface RowProps { label: string; sub: string; icon: ReactNode; right?: string; onClick: () => void }
 
 export function PersonalMore() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
-  const { address: wagmiAddress } = useAccount()
   const setActiveView = useAppStore(s => s.setActiveView)
   const nanHandle = useAppStore(s => s.nanHandle)
-  let proxAddress = ''
-  try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
-  const ws = useWorkspace(proxAddress)
-  const prox = useProximAccounts(proxAddress)
   const [payLinkOpen, setPayLinkOpen] = useState(false)
-  const [heldOpen, setHeldOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
 
-  const heldText = prox.balanceUsd === null ? (prox.balanceFailed ? 'Tap to retry' : '…') : `$${Math.max(0, prox.balanceUsd).toFixed(2)}`
   const disc = (Icon: ElementType) => <Icon size={17} strokeWidth={1.8} />
 
   // Each row is its own bordered card, like the Send Money list.
@@ -57,7 +44,6 @@ export function PersonalMore() {
     { label: 'Split bill', sub: 'Share the cost with friends', icon: disc(Users), onClick: () => setActiveView('split-bill') },
     { label: 'Nαn AI', sub: 'Ask, pay and plan with your assistant', icon: <AgentRobot size={34} mood="idle" label="Nαn AI robot" />, onClick: () => setActiveView('agent') },
     { label: 'Rewards', sub: 'Earn USDC for inviting friends', icon: disc(Gift), onClick: () => setRewardsOpen(true) },
-    { label: 'Held money', sub: 'Card withdrawals and refunds wait here', icon: disc(Banknote), right: heldText, onClick: () => setHeldOpen(true) },
     { label: 'Gateway', sub: 'Move money across networks', icon: disc(Layers), onClick: () => setActiveView('gateway') },
     { label: 'Statements', sub: 'Download your account statements', icon: disc(FileDown), onClick: () => setActiveView('exports') },
   ]
@@ -69,13 +55,6 @@ export function PersonalMore() {
       </div>
 
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
-
-      {heldOpen && (
-        <Sheet title="Held money" onClose={() => setHeldOpen(false)} zIndex={1300}>
-          <HeldMoneySheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd} failed={prox.balanceFailed} destination={proxAddress}
-            onReload={() => prox.reload()} onDone={() => { prox.reload(); void ws.refresh() }} />
-        </Sheet>
-      )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </PageShell>

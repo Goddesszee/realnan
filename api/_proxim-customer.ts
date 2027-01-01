@@ -812,6 +812,16 @@ export async function rememberUid(kv: NonNullable<ReturnType<typeof getRedis>>, 
 
 export interface SweepResult { status: number; body: Record<string, unknown> }
 
+
+/**
+ * Any account fee that is due (or unpaid from before) is taken from the person's account at the partner, right when they go to spend from it.
+ * Done before the payment so the fee is never left waiting for the monthly run. Only fees whose date has come are taken, and a month is never charged
+ * twice (one attempt id per month). A fee that cannot be taken never stops the payment: the account stays past due and is tried again.
+ */
+async function takeDueFeesFirst(kv: NonNullable<ReturnType<typeof getRedis>>, gid: number | string, kind: Kind): Promise<void> {
+  try { await collectDueFees(kv as never, { gid, kind, availableMicro: Number.MAX_SAFE_INTEGER }) } catch { /* the payment goes on */ }
+}
+
 /** Turns every held currency into USDC and sends all the USDC to `dest`. `server` marks a sweep the server started itself (not counted against the person's hourly allowance). */
 export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o: { uid: number | string; kind: Kind; dest: string; server?: boolean }): Promise<SweepResult> {
   const { uid, kind, dest } = o
@@ -2190,6 +2200,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // One attempt id is for one amount: the same id with another amount is refused, never answered with the first transfer's result.
         if (!(await bindAttempt(`move:${uid}:${attempt}`, requestFingerprint('move', kind, rawAmt)))) return fail(res, 409, 'attempt_reused', 'This transfer changed. Please start it again.')
+        await takeDueFeesFirst(kv, uid, kind)
         // Between two of the person's own accounts no address is needed: Proxim moves it internally by `toUserId`. With autoConvert, held fiat covers
         // what the on-chain balance cannot (Proxim may answer 202 bridge_settling while it converts; the app tries again shortly).
         // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
@@ -2282,6 +2293,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const amountUsdc = Number(rawAmt)
         if (!(await bindAttempt(`nw:${uid}:${attempt}`, requestFingerprint('withdraw', kind, chain.toLowerCase(), to.toLowerCase(), rawAmt)))) return fail(res, 409, 'attempt_reused', 'This payment changed. Please start it again.')
+        await takeDueFeesFirst(kv, uid, kind)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         if (/^arc$/i.test(chain)) {
           // Money taken off a card goes back to the account the card is charged against: the person's own, or the owner account a card on it sits under.
@@ -2385,6 +2397,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`ps:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+        await takeDueFeesFirst(kv, uid, kind)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         const payBody = { userId: gid, ...(gate.send ? { pin: gate.send } : {}), ...p, recipientDetails, ...(narration ? { narration } : {}) }
         const payKey = `payout_nan_${gid}_${attempt}`

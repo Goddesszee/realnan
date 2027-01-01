@@ -54,6 +54,6 @@ export function MorePage() {
     )
   }
 
-  // A personal account gets its own More: Pay link, Split bill, Nαn AI, Rewards, Held money and Gateway.
+  // A personal account gets its own More: Pay link, Split bill, Nαn AI, Rewards and Gateway.
   return <PersonalMore />
 }
