@@ -82,7 +82,7 @@ export function SendAmountPage(p: SendAmountPageProps) {
         {/* Back and the title */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
-          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>Send</div>
+          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>Send</div>
         </div>
 
         {/* To: a Nαn name or any wallet address */}

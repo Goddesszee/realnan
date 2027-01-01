@@ -454,7 +454,7 @@ export function InvoicePage({ kind = 'invoice' }: { kind?: 'invoice' | 'request'
   const renderHeader = (title: string, onBack?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 0 2px', marginBottom: 12 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
-      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 24, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em' }}>{title}</h1>
+      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
     </div>
   )
 

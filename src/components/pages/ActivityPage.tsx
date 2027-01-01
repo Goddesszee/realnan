@@ -269,7 +269,7 @@ export function ActivityPage() {
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, margin: 0 }}>Transactions</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, margin: 0 }}>Transactions</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => { setSearching(v => !v); if (searching) setSearch('') }} aria-label="Search" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Search size={16} /></button>
           <button onClick={handleRefresh} disabled={refreshing} aria-label="Refresh" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: refreshing ? 'default' : 'pointer', opacity: refreshing ? 0.6 : 1 }}>

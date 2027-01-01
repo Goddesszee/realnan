@@ -99,7 +99,7 @@ function SplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentR
       <div style={{ flex: 1, padding: '8px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 52 }}>
           <button type="button" onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: '#0A0F24', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronLeft size={26} strokeWidth={2.2} /></button>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Split created</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1 }}>Split created</h1>
         </div>
         <div role="status" style={{ marginTop: 4, borderRadius: 22, background: '#EDF4FF', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <CheckCircle2 size={26} color="#15803D" aria-hidden style={{ flexShrink: 0 }} />

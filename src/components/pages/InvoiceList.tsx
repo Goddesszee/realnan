@@ -57,7 +57,7 @@ export function InvoiceList({ items, isRequest, desktop, onBack, onOpen, onNew, 
               <ChevronLeft size={26} strokeWidth={2.2} />
             </button>
           )}
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{isRequest ? 'Requests' : 'Invoices'}</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{isRequest ? 'Requests' : 'Invoices'}</h1>
         </div>
 
         {items.length === 0 ? (

@@ -405,7 +405,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
             <HideInFrame><button onClick={goBackPage} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
               <ArrowLeft size={18} />
             </button></HideInFrame>
-            <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Wallet</h1>
+            <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>Wallet</h1>
             <span style={{ fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 14, background: glass }}>{chain.name}</span>
           </div>
 
@@ -1331,7 +1331,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         }}>
           <X size={22} color="var(--nan-text)" />
         </button>
-        <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.03em' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
           Receive
         </h1>
       </div>}

@@ -4,6 +4,7 @@ import { F } from './shared'
 import type { CardLook } from './MethodCard'
 import { NanMark } from '../NanMark'
 import { Mastercard } from '../cards/CardVisual'
+import { RoundBack } from '../ui/RoundBack'
 
 export interface ChooserMethod {
   id: string
@@ -82,10 +83,8 @@ export function CardChooser({ C, methods, onClose, label, title = 'Add money' }:
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 420 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, height: 56, flexShrink: 0 }}>
-        <button type="button" onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 22, border: 'none', background: C.isDark ? C.surf2 : '#EEF1F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
-        </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 56, flexShrink: 0 }}>
+        <RoundBack onClick={onClose} />
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>{title}</h1>
       </div>
 

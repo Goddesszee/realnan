@@ -311,7 +311,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, background: soft, border: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
                 <ArrowLeft size={19} />
               </button>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Rewards</h1>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Rewards</h1>
             </div>
             {loading ? (
               <div style={{ textAlign: 'center', padding: '56px 0', color: C.t3, fontSize: 14 }}>Loading…</div>

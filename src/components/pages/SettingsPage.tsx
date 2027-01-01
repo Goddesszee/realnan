@@ -89,7 +89,7 @@ function BusinessSettings() {
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 16 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: TEXT, marginBottom: 2 }}>Business settings</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: TEXT, marginBottom: 2 }}>Business settings</h1>
       <p style={{ fontSize: 13, color: T3, marginBottom: 16 }}>{ws.info.businessName || 'Your business account'}</p>
 
       <SectionLabel>Business wallet</SectionLabel>

@@ -56,7 +56,7 @@ export function SendReviewPage(p: SendReviewPageProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, flexShrink: 0 }}>
           <RoundBack onClick={p.onBack} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2 }}>Review</div>
+            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Review</div>
             <div style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.3 }}>Check it, then slide to send</div>
           </div>
         </div>

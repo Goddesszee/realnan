@@ -448,7 +448,7 @@ export function ExportsPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 14 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: 0 }}>Statement</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', margin: 0 }}>Statement</h1>
         <div style={{ fontSize: 13, color: C.t2, marginTop: 3 }}>{accountLabel} · {periodLabel(period)}</div>
       </div>
 

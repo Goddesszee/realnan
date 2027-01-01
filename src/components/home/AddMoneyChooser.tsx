@@ -71,7 +71,7 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
           <RoundBack onClick={() => setStep('choose')} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
+            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
           </div>
         </div>
         <AmountKeypad plain calc compact value={amount} onChange={setAmount} symbol="USD" onPendingChange={setPending}
