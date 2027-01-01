@@ -3,7 +3,9 @@
  * A business account is a separate account from the personal one: its own PIN, balance, company check and bank accounts. The rest of the app
  * stays on the personal account. While this page is open the business account is the open one, and personal comes back when it closes.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAppStore } from '../../store/appStore'
+import { BusinessOverview } from '../business/BusinessOverview'
 import { useAccount } from 'wagmi'
 import { Loader2 } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
@@ -21,7 +23,7 @@ import { useBusinessWallet } from '../../hooks/useBusinessWallet'
 import { BusinessWalletStep } from '../home/BusinessWalletStep'
 import { Card, Err, F, T2, T3, TEXT } from '../cards/ui'
 
-function Body({ address }: { address: string }) {
+function Body({ address, onOpen }: { address: string; onOpen: (view: string) => void }) {
   const { state, offReason, error, ready, reload } = useCustomer()
   const balance = useNanBalance(address)
   // Step one for a business: its own wallet, before anything else (the company check comes after).
@@ -53,8 +55,8 @@ function Body({ address }: { address: string }) {
 
   return (
     <>
+      <BusinessOverview address={address} wallet={bw.wallet} canHaveWallet={bw.canHaveWallet} onOpen={onOpen} />
       <GlobalAccounts address={address} onChanged={balance.reload} />
-
     </>
   )
 }
@@ -66,6 +68,9 @@ export function BusinessAccountPage() {
   let address = ''
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
   const [on, setOn] = useState(false)
+  // Set when a business tool is opened from here: those tools belong to the business workspace, so it stays open for them.
+  const stay = useRef(false)
+  const onOpen = (view: string) => { stay.current = true; useAppStore.getState().setActiveView(view) }
 
   // This page is always the business account. Nothing is rendered until it is open, so no screen here ever shows personal data by mistake.
   // When the page closes, the workspace that was open before comes back (the Home switch decides what stays open afterwards).
@@ -73,7 +78,7 @@ export function BusinessAccountPage() {
     const before = address ? getKind(address) : 'personal'
     if (address) setKind(address, 'business')
     const t = setTimeout(() => setOn(true), 0)
-    return () => { clearTimeout(t); if (address) setKind(address, before) }
+    return () => { clearTimeout(t); if (address && !stay.current) setKind(address, before) }
   }, [address])
 
   return (
@@ -81,7 +86,7 @@ export function BusinessAccountPage() {
       <PageShell title="Business account" onBack={goBack} hideInnerTitle>
         {!address
           ? <Card><div style={{ fontSize: 14, color: T2 }}>Sign in to open a business account.</div></Card>
-          : on ? <Body address={address} /> : null}
+          : on ? <Body address={address} onOpen={onOpen} /> : null}
       </PageShell>
     </div>
   )
