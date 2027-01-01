@@ -40,7 +40,7 @@ export function FullPage({ title, onBack, footer, children, zIndex = 1400, label
           </button>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, minWidth: 0 }}>{title}</h1>
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>{children}</div>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>{children}</div>
         {footer && <div style={{ flexShrink: 0, padding: '10px 0 calc(20px + env(safe-area-inset-bottom, 0px))' }}>{footer}</div>}
       </div>
     </div>,

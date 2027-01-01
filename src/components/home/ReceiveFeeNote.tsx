@@ -16,9 +16,9 @@ export function ReceiveFeeNote({ C, code }: { C: NanTheme; code: string }) {
   const bank = inboundFeeFor(code)
   if (!bank) return null
   return (
-    <div role="note" style={{ marginTop: 18, padding: '18px 20px', borderRadius: 24, background: C.isDark ? 'rgba(245,158,11,0.12)' : '#FFF5E0', fontFamily: F }}>
-      <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>The receiving bank takes {bank.formatted}</div>
-      <div style={{ marginTop: 4, fontSize: 16, lineHeight: 1.5, color: C.isDark ? C.t2 : '#5B4A1E' }}>from every transfer into this account. {bank.warning}</div>
+    <div role="note" style={{ marginTop: 'clamp(10px, 2dvh, 18px)', padding: 'clamp(12px, 2dvh, 18px) 18px', borderRadius: 22, background: C.isDark ? 'rgba(245,158,11,0.12)' : '#FFF5E0', fontFamily: F }}>
+      <div style={{ fontSize: 16.5, fontWeight: 700, color: C.text }}>The receiving bank takes {bank.formatted}</div>
+      <div style={{ marginTop: 3, fontSize: 15, lineHeight: 1.45, color: C.isDark ? C.t2 : '#5B4A1E' }}>from every transfer into this account. {bank.warning}</div>
     </div>
   )
 }

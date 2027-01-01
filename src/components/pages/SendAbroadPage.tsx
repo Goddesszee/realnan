@@ -5,7 +5,6 @@
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { FlagBadge } from '../ui/FlagBadge'
 import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
@@ -32,7 +31,7 @@ import { Flag } from '../ui/Flag'
 import { SendingScreen } from '../ui/SendingScreen'
 import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 
-type Stage = 'amount' | 'pick' | 'form' | 'review' | 'status'
+type Stage = 'pick' | 'rail' | 'amount' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
 const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
@@ -48,7 +47,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [balance, setBalance] = useState<number | null>(null)
-  const [stage, setStage] = useState<Stage>('amount')
+  const [stage, setStage] = useState<Stage>('pick')
   const [search, setSearch] = useState('')
   const [cur, setCur] = useState<PayoutCurrency | null>(null)
   const [railKey, setRailKey] = useState('')
@@ -78,7 +77,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     if (state !== 'ready') return
     let on = true
     callCustomer(address, 'payout-corridors')
-      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); const first = l.find(c => c.code === 'USD') ?? l[0]; if (first) { setCur(c => c ?? first); setRailKey(k => k || (first.rails[0]?.railKey ?? '')) }; if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
+      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
       .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
     callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
@@ -113,7 +112,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   const choose = (c: PayoutCurrency) => {
     // Naira has its own bank picker (type the account number and the name is found), so it opens there.
     if (c.code === 'NGN' && nairaRampVisible()) { setActiveView('cashout'); return }
-    setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setStage('amount')
+    setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setSearch(''); setStage('rail')
   }
   // Rules Proxim publishes for some rails (whole shillings for KES and TZS, the Zelle range, the Alipay minimum and phone format), told on the form.
   const ruleProblem = cur && rail ? amountRuleError(cur.code, rail.railKey, Number(amount)) : ''
@@ -159,7 +158,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     setBusy(false)
   }
 
-  const reset = () => { setStage('amount'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
+  const reset = () => { setStage('pick'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
 
   const needsVerify = (e: unknown) => /kyc|verif|compliance/i.test(`${e instanceof CustomerError ? e.code ?? '' : ''} ${e instanceof Error ? e.message : ''}`)
   const fail = (e: unknown) => { setError(errText(e)); if (needsVerify(e)) { setVerified(false); setVerifyOpen(true) } }
@@ -201,73 +200,81 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     )
   }
 
-  // The currency list, as its own page.
+  const chosenTag = cur ? (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px', borderRadius: 22, background: '#EEF4FF', color: '#1D4ED8', fontSize: 17, fontWeight: 700 }}>
+      <span style={{ fontSize: 22, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>{cur.code} · {cur.name}
+    </div>
+  ) : null
+
+  // Step 1: always ask which currency they get. The list is the only place to choose it.
   if (stage === 'pick') {
-    return page('Choose currency',
-      <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-        <div style={{ position: 'relative', marginBottom: 6 }}>
-          <Search size={18} color={T3} style={{ position: 'absolute', left: 16, top: 17 }} />
+    return page('Send abroad',
+      <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Which currency do they get?</div>
+        <div style={{ position: 'relative', margin: '12px 0 4px' }}>
+          <Search size={18} color={T3} style={{ position: 'absolute', left: 16, top: 15 }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency" aria-label="Search currency" className="nan-bare-input"
-            style={{ width: '100%', boxSizing: 'border-box', height: 52, paddingLeft: 46, borderRadius: 20, background: '#EDF3FF', fontFamily: F, fontSize: 17, color: '#0A0F24', outline: 'none' }} />
+            style={{ width: '100%', boxSizing: 'border-box', height: 48, paddingLeft: 46, borderRadius: 20, background: '#EDF3FF', fontFamily: F, fontSize: 17, color: '#0A0F24', outline: 'none' }} />
         </div>
-        {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-        {loadError && <Err text={loadError} />}
-        {list !== null && shown.length === 0 && !loadError && <div style={{ padding: '16px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
-        {shown.map(c => (
-          <button key={c.code} type="button" onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 64, padding: '8px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
-            <FlagBadge code={c.code} size={38} />
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{c.code}</span>
-              <span style={{ display: 'block', fontSize: 15, color: MUTED }}>{c.name}</span>
-            </span>
-            <ChevronRight size={18} color={T3} />
-          </button>
-        ))}
-      </div>,
-      { back: () => { setStage('amount'); setSearch('') } })
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
+          {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
+          {loadError && <Err text={loadError} />}
+          {list !== null && shown.length === 0 && !loadError && <div style={{ padding: '16px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
+          {shown.map(c => (
+            <button key={c.code} type="button" onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 60, padding: '6px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
+              <span aria-hidden style={{ fontSize: 32, lineHeight: 1, width: 40, textAlign: 'center' }}><Flag>{currencyFlag(c.code)}</Flag></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{c.code}</span>
+                <span style={{ display: 'block', fontSize: 15, color: MUTED }}>{c.name}</span>
+              </span>
+              <ChevronRight size={18} color={T3} />
+            </button>
+          ))}
+        </div>
+      </div>)
   }
 
-  // How much they get, in which currency, and how it should arrive.
-  if (stage === 'amount') {
-    const size = amount.length <= 4 ? 88 : amount.length <= 7 ? 68 : 48
+  // Step 2: how it should arrive, for every currency. One screen, no scrolling.
+  if (stage === 'rail' && cur) {
+    const rails = cur.rails
     return page('Send abroad',
-      <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-        {cur && rail ? (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(28px, 4dvh)' }}>
-              <div style={{ fontSize: 16, color: MUTED }}>They get</div>
-              <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0" aria-label={`Amount they get in ${cur.code}`} autoComplete="off" className="nan-bare-input"
-                style={{ width: '100%', marginTop: 6, height: 'min(104px, 13dvh)', textAlign: 'center', border: 'none', outline: 'none', background: 'transparent', fontFamily: F, fontSize: `min(${size}px, 11dvh)`, fontWeight: 700, letterSpacing: '-0.04em', color: '#0A0F24', fontVariantNumeric: 'tabular-nums' }} />
-              <button type="button" onClick={() => { setStage('pick'); setSearch('') }} aria-haspopup="dialog"
-                style={{ marginTop: 14, minHeight: 50, padding: '0 22px', borderRadius: 25, border: 'none', background: '#EEF4FF', color: '#1D4ED8', fontFamily: F, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {cur.code} · {cur.name} <span aria-hidden style={{ fontSize: 15 }}>{'\u25BE'}</span>
+      <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div>{chosenTag}</div>
+        <div style={{ margin: 'clamp(14px, 3dvh, 28px) 0 4px', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>How should it arrive?</div>
+        <div role="radiogroup" aria-label="How should it arrive?" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+          {rails.map(r => {
+            const on = r.railKey === rail?.railKey
+            return (
+              <button key={r.railKey} type="button" role="radio" aria-checked={on} onClick={() => { setRailKey(r.railKey); setValues({}) }}
+                style={{ flex: '1 1 0', minHeight: 44, maxHeight: 68, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 0, border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', fontFamily: F, fontSize: 18, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+                <span>{r.label}</span>
+                <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, boxSizing: 'border-box', flexShrink: 0, border: on ? 'none' : '2px solid #C9D1E3', background: on ? '#2563EB' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {on && <span style={{ width: 9, height: 9, borderRadius: 5, background: '#fff' }} />}
+                </span>
               </button>
-              {ruleProblem && amount && <div role="alert" style={{ marginTop: 10, fontSize: 14, color: RED, textAlign: 'center' }}>{ruleProblem}</div>}
-            </div>
-
-            <div style={{ marginTop: 'min(40px, 5dvh)', fontSize: 17, fontWeight: 700 }}>How should it arrive?</div>
-            <div role="radiogroup" aria-label="How should it arrive?" style={{ marginTop: 4 }}>
-              {cur.rails.map(r => {
-                const on = r.railKey === rail.railKey
-                return (
-                  <button key={r.railKey} type="button" role="radio" aria-checked={on} onClick={() => { setRailKey(r.railKey); setValues({}) }}
-                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 62, padding: 0, border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', fontFamily: F, fontSize: 18, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
-                    <span>{r.label}</span>
-                    <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, boxSizing: 'border-box', flexShrink: 0, border: on ? 'none' : '2px solid #C9D1E3', background: on ? '#2563EB' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {on && <span style={{ width: 9, height: 9, borderRadius: 5, background: '#fff' }} />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </>
-        ) : (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
-            {list === null ? <Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /> : <Err text={loadError || 'No currencies are available right now.'} />}
-          </div>
-        )}
+            )
+          })}
+        </div>
       </div>,
-      { footer: <PageButton disabled={!cur || !rail || !amountOk} onClick={() => { setError(''); setStage('form') }}>Continue</PageButton> })
+      { back: () => { setStage('pick'); setSearch('') }, footer: <PageButton disabled={!rail} onClick={() => { setError(''); setStage('amount') }}>Continue</PageButton> })
+  }
+
+  // Step 3: how much they get. The currency is fixed here; it is changed only by going back.
+  if (stage === 'amount' && cur && rail) {
+    const shownAmount = amount === '' ? '0' : amount
+    const size = shownAmount.length <= 5 ? 96 : shownAmount.length <= 8 ? 72 : 52
+    return page('Send abroad',
+      <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', position: 'relative' }}>
+        <div style={{ fontSize: 16, color: MUTED }}>They get</div>
+        <div aria-hidden style={{ maxWidth: '100%', margin: '6px 0 14px', fontSize: `min(${size}px, 12dvh)`, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: amount ? '#0A0F24' : '#B8C0D4', overflowWrap: 'anywhere' }}>{shownAmount}</div>
+        {chosenTag}
+        <div style={{ marginTop: 10, fontSize: 16, color: MUTED }}>by {rail.label}</div>
+        {ruleProblem && amount && <div role="alert" style={{ marginTop: 10, fontSize: 14, color: RED }}>{ruleProblem}</div>}
+        {/* The real field covers the page, so a tap anywhere brings up the keyboard. */}
+        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" aria-label={`Amount they get in ${cur.code}`} autoComplete="off" autoFocus className="nan-bare-input"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, border: 'none', margin: 0, fontSize: 16, cursor: 'text' }} />
+      </div>,
+      { back: () => setStage('rail'), footer: <PageButton disabled={!amountOk} onClick={() => { setError(''); setStage('form') }}>Continue</PageButton> })
   }
 
   // Who gets it: their account and their bank, one plain field after another.
@@ -277,10 +284,10 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     const bankish = (f: { label: string }) => PLACE.test(f.label.trim()) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
     const accountFields = rail.fields.filter(f => !bankish(f))
     const bankFields = rail.fields.filter(bankish)
-    const bare = { width: '100%', boxSizing: 'border-box', height: 40, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 18, color: '#0A0F24' } as const
+    const bare = { width: '100%', boxSizing: 'border-box', height: 32, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
     const fieldRow = (f: (typeof rail.fields)[number], inRow = false) => (
-      <div key={f.key} style={{ flex: inRow ? 1 : undefined, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: '12px 0 4px', marginBottom: 2 }}>
-        <div style={{ fontSize: 15.5, color: MUTED }}>{f.required ? f.label : `${f.label} (optional)`}</div>
+      <div key={f.key} style={{ flex: inRow ? 1 : undefined, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: 'clamp(4px, 1dvh, 10px) 0 2px' }}>
+        <div style={{ fontSize: 14.5, color: MUTED }}>{f.required ? f.label : `${f.label} (optional)`}</div>
         {f.options
           ? <div style={{ marginTop: 6, marginBottom: 6 }}><PickerField title={f.label} placeholder="Choose" value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
           : <input value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} aria-label={f.label} autoComplete="off" className="nan-bare-input" style={bare} />}
@@ -298,10 +305,10 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
       }
       return out
     }
-    const head = (t: string) => <div style={{ margin: '22px 0 0', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
+    const head = (t: string) => <div style={{ margin: 'clamp(8px, 2dvh, 18px) 0 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
     const noteRow = (
-      <div style={{ borderBottom: `1px solid ${LINE}`, padding: '12px 0 4px' }}>
-        <div style={{ fontSize: 15.5, color: MUTED }}>Note (optional)</div>
+      <div style={{ borderBottom: `1px solid ${LINE}`, padding: 'clamp(4px, 1dvh, 10px) 0 2px' }}>
+        <div style={{ fontSize: 14.5, color: MUTED }}>Note (optional)</div>
         <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
       </div>
     )
@@ -310,7 +317,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
       <>
         {page('Who gets it?',
           <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div style={{ fontSize: 17, color: MUTED }}>{sym}{amount} by {rail.label}</div>
+            <div style={{ fontSize: 16, color: MUTED }}>{sym}{amount} by {rail.label}</div>
             {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
             {accountFields.length > 0 && <>{head(bankFields.length ? 'Their account' : 'Their details')}{renderGroup(accountFields)}</>}
             {bankFields.length > 0 && <>{head('Their bank')}{renderGroup(bankFields)}</>}
