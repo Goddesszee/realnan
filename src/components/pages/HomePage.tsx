@@ -46,6 +46,8 @@ import { CreditStatus } from '../home/CreditStatus'
 import { creditReasons } from '../../lib/credit-reasons'
 import { buildMotion, money as motionMoney, type MotionInput } from '../../lib/money-motion'
 import { belowMinimumNote, heldLines, proximRates, valueHeld } from '../../lib/held-pockets'
+import { unifiedParts } from '../../lib/unified-balance'
+import { UnifiedBreakdown } from '../home/GlobalBalances'
 import { dropShownTwice } from '../../lib/history-dedupe'
 import { callCustomer } from '../../lib/proxim-customer'
 import { loadInboundFees } from '../../lib/inbound-fees-live'
@@ -444,6 +446,7 @@ export function HomePage() {
   // When the bank side could not be read, the total is missing what it holds: say so instead of showing a lower figure as if it were complete.
   const partialNote = prox.balanceFailed ? 'Some balances could not load. Pull to refresh.' : heldValue.unpriced.length ? `${heldValue.unpriced.join(', ')} ${heldValue.unpriced.length === 1 ? 'is' : 'are'} waiting for an exchange rate, so the total is not complete yet.` : null
   const otherUsd = Math.max(0, (Number.isFinite(totalUsdNum) ? totalUsdNum : 0) - knownUsd)
+  const unified = unifiedParts({ business: isBiz, walletUsdc, walletEurcUsd, portfolioTotalUsd: Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) || 0, movingUsd: heldOnBankUsd, arrivingUsd, heldCurrenciesUsd: bankUsd, heldCodes: Object.keys(proxFiat).filter(c => proxFiat[c] > 0).map(displayCode) })
   const dashboardData: DashboardData | undefined = dashboardHome ? {
     loading: homeLoading,
     headline: onBank ? bankText : (totalLocalNumber ?? displayTotal),
@@ -622,6 +625,10 @@ export function HomePage() {
             rewards={isBiz ? undefined : { onOpen: leave(() => setRewardsOpen(true)) }}
             footer={(
               <>
+                {/* Everything the total is made of, in one card: the wallet's USDC and EURC, other networks, every held currency, and money on its way. */}
+                <div style={{ marginTop: 14 }}>
+                  <UnifiedBreakdown C={C} hidden={hidden} money={money} totalUsd={unified.total} parts={unified.parts} />
+                </div>
                 {prox.balanceFailed && <div role="status" style={{ margin: '14px 2px 0', fontSize: 13, color: C.t2 }}>Some balances could not load. <button onClick={() => { prox.reload(); portfolio.refetch() }} style={{ border: 'none', background: 'none', padding: 0, color: C.blue, fontWeight: 600, fontFamily: F, cursor: 'pointer' }}>Try again</button></div>}
                 {convActionNeeded && <div role="status" style={{ margin: '14px 2px 0', fontSize: 13, color: C.blue, fontWeight: 500 }}>A conversion needs your reply. Open the account to answer the request.</div>}
                 <div style={{ marginTop: 14 }}>
