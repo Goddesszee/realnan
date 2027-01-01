@@ -233,7 +233,3 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 - Receiving-bank fees and why money is not credited: `src/lib/inbound-fees.ts`, `src/lib/credit-reasons.ts`, `CreditStatus.tsx` on Accounts; an absorbed deposit (`status: fee_absorbed`) is recorded and pushed as 'was not credited'.
 
 - Backend review (1 Jan 2027): see `docs/backend-integration-review-jan2027.md`. Proxim webhooks are now verified with `X-Proxim-Signature-V2` (timestamp + body, 5 minute window, every attempt) on both Vercel and Express (same `handleProximWebhook`); set `PROXIM_WEBHOOK_REQUIRE_V2=1` to refuse the legacy signature. The sweep cron needs `CRON_SECRET`. Agent Wallet bridging uses the CCTP V2 seven-argument `depositForBurn`. Open items are listed in that doc.
-
-## Business account front page (1 Jan 2027)
-- The business account page (`BusinessAccountPage`) now opens on an overview (`src/components/business/`): company name and check status, business balance, a "Get your business ready" checklist (`src/lib/business-checklist.ts`, tests in `tests/business-checklist.test.ts`), a grid of business tools (invoices, payment links, payroll, recurring, customers, reports, cards, pay a bank, send abroad, exchange, statements, Sell safely), the business wallet address to receive into, and recent business activity. Bank accounts (`GlobalAccounts`) follow underneath.
-- Tools opened from this page keep the business workspace open (they do not fall back to personal). Tools that need the partner's bank rails are disabled until the company check is approved.
