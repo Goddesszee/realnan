@@ -141,18 +141,65 @@ export function payoutReference(raw: unknown): string {
   return pick(inner, ['reference', 'payoutId', 'id']) || pick(raw, ['reference'])
 }
 
-export type PayoutPhase = 'sending' | 'on_the_way' | 'done' | 'failed' | 'refunded'
+export type PayoutPhase = 'sending' | 'on_the_way' | 'done' | 'failed' | 'refunded' | 'cancelled'
 export function payoutPhase(raw: unknown): PayoutPhase {
   const inner = isObj(raw) ? (isObj(raw.payout) ? raw.payout : raw) : {}
   const s = pick(inner, ['status', 'state']).toLowerCase()
   if (/complete|paid|success|settled/.test(s)) return 'done'
   if (/refund/.test(s)) return 'refunded'
-  if (/fail|reject|cancel/.test(s)) return 'failed'
+  // Cancelled before processing (`cancelled_before_processing`): the money did not leave the account. It is not a failed payout and is never sent again on its own.
+  if (/cancel/.test(s)) return 'cancelled'
+  if (/fail|reject/.test(s)) return 'failed'
   if (/^funding/.test(s)) return 'sending'
   if (/dispatch|transit|process/.test(s)) return 'on_the_way'
   return 'sending'
 }
-export const isFinalPayout = (p: PayoutPhase) => p === 'done' || p === 'failed' || p === 'refunded'
+export const isFinalPayout = (p: PayoutPhase) => p === 'done' || p === 'failed' || p === 'refunded' || p === 'cancelled'
 export const phaseText: Record<PayoutPhase, string> = {
-  sending: 'Preparing your payment', on_the_way: 'On its way to the bank', done: 'Delivered', failed: 'Failed', refunded: 'Refunded to your wallet',
+  sending: 'Preparing your payment', on_the_way: 'On its way to the bank', done: 'Delivered', failed: 'Failed', refunded: 'Refunded to your wallet', cancelled: 'Cancelled before it was sent. Your money did not leave your account. Contact support before sending it again.',
+}
+
+// ── partner availability (GET /global/corridors/status) ───────────────────────────────────────────────────────────
+
+export interface CorridorState { available: boolean; retryAfterSeconds?: number }
+
+/**
+ * What the banking partner can take right now, per receiving currency, from Proxim's `GET /global/corridors/status`. The reply is a list (or a map) of
+ * currencies with an availability flag or status word and a retry-after when it is paused. A currency is listed ONLY when the reply says plainly that it
+ * is up or down: anything unclear is left out, so an unreadable answer can never block a payout.
+ */
+export function readCorridorStatus(raw: unknown): Record<string, CorridorState> {
+  const out: Record<string, CorridorState> = {}
+  const root = isObj(raw) ? raw : {}
+  const list: unknown = [root.corridors, root.currencies, root.statuses, root.status, root.data, root.items, root.availability].find(x => Array.isArray(x) || isObj(x)) ?? (Array.isArray(raw) ? raw : root)
+  const entries: Array<[string, unknown]> = Array.isArray(list) ? list.map(x => ['', x] as [string, unknown]) : isObj(list) ? Object.entries(list) : []
+  const num = (v: unknown) => { const n = Number(v); return v !== null && v !== '' && Number.isFinite(n) && n >= 0 ? n : undefined }
+  for (const [mapKey, item] of entries) {
+    const o = isObj(item) ? item : null
+    const code = ((o ? pick(o, ['currency', 'targetCurrency', 'target_currency', 'code']) : '') || (/^[A-Za-z]{3}$/.test(mapKey) ? mapKey : '')).toUpperCase()
+    if (!/^[A-Z]{3}$/.test(code)) continue
+    let available: boolean | undefined
+    if (typeof item === 'boolean') available = item
+    if (o) {
+      for (const k of ['available', 'isAvailable', 'is_available', 'up', 'online', 'open', 'enabled']) if (typeof o[k] === 'boolean') { available = o[k]; break }
+      if (available === undefined) for (const k of ['paused', 'unavailable', 'down', 'disabled', 'blocked', 'offline']) if (o[k] === true) { available = false; break }
+      if (available === undefined) {
+        const w = pick(o, ['status', 'state', 'availability']).toLowerCase()
+        if (/down|paus|unavail|suspend|maint|clos|disabl|offline|degrad|cooldown/.test(w)) available = false
+        else if (/^(available|up|open|ok|active|online|live|operational|enabled)$/.test(w)) available = true
+      }
+    }
+    if (available === undefined) continue
+    const retry = o ? num(o.retryAfterSeconds ?? o.retry_after_seconds ?? o.retryAfter ?? o.retry_after ?? o.cooldownSeconds ?? o.cooldown_seconds) ?? (num(o.retryAfterMs ?? o.retry_after_ms) !== undefined ? Math.ceil((num(o.retryAfterMs ?? o.retry_after_ms) as number) / 1000) : undefined) : undefined
+    out[code] = { available, ...(!available && retry !== undefined ? { retryAfterSeconds: Math.round(retry) } : {}) }
+  }
+  return out
+}
+
+/** "Payouts in GBP are paused by the banking partner right now. Try again in about 10 minutes." or '' when the currency can be used. */
+export function corridorNotice(code: string, state: CorridorState | undefined): string {
+  if (!state || state.available) return ''
+  const s = state.retryAfterSeconds
+  const when = s === undefined ? 'Please try again later.' : s < 90 ? 'Try again in about a minute.' : s < 3600 ? `Try again in about ${Math.ceil(s / 60)} minutes.` : `Try again in about ${Math.ceil(s / 3600)} hour${Math.ceil(s / 3600) === 1 ? '' : 's'}.`
+  return `Payouts in ${code} are paused by the banking partner right now. Nothing was charged. ${when}`
 }

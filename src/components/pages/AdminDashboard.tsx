@@ -1073,7 +1073,7 @@ function AdminDashboardInner() {
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}>
               <Search size={16} color="rgba(255,255,255,0.6)" aria-hidden />
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search pages" aria-label="Search admin pages"
+              <input className="nan-bare-input" value={q} onChange={e => setQ(e.target.value)} placeholder="Search pages" aria-label="Search admin pages"
                 onKeyDown={e => { if (e.key === 'Enter' && hits[0]) go(hits[0].id) }}
                 style={{ flex: 1, minWidth: 0, height: 38, background: 'transparent', border: 'none', outline: 'none', boxShadow: 'none', padding: 0, color: '#fff', fontSize: 14, fontFamily: SANS }} />
             </label>

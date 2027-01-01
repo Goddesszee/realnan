@@ -59,6 +59,21 @@ export function riskBody(t: RiskTarget): Record<string, string> {
   }
 }
 
+export const REPORT_CATEGORIES = ['scam', 'impersonation', 'phishing', 'non_delivery', 'unauthorized', 'investment_fraud', 'other'] as const
+export type ReportCategory = (typeof REPORT_CATEGORIES)[number]
+
+/**
+ * Tells Proxim's shared fraud registry about a recipient the person believes is fraudulent (POST /risk/report). It moves no money. `reporterUserId` is the
+ * person's own Proxim account, so a report is always made as that person. Returns whether Proxim took it; never throws.
+ */
+export async function reportRecipient(t: RiskTarget, r: { category: ReportCategory; description: string; reporterUserId: number | string; reference?: string }): Promise<boolean> {
+  if (!proximConfigured()) return false
+  try {
+    const out = await proximRequest<{ success?: boolean }>('/risk/report', { method: 'POST', body: { ...riskBody(t), category: r.category, description: r.description.slice(0, 500), reporterUserId: r.reporterUserId, ...(r.reference ? { reference: r.reference.slice(0, 80) } : {}) }, timeoutMs: 8000 })
+    return out.data?.success !== false
+  } catch { return false }
+}
+
 /** Asks Proxim's shield about a recipient. Never throws. */
 export async function checkRecipient(t: RiskTarget): Promise<RiskVerdict> {
   if (!proximConfigured()) return NOT_CHECKED

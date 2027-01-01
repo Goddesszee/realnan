@@ -451,3 +451,43 @@ test('a stolen device token with someone else\'s sign-in cannot start a naira tr
   expect(read.code).toBe(401)
   expect(calls.length).toBe(0)
 })
+
+test('payout corridor status is a read of Proxim\'s partner availability and moves nothing', async () => {
+  const token = await activate()
+  respond = url => (url.endsWith('/global/corridors/status') ? json({ success: true, corridors: [{ currency: 'GBP', available: true }, { currency: 'AED', available: false, retryAfterSeconds: 600 }] }) : null)
+  calls = []
+  const r = await call({ action: 'payout-corridor-status', address: ME, token })
+  expect(r.code).toBe(200)
+  expect((r.body?.corridors as unknown[]).length).toBe(2)
+  expect(calls.some(c => c.method === 'GET' && c.url.endsWith('/global/corridors/status'))).toBe(true)
+  expect(calls.every(c => c.method === 'GET' || !/corridors/.test(c.url))).toBe(true)
+})
+
+test('a reused idempotency key is answered with a clear "nothing was sent, start again"', async () => {
+  const token = await activate()
+  respond = url => (url.endsWith('/onramp/bank-transfer') ? json({ success: false, code: 'idempotency_key_reused', error: 'Idempotency key reused with a different request.' }, 409) : null)
+  const r = await call({ action: 'onramp-create', address: ME, token, amountNgn: 5000 })
+  expect(r.code).toBe(409)
+  expect(r.body?.code).toBe('idempotency_key_reused')
+})
+
+test('a recipient report is made as this person, with a chosen reason, and only a real reason is accepted', async () => {
+  const token = await activate()
+  calls = []
+  const bad = await call({ action: 'risk-report', address: ME, token, type: 'bank', bankCode: '058', accountNumber: '0123456789', category: 'made-up' })
+  expect(bad.code).toBe(400); expect(calls.some(c => c.url.endsWith('/risk/report'))).toBe(false)
+  const ok = await call({ action: 'risk-report', address: ME, token, type: 'bank', bankCode: '058', accountNumber: '0123456789', accountName: 'X Y', category: 'scam', description: 'Took my money and went quiet' })
+  expect(ok.code).toBe(200)
+  const sent = calls.find(c => c.url.endsWith('/risk/report'))
+  expect(sent?.method).toBe('POST')
+  expect(sent?.body).toMatchObject({ type: 'bank', bankCode: '058', accountNumber: '0123456789', category: 'scam', reporterUserId: -777 })
+})
+
+test('business categories and the email-link status are plain reads for the signed-in person', async () => {
+  const token = await activate()
+  calls = []
+  await call({ action: 'business-categories', address: ME, token })
+  await call({ action: 'kyc-link-status', address: ME, token })
+  expect(calls.some(c => c.method === 'GET' && c.url.endsWith('/global/business-categories'))).toBe(true)
+  expect(calls.some(c => c.method === 'GET' && c.url.endsWith('/kyc/link/status/-777'))).toBe(true)
+})

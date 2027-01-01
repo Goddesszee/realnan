@@ -200,6 +200,12 @@ export const attemptIsOpen = (e: unknown): boolean => !(e instanceof CustomerErr
 
 export const money = (n: number | undefined) => `$${(Number(n) || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+/** Reports a recipient the person believes is fraudulent to Proxim's shared fraud registry. Moves no money. */
+export type ReportCategory = 'scam' | 'impersonation' | 'phishing' | 'non_delivery' | 'unauthorized' | 'investment_fraud' | 'other'
+export async function reportRecipient(address: string, a: { type: 'bank'; bankCode: string; accountNumber: string; accountName?: string; category: ReportCategory; description?: string; reference?: string }): Promise<void> {
+  await callCustomer(address, 'risk-report', { ...a })
+}
+
 /** Pays a Nigerian bank from the person's NAN balance with their PIN. The same attemptId can be retried safely: it never pays twice. */
 export interface BalancePayoutArgs {
   institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string

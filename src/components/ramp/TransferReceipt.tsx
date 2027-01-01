@@ -22,6 +22,7 @@ export function describeTransfer(o: RampOrder): { title: string; pill: string; t
     case 'refunding': return { title: 'Refund on its way', pill: 'Refund in progress', tone: 'bad', step: 0 }
     case 'refunded': return { title: 'Refunded', pill: 'Refunded to your wallet', tone: 'bad', step: 0 }
     case 'expired': return { title: 'Expired', pill: 'Nothing was sent', tone: 'bad', step: 0 }
+    case 'cancelled': return { title: 'Transfer cancelled', pill: 'Cancelled before it was processed', tone: 'bad', step: 0 }
     default: return { title: 'Transfer failed', pill: 'Failed', tone: 'bad', step: 0 }
   }
 }

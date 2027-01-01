@@ -1117,7 +1117,7 @@ test('African accounts open free with nothing to agree to; every other account n
   const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
   store.delete(acctKey)
   // naira, Kenyan shilling, Ghana cedi and Tanzanian shilling: no agreement, no credit, no fee, no monthly charge
-  for (const currency of ['KES', 'GHS', 'TZS']) {
+  for (const currency of ['TZS']) {
     const free = await call({ action: 'global-account-open', address: ME, token, currency })
     expect(free.code).toBe(200); expect(opens(currency)).toBe(1)
     expect(store.get(`acctsub:personal:-777:${currency}`)).toBeUndefined()
@@ -1125,7 +1125,15 @@ test('African accounts open free with nothing to agree to; every other account n
   // every account outside Africa still carries the fees
   const unpaid = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
   expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(unpaid.body?.payUsd).toBe(1); expect(opens('USD')).toBe(0)
-  for (const currency of ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN']) {
+  // The partner pauses Kenyan and Ghanaian accounts, and offers Mexican ones to businesses only: refused before anything is charged.
+  const paused = UNAVAILABLE_ACCOUNT_CURRENCIES.splice(0, UNAVAILABLE_ACCOUNT_CURRENCIES.length, 'KES', 'GHS')
+  try {
+    for (const currency of ['KES', 'GHS', 'MXN']) {
+      const no = await call({ action: 'global-account-open', address: ME, token, currency })
+      expect(no.code).toBe(400); expect(no.body?.code).toBe('currency_unavailable'); expect(opens(currency)).toBe(0)
+    }
+  } finally { UNAVAILABLE_ACCOUNT_CURRENCIES.splice(0, UNAVAILABLE_ACCOUNT_CURRENCIES.length, ...paused) }
+  for (const currency of ['USD', 'GBP', 'EUR', 'CAD', 'AED']) {
     store.set(acctKey, 1_000_000)
     const ok = await call({ action: 'global-account-open', address: ME, token, currency, agree: true, attemptId: `o${currency}`.padEnd(20, 'x') })
     expect(ok.code).toBe(200); expect(opens(currency)).toBe(1)

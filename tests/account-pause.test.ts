@@ -12,7 +12,7 @@ test('the global naira account is paused for now; every other account stays open
   for (const c of ['KES', 'GHS', 'TZS', 'USD', 'GBP', 'EUR', 'CAD', 'AED', 'MXN']) expect(accountCurrencyOpen(c)).toBe(true)
 })
 
-test('the shipped list pauses only NGN', async () => {
+test('the shipped list pauses the global naira account, and KES and GHS (paused by the partner)', async () => {
   const src = await Bun.file(new URL('../src/lib/account-currencies.ts', import.meta.url)).text()
-  expect(src).toContain("UNAVAILABLE_ACCOUNT_CURRENCIES: string[] = ['NGN']")
+  expect(src).toContain("UNAVAILABLE_ACCOUNT_CURRENCIES: string[] = ['NGN', 'KES', 'GHS']")
 })

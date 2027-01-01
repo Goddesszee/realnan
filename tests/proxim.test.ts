@@ -1,6 +1,6 @@
 import { test, expect, beforeEach, afterEach } from 'bun:test'
 import crypto from 'crypto'
-import { proximRequest, verifyProximWebhook, ProximError, isMoneyMoving } from '../api/_proxim'
+import { proximRequest, verifyProximWebhook, verifyProximWebhookV2, verifyProximDelivery, ProximError, isMoneyMoving } from '../api/_proxim'
 
 const KEY = 'prx_test_abc123'
 const realFetch = globalThis.fetch
@@ -210,4 +210,42 @@ test('the balance reply\'s pending conversions are read safely: clean currencies
   expect(out[0]).toMatchObject({ currency: 'EUR', amountUsd: 127.5, inReview: true, actionNeeded: true, rfiId: 'rfi_9' })
   expect(out[1]).toMatchObject({ currency: 'USD', amountUsd: 10, inReview: false, actionNeeded: false })
   expect(readPendingConversions(undefined)).toEqual([])
+})
+
+const NOW = 1_800_000_000
+const signV2 = (raw: string, t: number, key = KEY) =>
+  `t=${t},v1=${crypto.createHmac('sha256', crypto.createHash('sha256').update(key.trim()).digest('hex')).update(`${t}.${raw}`).digest('hex')}`
+
+test('webhook signature V2: the timestamp is part of what is signed, and a stale or altered delivery is refused', () => {
+  const raw = '{"id":"wh_1","event":"deposit.completed"}'
+  expect(verifyProximWebhookV2(Buffer.from(raw), signV2(raw, NOW), KEY, NOW)).toBe(true)
+  expect(verifyProximWebhookV2(Buffer.from(raw), signV2(raw, NOW - 299), KEY, NOW)).toBe(true)
+  expect(verifyProximWebhookV2(Buffer.from(raw), signV2(raw, NOW - 301), KEY, NOW)).toBe(false)
+  expect(verifyProximWebhookV2(Buffer.from(raw), signV2(raw, NOW + 301), KEY, NOW)).toBe(false)
+  // the same body signed for another moment, or a body changed by a byte, does not pass
+  const sig = signV2(raw, NOW)
+  expect(verifyProximWebhookV2(Buffer.from(raw + ' '), sig, KEY, NOW)).toBe(false)
+  expect(verifyProximWebhookV2(Buffer.from(raw), sig.replace(`t=${NOW}`, `t=${NOW + 1}`), KEY, NOW)).toBe(false)
+  expect(verifyProximWebhookV2(Buffer.from(raw), signV2(raw, NOW, 'prx_test_other'), KEY, NOW)).toBe(false)
+  expect(verifyProximWebhookV2(Buffer.from(raw), undefined, KEY, NOW)).toBe(false)
+  expect(verifyProximWebhookV2(Buffer.from(raw), 't=abc,v1=zz', KEY, NOW)).toBe(false)
+})
+
+test('a V2 header is the only check while it is present; the older signature is used only when there is no V2 header', () => {
+  const raw = '{"event":"payout.completed"}'
+  const legacy = sign(raw)
+  expect(verifyProximDelivery(Buffer.from(raw), { legacy }, KEY, NOW)).toBe(true)
+  expect(verifyProximDelivery(Buffer.from(raw), { v2: signV2(raw, NOW), legacy: 'bad' }, KEY, NOW)).toBe(true)
+  // a captured body-only signature cannot be paired with a stale or forged V2 header
+  expect(verifyProximDelivery(Buffer.from(raw), { v2: signV2(raw, NOW - 3600), legacy }, KEY, NOW)).toBe(false)
+  expect(verifyProximDelivery(Buffer.from(raw), { v2: 't=1,v1=' + '0'.repeat(64), legacy }, KEY, NOW)).toBe(false)
+})
+
+test('a rotated whsec_ secret signs V2 too', () => {
+  process.env.PROXIM_WEBHOOK_SECRET = 'whsec_rotated123'
+  try {
+    const raw = '{"event":"developer.ping"}'
+    const v1 = crypto.createHmac('sha256', 'whsec_rotated123').update(`${NOW}.${raw}`).digest('hex')
+    expect(verifyProximWebhookV2(Buffer.from(raw), `t=${NOW},v1=${v1}`, KEY, NOW)).toBe(true)
+  } finally { delete process.env.PROXIM_WEBHOOK_SECRET }
 })

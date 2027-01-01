@@ -64,7 +64,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
 
       {acct && !hideRest && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: accountOnly ? '2px 14px' : '4px 16px' }}>
-          {(acct.pending || !accountOnly) && <div style={{ padding: accountOnly ? '8px 0 0' : '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${cur} to this account to add money.`}</div>}
+          {(acct.pending || !accountOnly) && <div style={{ padding: accountOnly ? '8px 0 0' : '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'The bank is still reviewing your identity. Your account details will appear here as soon as it is active, and nobody should be sent them before then.' : `Send ${cur} to this account to add money.`}</div>}
           {acct.rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: accountOnly ? '7px 0' : '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
@@ -79,9 +79,9 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held, acc
         </div>
       )}
 
-      {acct && !hideRest && <ReceiveFeeNote C={C} code={code} />}
+      {acct && !acct.pending && !hideRest && <ReceiveFeeNote C={C} code={code} />}
 
-      {acct && !hideRest && (
+      {acct && !acct.pending && !hideRest && (
         <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"
           style={{ width: '100%', height: accountOnly ? 46 : 52, marginTop: accountOnly ? 10 : 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Copy size={16} /> Copy formatted bank details

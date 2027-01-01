@@ -80,7 +80,8 @@ export function readSmartResolve(data: unknown): { matches: SmartMatch[]; candid
   return { matches, candidates: candidates.slice(0, 8) }
 }
 
-export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
+/** `cancelled` is a payment Proxim cancelled before it was processed (`cancelled_before_processing`): the money did not leave its account. It is not a failed payout, and it is never sent again on its own. */
+export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed' | 'cancelled'
 
 export interface RampOrder {
   id: string
@@ -112,6 +113,7 @@ export function phaseOf(status: unknown): RampPhase {
   const s = String(status ?? '').toLowerCase()
   // "unpaid", "partially_paid" and "incomplete" contain a paid word but mean the payout has not been made.
   if (/un[_ -]?paid|not[_ -]?(paid|complete)|in[_ -]?complete|partial/.test(s)) return 'awaiting_deposit'
+  if (/cancel/.test(s)) return 'cancelled'
   if (/refunding/.test(s)) return 'refunding'
   if (/refund|revers/.test(s)) return 'refunded'
   if (/complete|paid|success|settled|disburs|deliver/.test(s)) return 'paid'

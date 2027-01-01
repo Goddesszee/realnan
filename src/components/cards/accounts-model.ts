@@ -25,15 +25,17 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
     const raw = a.currency.toUpperCase()
     const code = raw === 'NGN' && out.some(o => o.code === 'NGN' && o.rows.some(([k]) => k === 'Account number') && !o.global) ? 'NGN2' : raw
     const hasDetails = !!(a.accountNumber || a.iban || a.routingNumber || a.sortCode)
-    const pending = !hasDetails && /pend|process|review|creat/i.test(a.status ?? '')
+    // An account the bank is still reviewing is pending even when some details already came back: its coordinates are never shown or shared until it is active.
+    const inReview = /pend|process|review|creat|inactive|submitted|await/i.test(a.status ?? '')
+    const pending = inReview || (!hasDetails && /pend|process|review|creat/i.test(a.status ?? ''))
     const entry: Acct = {
       code, global: true, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined, pending: pending || undefined,
-      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).filter(([k]) => !INTERNAL_ROW.test(k.trim())).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
+      rows: inReview ? [] : rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).filter(([k]) => !INTERNAL_ROW.test(k.trim())).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
     }
     // Two accounts for one currency (for example the naira account and a second NGN one): an account with details replaces one without, and an empty one never replaces one with details.
     const at = out.findIndex(o => o.code === code)
     if (at === -1) out.push(entry)
-    else if (hasDetails || out[at].pending) out[at] = entry
+    else if ((hasDetails && !inReview) || out[at].pending) out[at] = entry
   }
   return out
 }

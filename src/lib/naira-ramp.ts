@@ -32,7 +32,7 @@ export async function fetchRampStatus(): Promise<RampStatus> {
 
 // ── "Send to bank": USDC in, naira in any Nigerian bank account out ───────────
 
-export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
+export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed' | 'cancelled'
 
 export interface RampOrder {
   id: string
@@ -159,7 +159,8 @@ export function phaseLabel(p: RampPhase): string {
     case 'refunded': return 'Refunded to your wallet'
     case 'expired': return 'Expired. Nothing was sent'
     case 'failed': return 'The payout failed. If USDC left your wallet, contact support'
+    case 'cancelled': return 'Cancelled before it was processed. Contact support before trying again, and give them the order number'
   }
 }
 
-export const isFinalPhase = (p: RampPhase): boolean => p === 'paid' || p === 'refunded' || p === 'expired' || p === 'failed'
+export const isFinalPhase = (p: RampPhase): boolean => p === 'paid' || p === 'refunded' || p === 'expired' || p === 'failed' || p === 'cancelled'

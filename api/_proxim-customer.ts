@@ -31,10 +31,10 @@ import { INBOUND_FEES, isFeeAbsorbed, parseInboundFees, type InboundFee } from '
 import { partnerFees } from './_proxim-fees.js'
 import { readRefunds } from './_proxim-refunds.js'
 import { ngnHeld } from '../src/lib/held-pockets.js'
-import { checkRecipient, type RiskTarget, type RiskVerdict } from './_proxim-risk.js'
+import { checkRecipient, reportRecipient, REPORT_CATEGORIES, type ReportCategory, type RiskTarget, type RiskVerdict } from './_proxim-risk.js'
 import { amountRuleError, railNotForBusiness, recipientRuleError } from '../src/lib/payout-rules.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
-import { accountCurrencyOpen, accountIsFree, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
+import { accountCurrencyOpen, accountIsFree, accountUnavailableText, FREE_ACCOUNT_CURRENCIES } from '../src/lib/account-currencies.js'
 import { ACCT_FEE_CURRENCIES, ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { collectDueFees } from './_acct-fee-collect.js'
 import { collectOwedReceiveFees, recordOwedReceiveFee } from './_receive-fee.js'
@@ -118,6 +118,10 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
     // `patchWith` tells the screen which check to patch (only the missing fields are sent, the check is never posted again).
     const patchWith = patchTargetFor(err.fields)
     return fail(res, 422, err.code, `${err.message.replace(/\s*\([^)]*\)\s*$/, '')}${need}`.trim(), { validations: err.fields ?? [], retry: false, ...(patchWith ? { patchWith } : {}) })
+  }
+  // Proxim ties an Idempotency-Key to the exact request: the same key with a different amount or recipient is refused. Nothing moved; a new attempt starts clean.
+  if (err.status === 409 && err.code === 'idempotency_key_reused') {
+    return fail(res, 409, 'idempotency_key_reused', 'This attempt was already used with different details. Nothing was sent. Please start again.', { retry: false })
   }
   // A person who already has a Proxim identity can prove it with an email code instead of starting over.
   if (err.status === 409 && (err.code === 'identity_already_exists' || err.canLinkWithOtp)) {
@@ -1779,7 +1783,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const again = await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null)
             if (again?.accounts) list = again.accounts.map((a, i) => { if (!isObj(a)) return a; const n = readGlobalAccount(a, i); const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_')))); return { ...a, ...found } })
           }
-          const stillMissing = out.pending?.currencies.filter(cur => accountCurrencyOpen(cur) && !list.some(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase() === cur)) ?? []
+          const stillMissing = out.pending?.currencies.filter(cur => accountCurrencyOpen(cur, kind) && !list.some(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase() === cur)) ?? []
           if (out.pending && stillMissing.length) provisioning = { currencies: stillMissing, nextAt: out.pending.nextAt }
         }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
@@ -1842,7 +1846,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'global-account-open': {
         const currency = str(b.currency, 3).toUpperCase()
         // A currency that cannot be opened for now is refused before anything is charged.
-        if (!accountCurrencyOpen(currency)) return fail(res, 400, 'currency_unavailable', `${currency} accounts are not available right now. Please check back soon.`)
+        if (!accountCurrencyOpen(currency, kind)) return fail(res, 400, 'currency_unavailable', accountUnavailableText(currency, kind))
         // There are two naira accounts from two different providers: the dedicated one (BVN or NIN only, its own flow on the Nigerian account screen) and the
         // global NGN one a fully verified person (photo ID) gets here with the other currencies. A person gets only one of them (the first route wins), see below.
         if (!['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
@@ -2251,6 +2255,22 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`rk:${uid}`, 60, 3600))) return res.status(200).json({ success: true, ...({ checked: false, flagged: false } satisfies RiskVerdict) })
         return res.status(200).json({ success: true, ...(await checkRecipient(target)) })
       }
+      // A person reports a recipient they believe is fraudulent to Proxim's shared fraud registry. It moves no money, and it is made as this person.
+      case 'risk-report': {
+        const type = str(b.type, 12), category = str(b.category, 20) as ReportCategory
+        let target: RiskTarget | null = null
+        if (type === 'bank' && /^\d{10}$/.test(str(b.accountNumber, 10)) && str(b.bankCode, 12)) target = { type, bankCode: str(b.bankCode, 12), accountNumber: str(b.accountNumber, 10), ...(str(b.accountName, 120) ? { accountName: str(b.accountName, 120) } : {}) }
+        else if (type === 'crypto' && str(b.address, 100).length >= 20) target = { type, address: str(b.address, 100) }
+        else if (type === 'email' && /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(str(b.email, 254))) target = { type, email: str(b.email, 254) }
+        if (!target || !(REPORT_CATEGORIES as readonly string[]).includes(category)) return fail(res, 400, 'bad_request', 'Choose what happened and enter the account you are reporting.')
+        if (!(await allow(`rr:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many reports. Please try again later.')
+        const ok = await reportRecipient(target, { category, description: str(b.description, 500), reporterUserId: gid, reference: str(b.reference, 80) })
+        return ok ? res.status(200).json({ success: true }) : fail(res, 502, 'report_not_sent', 'The report could not be sent right now. Please try again later.')
+      }
+      // The list of business category codes a sole trader picks from when verifying as a business. Read-only.
+      case 'business-categories': return res.status(200).json(await get('/global/business-categories'))
+      // Which verified Proxim accounts this person has linked with an email code, and their check status. Only ever this person's own link.
+      case 'kyc-link-status': return res.status(200).json(await get(`/kyc/link/status/${encodeURIComponent(String(uid))}`))
       // Deposits the receiving bank's fee swallowed (nothing was credited), and whether Nαn's own fee is waiting, so the app can say why money is not here.
       case 'credit-notes': {
         const kv = getRedis()
@@ -2351,6 +2371,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json({ success: true, order: out.order })
       }
       case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
+      // Whether the banking partner can take payouts in each currency right now, and how long to wait when it cannot. Read-only.
+      case 'payout-corridor-status': return res.status(200).json(await get('/global/corridors/status'))
       case 'payout-quote': {
         const p = payoutBase(b)
         if (typeof p === 'string') return fail(res, 400, 'bad_request', p)

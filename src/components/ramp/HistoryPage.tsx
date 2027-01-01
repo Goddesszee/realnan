@@ -6,9 +6,9 @@ import { BankLogo } from './BankLogo'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)', BDR = 'var(--nan-bdr)', TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
-const tone = (p: RampPhase) => (p === 'paid' ? '#10B981' : p === 'refunded' || p === 'expired' || p === 'failed' || p === 'refunding' ? '#EF4444' : 'var(--nan-blue)')
+const tone = (p: RampPhase) => (p === 'paid' ? '#10B981' : p === 'refunded' || p === 'expired' || p === 'failed' || p === 'refunding' || p === 'cancelled' ? '#EF4444' : 'var(--nan-blue)')
 /** Sent is green, failed and refunded are red, anything still on its way is blue. */
-const BADGE: Record<RampPhase, string> = { paid: 'Sent', processing: 'Paying', awaiting_deposit: 'Pending', refunding: 'Refunding', refunded: 'Refunded', expired: 'Expired', failed: 'Failed' }
+const BADGE: Record<RampPhase, string> = { paid: 'Sent', processing: 'Paying', awaiting_deposit: 'Pending', refunding: 'Refunding', refunded: 'Refunded', expired: 'Expired', failed: 'Failed', cancelled: 'Cancelled' }
 const fmt0 = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 0 })
 
 export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (o: RampOrder) => void }) {

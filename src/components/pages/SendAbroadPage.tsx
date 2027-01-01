@@ -9,7 +9,7 @@ import { FlagBadge } from '../ui/FlagBadge'
 import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
-  describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText,
+  corridorNotice, describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText, readCorridorStatus, type CorridorState,
   type PayoutCurrency, type PayoutPhase, type PayoutQuote, type PayoutRail,
 } from '../../lib/proxim-payouts'
 import { currencyFlag } from '../../lib/display-currency'
@@ -64,6 +64,9 @@ export function SendAbroadPage() {
 
   const rail: PayoutRail | undefined = cur?.rails.find(r => r.railKey === railKey) ?? cur?.rails[0]
 
+  const [corridors, setCorridors] = useState<Record<string, CorridorState>>({})
+  const paused = cur ? corridorNotice(cur.code, corridors[cur.code]) : ''
+
   const refreshBalance = useCallback(() => {
     if (!address) return
     callCustomer<{ arcUsdc: number; portfolio?: { totalUsd?: number } }>(address, 'balance').then(r => setBalance(Number.isFinite(Number(r.portfolio?.totalUsd)) ? Number(r.portfolio?.totalUsd) : r.arcUsdc)).catch(() => setBalance(null))
@@ -75,6 +78,8 @@ export function SendAbroadPage() {
     callCustomer(address, 'payout-corridors')
       .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
       .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
+    // Whether the banking partner is taking payouts in each currency right now. A reply that cannot be read blocks nothing.
+    callCustomer(address, 'payout-corridor-status').then(r => { if (on) setCorridors(readCorridorStatus(r)) }).catch(() => undefined)
     callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
       .catch(() => undefined)
@@ -259,7 +264,8 @@ export function SendAbroadPage() {
 
           {ruleProblem && amount && <Err text={ruleProblem} />}
           {error && <Err text={error} />}
-          <Btn onClick={() => void getQuote()} disabled={busy || !amountOk || missing}>{busy ? 'Getting the price…' : 'See the cost'}</Btn>
+          {paused && <Err text={paused} />}
+          <Btn onClick={() => void getQuote()} disabled={busy || !amountOk || missing || !!paused}>{busy ? 'Getting the price…' : 'See the cost'}</Btn>
         </>
       )}
 
@@ -304,7 +310,7 @@ export function SendAbroadPage() {
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.12)' }}>
-              {phase === 'done' ? <Check size={28} color={GREEN} /> : phase === 'failed' || phase === 'refunded' ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
+              {phase === 'done' ? <Check size={28} color={GREEN} /> : phase === 'failed' || phase === 'refunded' || phase === 'cancelled' ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 22, fontWeight: 600 }}>{cur.code} {fmt(Number(amount))}</div>
             <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{phaseText[phase]}</div>
