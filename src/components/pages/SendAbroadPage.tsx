@@ -214,11 +214,10 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
       if (c.name && c.name.trim().toUpperCase() !== c.code) return c.name
       try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(c.code) ?? c.code } catch { return c.code }
     }
-    return page('',
+    return page('Which currency do they get?',
       <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div role="heading" aria-level={1} style={{ margin: '2px 0 0', fontSize: 'clamp(30px, 5.4dvh, 40px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Which currency<br />do they get?</div>
         {/* The pill draws the fill; the field inside stays bare. */}
-        <label style={{ margin: 'clamp(12px, 2.6dvh, 24px) 0', flexShrink: 0, height: 52, borderRadius: 26, background: '#EDF0F8', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+        <label style={{ margin: '6px 0 clamp(12px, 2.4dvh, 20px)', flexShrink: 0, height: 52, borderRadius: 26, background: '#EDF0F8', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
           <Search size={22} color="#525C74" aria-hidden style={{ flexShrink: 0 }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency or code" aria-label="Search currency or code" autoComplete="off" className="nan-bare-input"
             style={{ flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 18, color: '#0A0F24' }} />
