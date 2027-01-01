@@ -368,10 +368,16 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     const bankish = (f: { label: string }) => PLACE.test(f.label) || (/bank|branch/i.test(f.label) && !ACCOUNT_WORDS.test(f.label))
     const accountFields = rail.fields.filter(f => !bankish(f))
     const bankFields = rail.fields.filter(bankish)
-    const bare = { width: '100%', boxSizing: 'border-box', height: 30, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
+    const bare = { width: '100%', boxSizing: 'border-box', height: 26, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 17, color: '#0A0F24' } as const
+    // Inside "Their bank" the heading already says whose address it is, so the labels stay short enough to read.
+    const short = (label: string) => {
+      const t = label.replace(/^bank address\s*/i, '').replace(/^line ?1$/i, 'Street address').replace(/^line ?2$/i, 'Address line 2')
+      return t ? t[0].toUpperCase() + t.slice(1) : label
+    }
+    const fieldBox = { background: SOFT, borderRadius: 16, padding: '8px 14px' } as const
     const fieldRow = (f: (typeof rail.fields)[number]) => (
-      <div key={f.key} style={{ flex: 1, minWidth: 0, borderBottom: `1px solid ${LINE}`, padding: 'clamp(3px, 0.8dvh, 8px) 0 1px' }}>
-        <div style={{ fontSize: 13.5, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.required ? f.label : `${f.label} (optional)`}</div>
+      <div key={f.key} style={{ ...fieldBox, flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.required ? short(f.label) : `${short(f.label)} (optional)`}</div>
         {f.options
           ? <div style={{ marginTop: 3, marginBottom: 3 }}><PickerField title={f.label} placeholder="Choose" value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
           : <input value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} aria-label={f.label} autoComplete="off" className="nan-bare-input" style={bare} />}
@@ -386,31 +392,33 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
           const max = PLACE.test(f.label) ? 3 : 2
           const run = [f]
           while (fields[i + 1] && SHORT.test(fields[i + 1].label) && !fields[i + 1].options && run.length < max && (PLACE.test(fields[i + 1].label) === PLACE.test(f.label))) { i++; run.push(fields[i]) }
-          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 16 }}>{run.map(fieldRow)}</div>)
-        } else out.push(<div key={f.key} style={{ display: 'flex' }}>{fieldRow(f)}</div>)
+          out.push(<div key={`row-${run[0].key}`} style={{ display: 'flex', gap: 8, marginTop: 8 }}>{run.map(fieldRow)}</div>)
+        } else out.push(<div key={f.key} style={{ display: 'flex', marginTop: 8 }}>{fieldRow(f)}</div>)
       }
       return out
     }
     const head = (t: string) => <div style={{ margin: 'clamp(6px, 1.6dvh, 16px) 0 0', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{t}</div>
     const noteRow = (
-      <div style={{ borderBottom: `1px solid ${LINE}`, padding: 'clamp(3px, 0.8dvh, 8px) 0 1px' }}>
+      <div style={{ ...fieldBox, marginTop: 8 }}>
         <div style={{ fontSize: 13.5, color: MUTED }}>Note (optional)</div>
         <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
       </div>
     )
     return (
       <>
-        {page('Who gets it?',
+        {page('Send money',
           <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div>{chosenTag}</div>
-            <div style={{ marginTop: 8, fontSize: 16, color: MUTED }}>by {rail.label}</div>
+            <div style={{ ...fieldBox, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px' }}>
+              <span style={{ fontSize: 30, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
+              <span><b style={{ display: 'block', fontSize: 16 }}>{cur.code} · {cur.name}</b><span style={{ fontSize: 13, color: MUTED }}>by {rail.label}</span></span>
+            </div>
             {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
             {accountFields.length > 0 && <>{head(bankFields.length ? 'Their account' : 'Their details')}{renderGroup(accountFields)}</>}
             {bankFields.length > 0 && <>{head('Their bank')}{renderGroup(bankFields)}</>}
-            {bankFields.length === 0 ? <div style={{ marginTop: 6 }}>{noteRow}</div> : noteRow}
+            {noteRow}
             {error && <div style={{ marginTop: 14 }}><Err text={error} /></div>}
           </div>,
-          { back: () => { setStage('rail'); setError('') }, footer: <PageButton disabled={missing} onClick={() => { const problem = recipientRuleError(rail.railKey, values); setError(problem ?? ''); if (!problem) setStage('amount') }}>{missing ? 'Fill in their details' : 'Continue'}</PageButton> })}
+          { back: () => { setStage('rail'); setError('') }, footer: <PageButton disabled={missing} onClick={() => { const problem = recipientRuleError(rail.railKey, values); setError(problem ?? ''); if (!problem) setStage('amount') }}>{missing ? 'Fill in their details' : 'Continue →'}</PageButton> })}
         {verifySheet}
       </>
     )
