@@ -27,7 +27,7 @@ export function BusinessWalletStep({ bw, onSkip, withSetupSheet }: { bw: ReturnT
         {onSkip && <button onClick={onSkip} style={{ marginTop: 10, border: 'none', background: 'none', color: 'var(--nan-text3)', fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', minHeight: 40 }}>Do this later</button>}
       </div>
       {withSetupSheet && bw.setupOpen && (
-        <Sheet title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
+        <Sheet full title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
           <CircleEmailLogin mode="business" onSuccess={() => { const w = cachedBusinessWallet(); if (w) bw.onSetupDone(w) }} />
         </Sheet>
       )}

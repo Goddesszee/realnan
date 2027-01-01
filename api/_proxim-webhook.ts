@@ -1,16 +1,15 @@
 /**
  * api/_proxim-webhook.ts - Proxim webhook receiver for Vercel (reached through /api/misc?route=proxim-webhook).
  *
- * Verifies X-Proxim-Signature-V2 (t=<unix>,v1=HMAC-SHA256 of "<t>.<raw body>", within 5 minutes of now) when it is sent, else the older
- * X-Proxim-Signature (HMAC-SHA256 over the raw body), keyed by the rotated whsec_ secret or SHA-256(PROXIM_API_KEY.trim()),
- * constant-time, before anything is stored. Verified events are kept in Redis (`proxim:events`, newest first,
+ * Verifies X-Proxim-Signature (HMAC-SHA256 over the raw body, keyed by SHA-256(PROXIM_API_KEY.trim()),
+ * constant-time) before anything is stored. Verified events are kept in Redis (`proxim:events`, newest first,
  * last 100) and repeat deliveries of the same X-Proxim-Delivery id are acknowledged once.
  * Without Redis the event is still verified and acknowledged, just not kept.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { alertProximEvent } from './_nan-bot.js'
-import { proximConfigured, verifyProximDelivery } from './_proxim.js'
+import { proximConfigured, verifyProximWebhook, verifyProximWebhookV2 } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
 import { autoSweepForEvent, issueNairaAccountFor, openAfricanAccountsFor, SWEEP_EVENTS, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
@@ -187,7 +186,23 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
 
   const header = (n: string) => { const v = req.headers[n]; return Array.isArray(v) ? v[0] : v }
   const candidates = await bodyCandidates(req)
-  const raw = candidates.find(c => verifyProximDelivery(c, { v2: header('x-proxim-signature-v2'), legacy: header('x-proxim-signature') }))
+  // Proxim signs every delivery with X-Proxim-Signature-V2 (timestamp + body). It is the check that stops a captured delivery being sent again, so it wins
+  // whenever the header is there. The legacy header signs the body only: it is accepted only when V2 is absent and PROXIM_WEBHOOK_REQUIRE_V2 is not set.
+  const v2 = header('x-proxim-signature-v2')
+  let raw: Buffer | undefined
+  let v2Checked = false
+  if (v2) {
+    v2Checked = true
+    let stale = false
+    for (const c of candidates) {
+      const r = verifyProximWebhookV2(c, v2)
+      if (r === 'ok') { raw = c; break }
+      if (r === 'stale') stale = true
+    }
+    if (!raw && stale) return res.status(400).json({ success: false, code: 'stale_timestamp', error: 'Webhook is older than 5 minutes.' })
+  } else if (process.env.PROXIM_WEBHOOK_REQUIRE_V2 !== '1' && process.env.PROXIM_WEBHOOK_REQUIRE_V2 !== 'on') {
+    raw = candidates.find(c => verifyProximWebhook(c, header('x-proxim-signature')))
+  }
   if (!raw) return res.status(401).json({ success: false, code: 'invalid_signature', error: 'Webhook signature did not match.' })
 
   let payload: unknown
@@ -204,7 +219,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   const replay = header('x-proxim-replay') === 'true'
   const when = typeof env.timestamp === 'string' ? Date.parse(env.timestamp) : NaN
   // The envelope's timestamp is inside the signed body, so a stale first delivery is a captured one being sent again.
-  if (attempt === 1 && !replay && Number.isFinite(when) && Math.abs(Date.now() - when) > MAX_AGE_MS) {
+  if (!v2Checked && attempt === 1 && !replay && Number.isFinite(when) && Math.abs(Date.now() - when) > MAX_AGE_MS) {
     return res.status(400).json({ success: false, code: 'stale_timestamp', error: 'Webhook is older than 5 minutes.' })
   }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { PageShell } from '../ui/PageShell'
 import { useGoBack } from '../../hooks/useGoBack'
+import { NotificationsMenu } from '../pages/NotificationsPage'
 
 /** Views that get the blue page header from the shell. noBack marks the main tabs. */
 export const FRAMED_VIEWS: Record<string, { title: string; noBack?: boolean }> = {
@@ -35,5 +36,5 @@ export function FramedView({ view, children }: { view: string; children: ReactNo
   const goBack = useGoBack(view)
   const f = FRAMED_VIEWS[view]
   if (!f) return <>{children}</>
-  return <PageShell title={f.title} noBack={f.noBack} onBack={goBack} hideInnerTitle>{children}</PageShell>
+  return <PageShell title={f.title} noBack={f.noBack} onBack={goBack} action={view === 'notifications' ? <NotificationsMenu /> : undefined} hideInnerTitle>{children}</PageShell>
 }

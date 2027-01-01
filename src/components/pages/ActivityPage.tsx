@@ -102,7 +102,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
@@ -269,7 +269,7 @@ export function ActivityPage() {
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, margin: 0 }}>Transactions</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, margin: 0 }}>Transactions</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => { setSearching(v => !v); if (searching) setSearch('') }} aria-label="Search" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Search size={16} /></button>
           <button onClick={handleRefresh} disabled={refreshing} aria-label="Refresh" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: refreshing ? 'default' : 'pointer', opacity: refreshing ? 0.6 : 1 }}>

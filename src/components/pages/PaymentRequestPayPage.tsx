@@ -255,7 +255,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
           </div>
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 10, padding: '8px 14px', width: '100%', textAlign: 'center' }}>
             <div style={{ fontSize: 10, color: '#1259F5', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', fontFamily: MONO }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', fontVariantNumeric: 'tabular-nums' }}>
               {fmt(req.amount)} {req.currency}
             </div>
           </div>

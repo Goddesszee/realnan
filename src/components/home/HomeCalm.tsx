@@ -192,7 +192,6 @@ export function HomeCalm(p: Props) {
           <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
-            <div style={{ marginTop: 14 }} />
             <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
             <div style={{ marginTop: 14 }}>

@@ -11,7 +11,8 @@ import path from 'path'
 import fs from 'fs'
 import { createGatewayMiddleware } from '@circle-fin/x402-batching/server'
 import { verifyArcTx, TX_HASH_RE } from '../api/_txverify.js'
-import { createProximRouter, proximWebhook } from './proxim.js'
+import { createProximRouter } from './proxim.js'
+import { handleProximWebhook } from '../api/_proxim-webhook.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { handleProximOfframp } from '../api/_proxim-offramp.js'
 import { handleProximOnramp } from '../api/_proxim-onramp.js'
@@ -60,13 +61,21 @@ function debouncedSave(name: string, data: unknown) {
 }
 
 const app = express()
+// Behind Railway's proxy, req.ip must be the visitor's address or every visitor shares one rate-limit bucket.
+app.set('trust proxy', 1)
 const PORT = Number(process.env.PORT ?? 3001)
 
 const allowedOrigin = process.env.ALLOWED_ORIGIN ?? '*'
 // With no ALLOWED_ORIGIN set, no other website gets CORS access (the app is served from this same server). A wildcard with cookies is never sent.
 app.use(cors({ origin: allowedOrigin === '*' ? false : allowedOrigin, credentials: true }))
 // Proxim webhooks are signed over the exact raw bytes, so this route must see the body before express.json().
-app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), proximWebhook)
+app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
+  // The same receiver as Vercel: fees, sweeps, refunds, card and push handling all run here too.
+  Promise.resolve(handleProximWebhook(req as unknown as VercelRequest, res as unknown as VercelResponse)).catch((e: unknown) => {
+    console.error('[proxim-webhook]', e instanceof Error ? e.message : e)
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Webhook handling failed.' })
+  })
+})
 app.use(express.json({ limit: '5mb' }))
 // NAN BOT: Telegram calls this with each message sent to the bot (secret header + owner chat checked inside).
 app.post('/api/nanbot', (req, res) => { void handleBotWebhook(req, res) })
@@ -1932,7 +1941,7 @@ async function claimRewards(wallet: string, key: string, res: express.Response):
         outputs: [{ name: '', type: 'bool' }],
       }] as const
 
-      const chainId = Number(process.env.ARC_MAINNET_CHAIN_ID ?? 1478)
+      const chainId = Number(process.env.ARC_MAINNET_CHAIN_ID ?? 5042)
       const arcChain = {
         id: chainId, name: 'Arc',
         nativeCurrency: { name: 'USD Coin', symbol: 'USDC', decimals: 18 },

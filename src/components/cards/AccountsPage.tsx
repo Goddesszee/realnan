@@ -106,20 +106,20 @@ export function AccountsPage() {
       </div>
 
       {open === 'all' && (
-        <Sheet title="All accounts" onClose={() => setOpen(null)}>
+        <Sheet full title="All accounts" onClose={() => setOpen(null)}>
           {accts.length === 0 && <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>No accounts yet.</div>}
           {accts.map((a, i) => <div key={a.code} style={{ borderTop: i ? '1px solid var(--nan-bdr)' : 'none', paddingTop: i ? 10 : 0 }}><Details a={a} /></div>)}
           {state === 'ready' && needGlobal && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => setOpen('global')}>Get USD, GBP and EUR accounts</Btn></div>}
         </Sheet>
       )}
       {open === 'fund' && cur && (
-        <Sheet title={`Fund ${cur.code}`} onClose={() => setOpen(null)}>
+        <Sheet full title={`Fund ${cur.code}`} onClose={() => setOpen(null)}>
           <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 8 }}>Send money to this account:</div>
           <Details a={cur} />
         </Sheet>
       )}
       {open === 'global' && (
-        <Sheet title="USD, GBP and EUR accounts" onClose={() => { setOpen(null); void load() }}>
+        <Sheet full title="USD, GBP and EUR accounts" onClose={() => { setOpen(null); void load() }}>
           <GlobalAccounts address={address} />
         </Sheet>
       )}

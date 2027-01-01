@@ -77,7 +77,7 @@ export function BusinessDashboard() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
         <RoundBack onClick={goBack} />
         <div>
-          <div style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Revenue, invoices & payment links</div>
         </div>
       </div>

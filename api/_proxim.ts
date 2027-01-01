@@ -300,31 +300,33 @@ export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: s
   })
 }
 
-/** Proxim's V2 signatures are only good for this long (5 minutes either side of our clock), so a captured delivery cannot be sent again later. */
-export const WEBHOOK_TOLERANCE_SEC = 5 * 60
+/** Proxim rejects a V2 timestamp more than 5 minutes from our clock (their webhook docs). */
+export const WEBHOOK_TOLERANCE_SECONDS = 300
 
 /**
- * Proxim's current signature, `X-Proxim-Signature-V2: t=<unix seconds>,v1=<hex>`: v1 is the HMAC-SHA256 of `<t>.<exact raw body>` under the active
- * signing secret (a rotated `whsec_...` one, or SHA-256(API key)). True only when the timestamp is within five minutes of `nowSec` and v1 matches,
- * compared in constant time. Retries and replays are signed again with a fresh timestamp, so the same check holds for every attempt.
+ * Checks `X-Proxim-Signature-V2: t=<unix_seconds>,v1=<hex>`, where v1 is HMAC-SHA256 of `<t>.<exact raw body>`. Same keys as the legacy check
+ * (the `whsec_...` secret from `PROXIM_WEBHOOK_SECRET`, and always SHA-256(apiKey.trim())). Retries and manual replays are re-signed with a fresh
+ * `t`, so the freshness rule applies to every attempt.
+ * Answers 'ok', 'stale' (valid signature, timestamp too old or too far ahead) or 'bad' (missing, malformed or wrong signature).
  */
-export function verifyProximWebhookV2(rawBody: Buffer | string, headerV2: string | undefined, apiKey: string = proximKey(), nowSec = Math.floor(Date.now() / 1000)): boolean {
-  if (!headerV2) return false
-  const parts = Object.fromEntries(String(headerV2).split(',').map(p => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] }))
-  const t = Number(parts.t), v1 = String(parts.v1 ?? '').toLowerCase()
-  if (!Number.isInteger(t) || t <= 0 || Math.abs(nowSec - t) > WEBHOOK_TOLERANCE_SEC || !/^[0-9a-f]{64}$/.test(v1)) return false
+export function verifyProximWebhookV2(rawBody: Buffer | string, v2Header: string | undefined, apiKey: string = proximKey(), nowMs: number = Date.now()): 'ok' | 'stale' | 'bad' {
+  if (!v2Header) return 'bad'
+  const parts = new Map<string, string>()
+  for (const piece of String(v2Header).split(',')) {
+    const i = piece.indexOf('=')
+    if (i > 0) parts.set(piece.slice(0, i).trim().toLowerCase(), piece.slice(i + 1).trim())
+  }
+  const t = parts.get('t') ?? '', v1 = (parts.get('v1') ?? '').toLowerCase()
+  if (!/^\d{9,12}$/.test(t) || !/^[0-9a-f]{64}$/.test(v1)) return 'bad'
   const keys = [process.env.PROXIM_WEBHOOK_SECRET ?? '', apiKey].filter(k => k.trim())
-  const body = Buffer.concat([Buffer.from(`${t}.`), Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody)])
-  return keys.some(k => crypto.timingSafeEqual(Buffer.from(crypto.createHmac('sha256', signingSecretOf(k)).update(body).digest('hex'), 'hex'), Buffer.from(v1, 'hex')))
-}
-
-/**
- * A delivery is genuine when it carries a good V2 signature. While V2 is present it is the only check (the older body-only signature can be captured and
- * sent again, so it is never accepted beside a V2 header). A delivery with no V2 header at all falls back to the older signature.
- */
-export function verifyProximDelivery(rawBody: Buffer | string, headers: { v2?: string; legacy?: string }, apiKey: string = proximKey(), nowSec?: number): boolean {
-  if (headers.v2) return verifyProximWebhookV2(rawBody, headers.v2, apiKey, nowSec)
-  return verifyProximWebhook(rawBody, headers.legacy, apiKey)
+  const body = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody)
+  const signed = Buffer.concat([Buffer.from(`${t}.`), body])
+  const match = keys.some(k => {
+    const expected = crypto.createHmac('sha256', signingSecretOf(k)).update(signed).digest()
+    return crypto.timingSafeEqual(expected, Buffer.from(v1, 'hex'))
+  })
+  if (!match) return 'bad'
+  return Math.abs(nowMs / 1000 - Number(t)) > WEBHOOK_TOLERANCE_SECONDS ? 'stale' : 'ok'
 }
 
 /** What a Dedicated Naira account conversion answers while it settles: money leaves the naira account at once, the USDC lands in about a minute. */

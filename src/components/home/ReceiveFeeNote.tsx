@@ -1,4 +1,3 @@
-import { TriangleAlert } from 'lucide-react'
 import { inboundFeeFor } from '../../lib/inbound-fees-live'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
@@ -17,11 +16,9 @@ export function ReceiveFeeNote({ C, code }: { C: NanTheme; code: string }) {
   const bank = inboundFeeFor(code)
   if (!bank) return null
   return (
-    <div role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: '12px 14px', borderRadius: 14, background: C.isDark ? 'rgba(245,158,11,0.12)' : '#FFF6E5', fontFamily: F }}>
-      <TriangleAlert size={16} color="#D98200" aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
-      <span style={{ fontSize: 12.5, lineHeight: 1.5, color: C.t2 }}>
-        <strong style={{ color: C.text }}>The receiving bank takes {bank.formatted}</strong> from every transfer into this account. {bank.warning}
-      </span>
+    <div role="note" style={{ marginTop: 'clamp(10px, 2dvh, 18px)', padding: 'clamp(12px, 2dvh, 18px) 18px', borderRadius: 22, background: C.isDark ? 'rgba(245,158,11,0.12)' : '#FFF5E0', fontFamily: F }}>
+      <div style={{ fontSize: 16.5, fontWeight: 700, color: C.text }}>The receiving bank takes {bank.formatted}</div>
+      <div style={{ marginTop: 3, fontSize: 15, lineHeight: 1.45, color: C.isDark ? C.t2 : '#5B4A1E' }}>from every transfer into this account. {bank.warning}</div>
     </div>
   )
 }

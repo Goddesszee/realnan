@@ -5,6 +5,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react'
 import { RoundBack } from './RoundBack'
+import { ChevronLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from './header-context'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
@@ -52,12 +53,12 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg, transition: 'background-color .25s ease' }}>
       <div style={{ padding: '10px 16px 6px', color: C.text, background: pageBg }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52 }}>
             {!noBack && (
               <RoundBack onClick={onBack} />
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-              {title ? <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1> : null}
+              {title ? <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{title}</h1> : null}
             </div>
             {action}
           </div>
@@ -103,11 +104,13 @@ export function fieldStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
 export function OverlayHeader({ title, onBack, backRef, action }: { title: string; subtitle?: string; onBack: () => void; backRef?: React.Ref<HTMLButtonElement>; action?: ReactNode }) {
   const C = useNanTheme()
   return (
-    <div style={{ padding: '12px 16px 8px', color: C.text, background: C.isDark ? C.bg : '#FFFFFF', fontFamily: F }}>
-      <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <RoundBack innerRef={backRef} onClick={onBack} />
+    <div style={{ padding: 'max(10px, env(safe-area-inset-top, 0px)) 24px 6px', color: C.text, background: C.isDark ? C.bg : '#FFFFFF', fontFamily: F }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 8, minHeight: 52 }}>
+        <button ref={backRef} type="button" onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, marginLeft: -12, padding: 0, border: 'none', background: 'none', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
+          <ChevronLeft size={26} strokeWidth={2.2} />
+        </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{title}</h1>
         </div>
         {action}
       </div>

@@ -44,7 +44,7 @@ function DesktopTradeHeader({ tab, c, options }: { tab: Tab; c: ReturnType<typeo
   const pick = (key: Tab) => { if (key !== tab) useAppStore.setState({ activeView: key === 'bridge' ? 'bridge' : 'trade' }) }
   return (
     <header style={{ margin: '0 0 20px' }}>
-      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: c.text }}>Trade</h1>
+      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1, color: c.text }}>Trade</h1>
       <p style={{ margin: '4px 0 14px', fontSize: 14.5, lineHeight: 1.4, color: c.t2 }}>{current.line}</p>
       {options.length > 1 && (
         <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: c.surf2, border: `1px solid ${c.bdr}` }}>
@@ -76,7 +76,7 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
           ))}
         </div>
       ) : (
-        <h1 style={{ flex: 1, margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: c.text }}>{options[0].title}</h1>
+        <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: c.text }}>{options[0].title}</h1>
       )}
     </header>
   )

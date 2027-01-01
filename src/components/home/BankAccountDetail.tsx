@@ -15,7 +15,7 @@ import { ReceiveFeeNote, receiveFeeApplies, receiveFeeToast } from './ReceiveFee
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
 
 /** The live market rate for this currency against the dollar, with the time it was fetched. Nothing is shown for USD or while the rate loads. */
-function RateLine({ C, code }: { C: NanTheme; code: string }) {
+export function RateLine({ C, code }: { C: NanTheme; code: string }) {
   const { rates, updatedAt } = useFxRates()
   const r = rates?.[code]
   if (code === 'USD' || !r) return null

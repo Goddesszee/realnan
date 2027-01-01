@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeftRight, Check, CreditCard, Landmark, Link2, QrCode, Sparkles } from 'lucide-react'
+import { ArrowLeftRight, Check, CreditCard, Landmark, QrCode, Sparkles } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { AmountKeypad } from '../ui/AmountKeypad'
@@ -45,18 +45,18 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
 
   const methods = useMemo<Method[]>(() => {
     const list: Method[] = [
-      { id: 'bank', look: 'blue', Icon: Landmark, title: 'Bank transfer', kind: 'Naira · USD · EUR', sub: 'Naira or a foreign currency account', foot: 'Fee shown first', cta: 'Continue with bank transfer', run: onBank },
+      { id: 'bank', look: 'blue', Icon: Landmark, tab: 'Bank', title: 'Bank transfer', kind: 'Naira · USD · EUR', sub: 'Naira or a foreign currency account', foot: 'Fee shown first', cta: 'Continue with bank transfer', run: onBank },
     ]
     if (business) {
-      if (onMove) list.push({ id: 'move', look: 'black', Icon: ArrowLeftRight, title: 'Move from personal', kind: 'Between your accounts', sub: 'From your own wallet to the business', foot: 'No fee', cta: 'Continue', run: onMove })
+      if (onMove) list.push({ id: 'move', look: 'black', Icon: ArrowLeftRight, tab: 'Move', title: 'Move from personal', kind: 'Between your accounts', sub: 'From your own wallet to the business', foot: 'No fee', cta: 'Continue', run: onMove })
     } else {
-      list.push({ id: 'card', look: 'black', Icon: CreditCard, title: 'Buy with card', kind: 'Mastercard · Debit or credit', sub: 'Pay with a Mastercard, USDC lands in your wallet', foot: '1% fee', mastercard: true, cta: 'Continue with card', run: () => setStep('amount') })
+      list.push({ id: 'card', look: 'black', Icon: CreditCard, tab: 'Card', title: 'Buy with card', kind: 'Mastercard · Debit or credit', sub: 'Pay with a Mastercard, USDC lands in your wallet', foot: '1% fee', mastercard: true, cta: 'Continue with card', run: () => setStep('amount') })
     }
-    list.push({ id: 'crypto', look: 'white', Icon: QrCode, title: 'Receive crypto', kind: 'USDC · EURC', sub: 'USDC or EURC to your wallet address', foot: 'No Nαn fee', cta: 'Show my address', run: onReceive })
+    list.push({ id: 'crypto', look: 'white', Icon: QrCode, tab: 'Crypto', title: 'Receive crypto', kind: 'USDC · EURC', sub: 'USDC or EURC to your wallet address', foot: 'No Nαn fee', cta: 'Show my address', run: onReceive })
     if (!business && (nanHandle || onClaim)) {
       list.push(nanHandle
-        ? { id: 'link', look: 'blue', Icon: Link2, title: `@${nanHandle.replace(/^@/, '')}`, kind: 'Your pay link', sub: 'Share your link so anyone can pay you', foot: 'No fee', cta: copied ? <><Check size={18} /> Copied</> : 'Copy my link', run: copyLink }
-        : { id: 'name', look: 'white', Icon: Sparkles, title: 'Claim your Nαn name', kind: 'A name to pay', sub: 'A short name people can pay', foot: 'Takes a minute', cta: 'Claim my name', run: () => onClaim?.() })
+        ? { id: 'link', look: 'blue', Icon: Sparkles, tab: 'Nαn name', title: `@${nanHandle.replace(/^@/, '')}`, kind: 'Your pay link', sub: 'Share your link so anyone can pay you', foot: 'No fee', cta: copied ? <><Check size={18} /> Copied</> : 'Copy my link', run: copyLink }
+        : { id: 'name', look: 'white', Icon: Sparkles, tab: 'Nαn name', title: 'Claim your Nαn name', kind: 'A name to pay', sub: 'A short name people can pay', foot: 'Takes a minute', cta: 'Claim my name', run: () => onClaim?.() })
     }
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,7 +71,7 @@ export function AddMoneyChooser({ C, business, nanHandle, onClaim, onMove, onBan
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 52, flexShrink: 0 }}>
           <RoundBack onClick={() => setStep('choose')} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
+            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.text }}>Buy with card</div>
           </div>
         </div>
         <AmountKeypad plain calc compact value={amount} onChange={setAmount} symbol="USD" onPendingChange={setPending}

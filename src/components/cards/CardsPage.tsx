@@ -21,7 +21,7 @@ export function CardsPage() {
       {/* Once the cards are ready, the page header (title, subtitle, Add card) is drawn by the cards themselves. */}
       {state !== 'ready' && (
         <div style={{ padding: '14px 16px 4px' }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Cards</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.text }}>Cards</h1>
         </div>
       )}
       <div style={{ position: 'relative', padding: '6px 16px 20px', background: C.isDark ? C.bg : '#FFFFFF' }}>

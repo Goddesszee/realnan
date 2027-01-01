@@ -898,10 +898,10 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
   } catch (e) {
     // The bank could not find the account when the partner looked it up before paying (it can come back as a 503). Nothing was sent, so it counts as a refusal.
     const notFound = e instanceof ProximError && /bank\/lookup|account not found/i.test(e.message)
-    if (feeTaken && e instanceof ProximError && ((e.status >= 400 && e.status < 500 && e.status !== 429) || notFound)) await creditFeeBack(kv as unknown as FeeFirstKv, a.userId, a.attempt).catch(() => undefined)
+    if (feeTaken && e instanceof ProximError && ((e.status >= 400 && e.status < 500 && e.status !== 429) || notFound || e.code === 'bridge_settling')) await creditFeeBack(kv as unknown as FeeFirstKv, a.userId, a.attempt).catch(() => undefined)
     if (e instanceof ProximError) {
       // Proxim answered with a refusal, so nothing was sent: the attempt is released. A timeout or a server fault keeps it held (see above).
-      if (kv && ((e.status >= 400 && e.status < 500) || notFound)) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined)
+      if (kv && ((e.status >= 400 && e.status < 500) || notFound || e.code === 'bridge_settling')) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined)
       if (notFound) {
         if (!a.rail && heldGlobal >= amountNgn) return createAccountWithdrawal({ ...a, rail: 'global_held_fiat' })
         return bad(422, "The bank could not find that account for a payout from your naira account. Check the bank and account number, or send from your USDC balance with Send to bank.", 'account_not_found')

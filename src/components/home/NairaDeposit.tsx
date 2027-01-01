@@ -79,7 +79,7 @@ export function NairaDepositPage({ C, address, acct, held, onChanged, onClose }:
       <div style={{ width: '100%', maxWidth: 520, height: '100%', overflowY: 'auto', scrollbarWidth: 'none', boxSizing: 'border-box', padding: '0 16px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56 }}>
           <RoundBack onClick={onClose} />
-          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>Add naira</div>
+          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>Add naira</div>
         </div>
         <NairaDeposit C={C} address={address} acct={acct} held={held} onChanged={onChanged} />
       </div>

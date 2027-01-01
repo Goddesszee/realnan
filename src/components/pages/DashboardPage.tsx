@@ -194,7 +194,7 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
           {data?.business && <span style={{ padding: '4px 10px', borderRadius: 20, background: C.blueDim, color: C.blue, fontSize: 12, fontWeight: 600, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Business · {data.business.name}</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>

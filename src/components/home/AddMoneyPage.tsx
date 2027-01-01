@@ -25,7 +25,7 @@ export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtit
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
       {!bare && <OverlayHeader title={title} subtitle={subtitle} onBack={onClose} backRef={closeRef} />}
       <div style={{ position: 'relative', background: C.bg, minHeight: bare ? '100%' : 'calc(100% - 70px)' }}>
-      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: bare ? '10px 16px 12px' : '14px 16px max(24px, env(safe-area-inset-bottom, 0px))', ...(desk.background ? { ...desk, maxWidth: 720, padding: bare ? '24px 32px' : '24px 32px 28px' } : {}) }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: bare ? '10px 16px 12px' : '14px 24px max(24px, env(safe-area-inset-bottom, 0px))', ...(desk.background ? { ...desk, maxWidth: 720, padding: bare ? '24px 32px' : '24px 32px 28px' } : {}) }}>
         {children}
       </div>
       </div>

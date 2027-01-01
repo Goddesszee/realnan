@@ -34,7 +34,7 @@ import { TopCard } from '../home/TopCard'
 import { Globe, Landmark, Plus } from 'lucide-react'
 import { CenterCard, ReceiveCryptoCard, SendMoneyCard } from '../home/CenterCard'
 import { SendAbroadPage } from './SendAbroadPage'
-import { BankAccountDetail } from '../home/BankAccountDetail'
+import { BankAccountPage } from '../home/BankAccountPage'
 import { NairaDepositPage } from '../home/NairaDeposit'
 import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
@@ -542,7 +542,7 @@ export function HomePage() {
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
-      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
+      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={name => { setPayLinkOpen(false); if (name) useAppStore.getState().setNanNamePrefill({ name }); setActiveView('nan-name') }} />}
 
       {historyOpen && (
         <TransactionsPage C={C} fmt={fmtTx} equiv={equivTx} money={money} valueOf={historyValue} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
@@ -554,7 +554,7 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard full bare C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyChooser onStep={setAddStep} C={C} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setActiveView('nan-name') }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }}
+          <AddMoneyChooser onStep={setAddStep} C={C} business={isBiz} nanHandle={isBiz ? undefined : nanHandle} onClaim={isBiz ? undefined : () => { setAddMoneyOpen(false); setPayLinkOpen(true) }} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }}
             onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank('choose') }}
             onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} onClose={() => setAddMoneyOpen(false)} />
         </CenterCard>
@@ -576,7 +576,7 @@ export function HomePage() {
 
       {abroadOpen && (
         <CenterCard full C={C} title="Send abroad" subtitle="Pay in another currency" Icon={Globe} onClose={() => setAbroadOpen(false)}>
-          <BusinessVerifyGate><SendAbroadPage /></BusinessVerifyGate>
+          <BusinessVerifyGate><SendAbroadPage onClose={() => setAbroadOpen(false)} /></BusinessVerifyGate>
         </CenterCard>
       )}
 
@@ -649,9 +649,7 @@ export function HomePage() {
         <NairaDepositPage C={C} address={proxAddress} acct={banks.NGN} held={prox.held.NGN ?? nairaBalance} onChanged={prox.reload} onClose={() => setAcctDetail(null)} />
       )}
       {acctDetail && acctDetail !== 'NGN' && (
-        <CenterCard C={C} title={`${displayCode(acctDetail)} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
-          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && acctDetail !== 'NGN2' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
-        </CenterCard>
+        <BankAccountPage C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN2' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail]} onClose={() => setAcctDetail(null)} />
       )}
 
       {workspaceOpen && (
@@ -664,14 +662,14 @@ export function HomePage() {
       )}
 
       {moveOpen && (
-        <Sheet title="Move money" onClose={() => setMoveOpen(false)} zIndex={1300}>
+        <Sheet full title="Move money" onClose={() => setMoveOpen(false)} zIndex={1300}>
           {/* Both sides are Nαn wallets: money moves between them on Arc. The payment partner holds no dollars. */}
           <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { void ws.refresh(); void bw.refetchBalances(); portfolio.refetch() }} />
         </Sheet>
       )}
 
       {heldOpen && (
-        <Sheet title="Held money" onClose={() => setHeldOpen(false)} zIndex={1300}>
+        <Sheet full title="Held money" onClose={() => setHeldOpen(false)} zIndex={1300}>
           <HeldMoneySheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd} failed={prox.balanceFailed} destination={heldDestination}
             onReload={() => prox.reload()} onCreateWallet={isBiz && bw.canHaveWallet && bw.wallet === null ? () => void bw.create() : undefined} creatingWallet={bw.creating}
             onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
@@ -679,13 +677,13 @@ export function HomePage() {
       )}
 
       {isBiz && bw.canHaveWallet && bw.wallet === null && !walletLater && !bw.setupOpen && (
-        <Sheet title="Business wallet" onClose={() => setWalletLater(true)} zIndex={1250}>
+        <Sheet full title="Business wallet" onClose={() => setWalletLater(true)} zIndex={1250}>
           <BusinessWalletStep bw={bw} onSkip={() => setWalletLater(true)} />
         </Sheet>
       )}
 
       {bw.setupOpen && (
-        <Sheet title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
+        <Sheet full title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
           <CircleEmailLogin mode="business" onSuccess={() => { const w = cachedBusinessWallet(); if (w) bw.onSetupDone(w) }} />
         </Sheet>
       )}

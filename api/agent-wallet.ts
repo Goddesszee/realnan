@@ -32,6 +32,9 @@ import { getCaller, limit } from './_caller.js'
 const ARC_USDC = '0x3600000000000000000000000000000000000000'
 // CCTP V2 TokenMessengerV2 on Arc
 const ARC_TOKEN_MESSENGER_V2 = '0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d'
+const ZERO_BYTES32 = '0x' + '0'.repeat(64)
+/** CCTP V2 domains an Agent Wallet may bridge to (not Arc itself). */
+const ALLOWED_DEST_DOMAINS = new Set([0, 1, 2, 3, 6, 7, 10])
 
 const execFileAsync = promisify(execFile)
 
@@ -878,7 +881,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const destDomain = destinationDomain
       ? parseInt(destinationDomain, 10)
-      : (DEST_DOMAINS[(toChain ?? '').toUpperCase()] ?? 6) // default Base
+      : DEST_DOMAINS[(toChain ?? '').toUpperCase()]
+    if (destDomain === undefined || !ALLOWED_DEST_DOMAINS.has(destDomain)) return err(res, 400, 'Choose a supported destination chain.')
+    if (recipientAddress !== undefined && !/^0x[0-9a-fA-F]{40}$/.test(String(recipientAddress))) return err(res, 400, 'recipientAddress is not a valid address.')
 
     // Resolve agent wallet address
     let agentAddress: string | undefined
@@ -908,7 +913,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         userToken,
         walletId: resolvedWalletId,
         contractAddress: ARC_USDC,
-        blockchain: Blockchain.Arc,
         abiFunctionSignature: 'approve(address,uint256)',
         abiParameters: [ARC_TOKEN_MESSENGER_V2, amountMicro],
         fee: { type: 'level', config: { feeLevel: 'MEDIUM' } },
@@ -938,6 +942,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!walletId || !amountMicro || destDomain === undefined || !recipientBytes32) {
       return err(res, 400, 'walletId, amountMicro, destDomain, recipientBytes32 required')
     }
+    if (!ALLOWED_DEST_DOMAINS.has(Number(destDomain))) return err(res, 400, 'That destination chain is not supported.')
+    if (!/^0x[0-9a-fA-F]{64}$/.test(String(recipientBytes32)) || !/^\d{1,15}$/.test(String(amountMicro))) return err(res, 400, 'Invalid recipient or amount.')
     try {
       // The burn moves the money, so it must match a reservation made at the approve step (and so passed the saved limits).
       // An Agent Wallet burn with no matching reservation is refused. The main wallet is not governed by these limits.
@@ -951,14 +957,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const kvBurn = getRedis()
         if (kvBurn && !(await kvBurn.set(`burnuse:${String(burnReservation)}`, '1', { nx: true, ex: 3600 }))) return err(res, 409, 'This bridge was already started. Please start a new one.')
       }
-      // CCTP V2 depositForBurn(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken)
+      // CCTP V2 depositForBurn(amount, destinationDomain, mintRecipient, burnToken, destinationCaller, maxFee, minFinalityThreshold), the same call PaywellEscrow makes
       const burnRes = await client.createUserTransactionContractExecutionChallenge({
         userToken,
         walletId,
         contractAddress: ARC_TOKEN_MESSENGER_V2,
-        blockchain: Blockchain.Arc,
-        abiFunctionSignature: 'depositForBurn(uint256,uint32,bytes32,address)',
-        abiParameters: [amountMicro, destDomain, recipientBytes32, ARC_USDC],
+        abiFunctionSignature: 'depositForBurn(uint256,uint32,bytes32,address,bytes32,uint256,uint32)',
+        // destinationCaller 0 = anyone may mint, maxFee 0 and threshold 2000 = a standard (fully finalized) transfer.
+        abiParameters: [String(amountMicro), Number(destDomain), recipientBytes32, ARC_USDC, ZERO_BYTES32, '0', 2000],
         fee: { type: 'level', config: { feeLevel: 'MEDIUM' } },
         idempotencyKey: randomUUID(),
       })

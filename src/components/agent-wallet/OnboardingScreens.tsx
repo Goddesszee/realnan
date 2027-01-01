@@ -300,37 +300,23 @@ export const CAP_DEFAULT = 20
 
 /** The first step: how much the AI may spend. The cap is saved as the wallet's spending limit once it is created. */
 export function WelcomeScreen({ onStart, C }: { onStart: (cap: number) => void; C: ReturnType<typeof useNanTheme> }) {
-  const [cap, setCap] = useState(CAP_DEFAULT)
-  const pct = ((cap - CAP_MIN) / (CAP_MAX - CAP_MIN)) * 100
-  const track = C.isDark ? 'rgba(255,255,255,0.18)' : '#EAEEF6'
+  // A new wallet starts with a safe monthly spending limit. It can be changed any time in the wallet's limits.
   return (
-    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 440 }}>
-      <style>{`
-        /* The app's global input rules (padding, 46px minimum height, border) would swell a slider into a box, so they are reset here. */
-        input.nan-cap[type="range"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; height: 14px !important; min-height: 0 !important; padding: 0 !important; margin: 0; border: 1px solid rgba(120,130,160,0.28) !important; border-radius: 7px; outline: none; cursor: pointer; }
-        input.nan-cap[type="range"]::-webkit-slider-runnable-track { height: 12px; background: transparent; border: none; }
-        input.nan-cap[type="range"]::-moz-range-track { height: 12px; background: transparent; border: none; }
-        input.nan-cap[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 14px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(18,89,245,0.45); }
-        input.nan-cap[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 14px; background: #1259F5; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(18,89,245,0.45); }
-      `}</style>
-      <h1 style={{ margin: '4px 0 0', fontSize: 'clamp(26px, 4.4dvh, 34px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text }}>How much can your AI spend?</h1>
-
-      <section aria-label="Spending cap" style={{ position: 'relative', flex: 1, minHeight: 0, margin: '16px 0', padding: '0 22px', borderRadius: 40, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E4E8F7'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <span style={{ width: 'min(88px, 13dvh)', height: 'min(88px, 13dvh)', borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.28)', flexShrink: 0 }}>
-          <AgentRobot size={56} mood="wave" label="Nαn AI robot" />
+    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 0px) - var(--nan-desk-top, 0px) - 28px)', minHeight: 420 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 12px 6dvh' }}>
+        <span style={{ width: 'min(88px, 13dvh)', height: 'min(88px, 13dvh)', borderRadius: 26, background: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <AgentRobot size={58} mood="wave" label="Nαn AI robot" />
         </span>
-        <div aria-live="polite" style={{ marginTop: 'min(20px, 2.6dvh)', fontSize: 'min(88px, 11dvh)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: C.text }}>${cap.toLocaleString('en')}</div>
-        <div style={{ marginTop: 6, fontSize: 16, fontWeight: 600, color: C.text }}>USDC spending cap</div>
-        <div style={{ width: '100%', marginTop: 'min(30px, 4dvh)' }}>
-          <input className="nan-cap" type="range" min={CAP_MIN} max={CAP_MAX} step={CAP_STEP} value={cap} onChange={e => setCap(Number(e.target.value))} aria-label="Spending cap in USDC"
-            style={{ background: `linear-gradient(to right, #1259F5 ${pct}%, ${track} ${pct}%)` }} />
-        </div>
-      </section>
-
-      <button onClick={() => onStart(cap)}
-        style={{ width: '100%', height: 56, flexShrink: 0, borderRadius: 28, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 700, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
-        Create wallet with ${cap.toLocaleString('en')} cap
-      </button>
+        <h1 style={{ margin: 'min(28px, 3.6dvh) 0 0', fontSize: 'clamp(28px, 4.4dvh, 34px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text }}>Agent Wallet</h1>
+        <p style={{ margin: '12px 0 0', maxWidth: 270, fontSize: 17, lineHeight: 1.5, color: C.t2, textWrap: 'balance' }}>Give your agent its own wallet, separate from yours.</p>
+      </div>
+      <div style={{ flexShrink: 0, textAlign: 'center', paddingBottom: 4 }}>
+        <button onClick={() => onStart(CAP_DEFAULT)}
+          style={{ width: '100%', height: 57, borderRadius: 29, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          Create wallet
+        </button>
+        <div style={{ marginTop: 12, fontSize: 14.5, color: C.t2 }}>Free to create</div>
+      </div>
     </div>
   )
 }

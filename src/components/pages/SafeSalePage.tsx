@@ -64,7 +64,7 @@ export function SafeSalePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBack} />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Sell Safely</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--nan-text)' }}>Sell Safely</h1>
             <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
           </div>
         </div>
