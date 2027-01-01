@@ -310,7 +310,7 @@ function BalanceRow({ bal, selected, onSelect }: {
         </div>
       </div>
       <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: selected ? BLUE : TEXT, fontFamily: MONO }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: selected ? BLUE : TEXT, fontVariantNumeric: 'tabular-nums' }}>
           {bal.balanceFormatted.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
         <div style={{ fontSize: 10, color: TEXT3 }}>{bal.symbol}</div>
@@ -542,20 +542,20 @@ export function UniversalPayPanel({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>You send</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, fontFamily: MONO }}>{fmt(amount)}</div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{fmt(amount)}</div>
               <ChainBadge chain={route.sourceChain} token={route.tokenIn.symbol} />
             </div>
             <ArrowRight size={20} color={BLUE} style={{ flexShrink: 0 }} />
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>@{handle} gets</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: GREEN, fontFamily: MONO }}>~{fmt(estimate)}</div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: GREEN, fontVariantNumeric: 'tabular-nums' }}>~{fmt(estimate)}</div>
               <ChainBadge chain="Arc" token="USDC" />
             </div>
           </div>
           {route.type !== 'transfer' && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: TEXT2 }}>
               <span>Nαn fee{route.type === 'swap' ? ` (${bpsToPercent(SWAP_FEE_BPS)})` : ''}</span>
-              <span style={{ fontFamily: MONO }}>{fmt(route.type === 'swap' ? swapFee(amount) : bridgeFee(amount))}</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(route.type === 'swap' ? swapFee(amount) : bridgeFee(amount))}</span>
             </div>
           )}
           {route.type === 'swap' && (

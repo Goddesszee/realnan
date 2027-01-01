@@ -2165,3 +2165,8 @@ textarea.nan-bare-input.nan-bare-input {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* One type system for every page: headings use the app font, weight and tracking the home page uses. Inline styles on a page still win for size. */
+h1, h2, h3, h4, h5, h6 { font-family: var(--nan-font, 'DM Sans', -apple-system, sans-serif); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+/* Money and counts line up the same way on every page. */
+.nan-money, [data-money] { font-variant-numeric: tabular-nums; }

@@ -861,7 +861,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
 
                             {/* Amount + explorer link */}
                             <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                              <div style={{ fontSize: 12, fontWeight: 600, color: row.amountColor, fontFamily: MONO }}>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: row.amountColor, fontVariantNumeric: 'tabular-nums' }}>
                                 {row.sign}{row.amount} USDC
                               </div>
                               {txUrl ? (
@@ -965,7 +965,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                           <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
                           <div style={{ fontSize: 11, color: C.t3 }}>{t.frequency} · next {nextDate}</div>
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: MONO, flexShrink: 0 }}>{t.amount} <span style={{ fontSize: 10, color: C.t3 }}>USDC</span></div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{t.amount} <span style={{ fontSize: 10, color: C.t3 }}>USDC</span></div>
                       </div>
                     )
                   })}

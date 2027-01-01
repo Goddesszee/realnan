@@ -53,7 +53,6 @@ function ChainLogo({ chainId, size = 34, hasQty, C }: {
 }
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 const TOKEN_COLOR: Record<string, string> = {
   USDC: '#2775CA',
@@ -199,7 +198,7 @@ export function TokenNetworkSheet({
 
                       {/* Amount */}
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: hasQty ? C.text : C.t3 }}>
+                        <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 13, fontWeight: 600, color: hasQty ? C.text : C.t3 }}>
                           {hidden ? '••••' : `${isEurc ? '€' : '$'}${pos.quantity}`}
                         </div>
                         {!hidden && hasQty && isEurc && (

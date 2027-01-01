@@ -240,7 +240,7 @@ function TokenList({ address, usdcBalance }: { address: string; usdcBalance: str
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             {'loading' in token && token.loading
               ? <div style={{ width: 48, height: 14, borderRadius: 6, background: 'var(--nan-surface2)', animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
-              : <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontFamily: 'var(--nan-mono)' }}>{token.balance}</div>
+              : <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>{token.balance}</div>
             }
             <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>{token.symbol}</div>
           </div>
@@ -884,7 +884,7 @@ function SendFlow({
 
             {/* Amount display */}
             <div style={{ textAlign: 'center', marginBottom: 8 }}>
-              <div style={{ fontSize: 56, fontWeight: 600, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontFamily: 'var(--nan-mono)', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <div style={{ fontSize: 56, fontWeight: 600, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 <span>{amount || '0'}</span>
                 <span style={{ fontSize: 28, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{selectedToken.symbol}</span>
               </div>
@@ -1026,7 +1026,7 @@ function SendFlow({
                 ].map(({ label, value }) => (
                   <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nan-bdr)' }}>
                     <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontFamily: 'var(--nan-mono)' }}>{value}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
                   </div>
                 ))}
               </div>

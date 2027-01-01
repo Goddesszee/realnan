@@ -102,7 +102,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
