@@ -1124,7 +1124,7 @@ function AdminDashboardInner() {
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
-      <div style={{ position: 'relative', padding: '14px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ position: 'relative', padding: '14px 16px 40px', maxWidth: 1240, margin: '0 auto' }}>
 
         {/* ── OVERVIEW ── */}
         {tab === 'overview' && <AdminOverviewPanel goTo={(t) => setTab(t as typeof tab)} />}

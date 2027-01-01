@@ -12,6 +12,8 @@ const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const USDC = '0x3600000000000000000000000000000000000000' as const
 const ARC_ID = 5042
+/** Big totals drop the cents so they fit a headline card. */
+const usdBig = (n: number) => (Math.abs(n) >= 100_000 ? `$${Math.round(n).toLocaleString('en')}` : usd(n))
 const usd = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const short = (a: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'N/A')
 const ago = (iso: string) => {
@@ -45,7 +47,7 @@ function Kpi({ icon, title, value, sub, accent, onClick }: { icon: React.ReactNo
       style={{ ...card, padding: '14px 14px 13px', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', fontFamily: SANS, color: 'var(--nan-text)', display: 'block', width: '100%', boxShadow: '0 10px 26px rgba(9,11,16,0.10)', scrollSnapAlign: 'start' }}>
       <span style={{ width: 32, height: 32, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--nan-surface2)', color: tone }}>{icon}</span>
       <div style={{ fontSize: 12.5, color: 'var(--nan-text2)', marginTop: 10 }}>{title}</div>
-      <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 2, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      <div title={value} style={{ fontSize: 'clamp(20px, 2.2vw, 24px)', fontWeight: 600, letterSpacing: '-0.03em', marginTop: 2, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
       {sub && <div style={{ fontSize: 11.5, color: accent ?? 'var(--nan-text3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</div>}
     </button>
   )
@@ -180,11 +182,11 @@ export function AdminCommandCentre({ d, busy, onRefresh, goTo }: { d: CommandDat
         <button type="button" onClick={onRefresh} disabled={busy} style={ghost}><RefreshCw size={13} /> {busy ? 'Refreshing' : 'Refresh'}</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(150px, 1fr))', gap: 10, overflowX: 'auto', scrollSnapType: 'x proximity', padding: '2px 2px 14px', margin: '0 -2px 6px', scrollbarWidth: 'none' }}>
-        <Kpi icon={<CircleDollarSign size={16} />} title="Volume" value={usd(d.volume.total)} sub={`${d.volume.txCount} transactions`} onClick={() => goTo('transactions')} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, padding: '2px 0 14px', margin: '0 0 6px' }}>
+        <Kpi icon={<CircleDollarSign size={16} />} title="Volume" value={usdBig(d.volume.total)} sub={`${d.volume.txCount} transactions`} onClick={() => goTo('transactions')} />
         <Kpi icon={<Users size={16} />} title="People" value={String(d.users.total)} sub={`+${d.users.new7d} this week`} accent="#10B981" onClick={() => goTo('users')} />
         <Kpi icon={<Activity size={16} />} title="Active today" value={String(d.users.active24h)} sub="last 24 hours" onClick={() => goTo('users')} />
-        <Kpi icon={<Banknote size={16} />} title="Fees earned" value={d.fees ? usd(d.fees.total) : 'N/A'} sub="swap, bridge, names" accent="#10B981" onClick={() => goTo('fees')} />
+        <Kpi icon={<Banknote size={16} />} title="Fees earned" value={d.fees ? usdBig(d.fees.total) : 'N/A'} sub="swap, bridge, names" accent="#10B981" onClick={() => goTo('fees')} />
         <Kpi icon={<Headset size={16} />} title="Tickets waiting" value={String(waiting)} sub={d.support.unread ? `${d.support.unread} new message${d.support.unread === 1 ? '' : 's'}` : `${d.support.total} in total`} accent={waiting ? '#F59E0B' : '#10B981'} onClick={() => goTo('support')} />
         <Kpi icon={<Wallet size={16} />} title="Card holders" value={d.cards ? String(d.cards.holders) : 'N/A'} sub="cards through NAN" onClick={() => goTo('users')} />
       </div>
