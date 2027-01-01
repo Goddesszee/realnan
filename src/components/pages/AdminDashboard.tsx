@@ -1,3 +1,4 @@
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { AdminTreasuryPanel } from './AdminTreasuryPanel'
 import { useAppStore } from '../../store/appStore'
@@ -1057,6 +1058,7 @@ function AdminDashboardInner() {
   const [tab, setTab] = useState<TabId>('overview')
   const [q, setQ] = useState('')
   const group = TAB_GROUPS.find(g => g.tabs.some(t => t.id === tab)) ?? TAB_GROUPS[0]
+  const desktop = useIsDesktop()
   const hits = q.trim() ? ALL_TABS.filter(t => `${t.label} ${t.group}`.toLowerCase().includes(q.trim().toLowerCase())) : []
   const go = (id: TabId) => { setTab(id); setQ('') }
 
@@ -1123,8 +1125,11 @@ function AdminDashboardInner() {
         )}
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
-      <div style={{ position: 'relative', padding: '14px 16px 40px', maxWidth: 1240, margin: '0 auto' }}>
+      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', position: 'relative', padding: desktop ? '20px 24px 32px' : 0 }}>
+      {/* On desktop every admin page sits in one card, like the rest of the app. */}
+      <div style={desktop
+        ? { position: 'relative', padding: '24px 28px 32px', maxWidth: 1240, margin: '0 auto', background: S, border: `1px solid ${B}`, borderRadius: 22, boxSizing: 'border-box' }
+        : { position: 'relative', padding: '14px 16px 40px', maxWidth: 1240, margin: '0 auto' }}>
 
         {/* ── OVERVIEW ── */}
         {tab === 'overview' && <AdminOverviewPanel goTo={(t) => setTab(t as typeof tab)} />}

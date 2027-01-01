@@ -923,9 +923,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Content wrapper: consistent horizontal padding + max-width constraint.
                 Full-bleed views (dashboard) get no max-width cap. */}
             {(() => {
-              // The dashboard and the agent chat fill the page. Every other feature sits in one card, so each page looks the same.
+              // Every page sits in one card on desktop, so each page looks the same. The agent chat fills the card edge to edge.
               const dashLike = activeView === 'dashboard' || activeView === 'home'
-              const bare = dashLike || activeView === 'agent' || activeView === 'home'
+              const agent = activeView === 'agent'
               return (
                 <div style={{
                   padding: dashLike ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
@@ -938,11 +938,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   flexDirection: activeView === 'agent' ? 'column' : undefined,
                 }}>
                   <ShellBackBar view={activeView} C={C} />
-                  {bare ? children : (
-                    <section key={activeView} style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '28px 32px', boxSizing: 'border-box', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)' }}>
-                      {children}
-                    </section>
-                  )}
+                  <section key={activeView} style={{
+                    background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box',
+                    padding: agent ? 0 : dashLike ? '24px' : '28px 32px',
+                    boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)',
+                    ...(agent ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' as const, overflow: 'hidden' } : {}),
+                  }}>
+                    {children}
+                  </section>
                 </div>
               )
             })()}
