@@ -4,7 +4,7 @@
  * confirm with your wallet PIN, then follow the payout until it is delivered.
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, Check, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
@@ -16,7 +16,6 @@ import { nairaRampVisible } from '../../lib/naira-ramp'
 import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
 import { FullPage, PageButton } from '../ui/FullPage'
-import { currencySymbol } from '../home/shared'
 import { Card, Err, F, GREEN, Line, RED, T3, TEXT, BLUE, errText } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
 import { PickerField } from '../cards/PickerField'
@@ -34,6 +33,13 @@ import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 type Stage = 'pick' | 'rail' | 'amount' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del']
+const SOFT = 'rgba(127,137,165,0.11)'
+const press = (a: string, k: string) => {
+  if (k === 'del') return a.slice(0, -1)
+  const next = k === '.' ? `${a || '0'}.` : a === '0' ? k : a + k
+  return /^\d{1,9}(\.\d{0,2})?$/.test(next) ? next : a
+}
 const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED', 'AUD']
 
 export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
@@ -65,6 +71,21 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   const [reference, setReference] = useState('')
   const [phase, setPhase] = useState<PayoutPhase>('sending')
   const attempt = useRef(newAttempt())
+  /** A price shown while typing. Review always asks for a fresh one. */
+  const [live, setLive] = useState<{ key: string; quote: PayoutQuote } | null>(null)
+  // The recipient card grows from the amount screen into the review screen.
+  const card = useRef<HTMLDivElement>(null)
+  const last = useRef<{ stage: Stage; rect: DOMRect | null }>({ stage: 'pick', rect: null })
+  useLayoutEffect(() => {
+    const el = card.current, prev = last.current
+    const b = el?.getBoundingClientRect() ?? null
+    last.current = { stage, rect: b }
+    const a = prev.rect
+    if (prev.stage === stage || !a || !el || !b || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const opts = { duration: 500, easing: 'cubic-bezier(.65,0,.35,1)' }
+    el.animate([{ transform: `translateY(${a.top - b.top}px)`, height: `${a.height}px` }, { transform: 'none', height: `${b.height}px` }], opts)
+    document.querySelectorAll('[data-fade]').forEach(n => n.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], opts))
+  })
 
   const rail: PayoutRail | undefined = cur?.rails.find(r => r.railKey === railKey) ?? cur?.rails[0]
 
@@ -121,6 +142,28 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   // What leaves the account: the payout and its fees, plus NAN's fee (taken first, before the payout is sent).
   const total = quote ? quote.totalDebitUsd + quote.nanFeeUsd : 0
   const short = balance !== null && quote !== null && balance < total
+
+  const liveKey = cur && rail ? `${cur.code}|${rail.railKey}|${amount}` : ''
+  useEffect(() => {
+    if (stage !== 'amount' || !amountOk || !cur || !rail) return
+    let on = true
+    const t = setTimeout(() => {
+      callCustomer(address, 'payout-quote', { railKey: rail.railKey, targetCurrency: cur.code, targetAmountMajor: amount })
+        .then(r => { const q = parseQuote(r); if (on && q) setLive({ key: liveKey, quote: q }) })
+        .catch(() => undefined)
+    }, 700)
+    return () => { on = false; clearTimeout(t) }
+  }, [stage, amountOk, liveKey, address])
+
+  useEffect(() => {
+    if (stage !== 'amount' || busy || verifyOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key === 'Backspace' ? 'del' : e.key
+      if (KEYS.includes(k) && !e.ctrlKey && !e.metaKey) setAmount(a => press(a, k))
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [stage, busy, verifyOpen])
 
   const getQuote = async () => {
     if (!cur || !rail) return
@@ -206,6 +249,17 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     </div>
   ) : null
 
+  const detail = (want: RegExp, skip?: RegExp) => (rail?.fields ?? [])
+    .filter(f => want.test(`${f.key} ${f.label}`) && !skip?.test(`${f.key} ${f.label}`))
+    .map(f => values[f.key]?.trim()).filter(Boolean) as string[]
+  const who = detail(/name|holder|beneficiary/i, /bank|branch|user.?name/i).join(' ') || 'Recipient'
+  const bankName = detail(/bank.?name/i)[0]
+  const acct = detail(/account.?(number|no)|iban|phone|mobile|wallet|email/i, /type/i)[0]
+  const where = [bankName || rail?.label, acct ? `•• ${acct.slice(-4)}` : ''].filter(Boolean).join(' ')
+  const avatar = (size: number) => (
+    <span aria-hidden style={{ width: size, height: size, borderRadius: size, flexShrink: 0, background: '#2563EB', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.42, fontWeight: 700, transition: 'none' }}>{who[0]?.toUpperCase()}</span>
+  )
+
   // Step 1: always ask which currency they get. Nine popular ones fill the screen; everything else is found by search.
   if (stage === 'pick') {
     const query = search.trim()
@@ -260,25 +314,50 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
           })}
         </div>
       </div>,
-      { back: () => { setStage('pick'); setSearch('') }, footer: <PageButton disabled={!rail} onClick={() => { setError(''); setStage('amount') }}>Continue</PageButton> })
+      { back: () => { setStage('pick'); setSearch('') }, footer: <PageButton disabled={!rail} onClick={() => { setError(''); setStage('form') }}>Continue</PageButton> })
   }
 
-  // Step 3: how much they get. The currency is fixed here; it is changed only by going back.
+  // Step 4: how much they get, on a keypad, with what it costs underneath.
   if (stage === 'amount' && cur && rail) {
-    const shownAmount = amount === '' ? '0' : amount
-    const size = shownAmount.length <= 5 ? 96 : shownAmount.length <= 8 ? 72 : 52
-    return page('Send abroad',
-      <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', position: 'relative' }}>
-        <div style={{ fontSize: 16, color: MUTED }}>They get</div>
-        <div aria-hidden style={{ maxWidth: '100%', margin: '6px 0 14px', fontSize: `min(${size}px, 12dvh)`, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: amount ? '#0A0F24' : '#B8C0D4', overflowWrap: 'anywhere' }}>{shownAmount}</div>
-        {chosenTag}
-        <div style={{ marginTop: 10, fontSize: 16, color: MUTED }}>by {rail.label}</div>
-        {ruleProblem && amount && <div role="alert" style={{ marginTop: 10, fontSize: 14, color: RED }}>{ruleProblem}</div>}
-        {/* The real field covers the page, so a tap anywhere brings up the keyboard. */}
-        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" aria-label={`Amount they get in ${cur.code}`} autoComplete="off" autoFocus className="nan-bare-input"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, border: 'none', margin: 0, fontSize: 16, cursor: 'text' }} />
-      </div>,
-      { back: () => setStage('rail'), footer: <PageButton disabled={!amountOk} onClick={() => { setError(''); setStage('form') }}>Continue</PageButton> })
+    const price = live?.key === liveKey && amountOk ? live.quote : null
+    const box = { background: SOFT, borderRadius: 18, padding: '10px 16px', marginTop: 8 } as const
+    const big = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
+    return (
+      <>
+        {page('Send money',
+          <div style={{ fontFamily: F, color: TEXT, flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <div ref={card} style={{ flexShrink: 0, overflow: 'hidden' }}>
+              <button type="button" onClick={() => { setError(''); setStage('form') }} aria-label="Edit recipient" style={{ ...box, marginTop: 0, width: '100%', border: 'none', display: 'flex', alignItems: 'center', gap: 12, fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+                {avatar(38)}
+                <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 16 }}>{who}</b><span style={{ fontSize: 13, color: MUTED }}>{where}</span></span>
+                <span aria-hidden>⌄</span>
+              </button>
+            </div>
+            <div data-fade style={box}>
+              <div style={{ fontSize: 13, color: MUTED }}>You pay</div>
+              <div style={big}><span>{price ? `$${fmt(price.totalDebitUsd + price.nanFeeUsd)}` : '$–'}</span><span style={{ fontSize: 16 }}>USD</span></div>
+            </div>
+            <div data-fade style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 16px 0', fontSize: 13, color: MUTED }}>
+              <span>{price && price.transferAmountUsd > 0 ? `1 USD = ${fmt(Number(amount) / price.transferAmountUsd, 4)} ${cur.code}` : amountOk ? 'Getting the rate…' : 'Enter an amount'}</span>
+              <span>{price ? `Includes $${fmt(price.transferFeeUsd + price.nanFeeUsd)} in fees` : ''}</span>
+            </div>
+            <div data-fade style={box}>
+              <div style={{ fontSize: 13, color: MUTED }}>Recipient gets</div>
+              <div style={big}><output style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{amount || '0'}</output><span style={{ fontSize: 16, whiteSpace: 'nowrap' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code}</span></div>
+            </div>
+            {ruleProblem && amount && <div role="alert" style={{ marginTop: 8, fontSize: 14, color: RED }}>{ruleProblem}</div>}
+            {error && <div style={{ marginTop: 8 }}><Err text={error} /></div>}
+            <div data-fade style={{ marginTop: 'auto', paddingTop: 10, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {KEYS.map(k => (
+                <button key={k} type="button" aria-label={k === 'del' ? 'Delete' : k} onClick={() => { setError(''); setAmount(a => press(a, k)) }}
+                  style={{ height: 'clamp(38px, 6.4dvh, 52px)', border: 'none', borderRadius: 14, background: SOFT, color: TEXT, fontFamily: F, fontSize: 21, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
+              ))}
+            </div>
+          </div>,
+          { back: () => { setError(''); setStage('form') }, footer: <PageButton disabled={busy || !amountOk} onClick={() => void getQuote()}>{busy ? 'Getting the price…' : 'Review transfer →'}</PageButton> })}
+        {verifySheet}
+      </>
+    )
   }
 
   // Who gets it: their account and their bank, one plain field after another.
@@ -319,19 +398,19 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
         <input value={narration} onChange={e => setNarration(e.target.value.slice(0, 80))} aria-label="Note" autoComplete="off" className="nan-bare-input" style={bare} />
       </div>
     )
-    const sym = currencySymbol(cur.code) || `${cur.code} `
     return (
       <>
         {page('Who gets it?',
           <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div style={{ fontSize: 16, color: MUTED }}>{sym}{amount} by {rail.label}</div>
+            <div>{chosenTag}</div>
+            <div style={{ marginTop: 8, fontSize: 16, color: MUTED }}>by {rail.label}</div>
             {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
             {accountFields.length > 0 && <>{head(bankFields.length ? 'Their account' : 'Their details')}{renderGroup(accountFields)}</>}
             {bankFields.length > 0 && <>{head('Their bank')}{renderGroup(bankFields)}</>}
             {bankFields.length === 0 ? <div style={{ marginTop: 6 }}>{noteRow}</div> : noteRow}
             {error && <div style={{ marginTop: 14 }}><Err text={error} /></div>}
           </div>,
-          { back: () => { setStage('amount'); setError('') }, footer: <PageButton disabled={busy || missing} onClick={() => void getQuote()}>{busy ? 'Getting the price…' : missing ? 'Fill in their details' : 'See the cost'}</PageButton> })}
+          { back: () => { setStage('rail'); setError('') }, footer: <PageButton disabled={missing} onClick={() => { const problem = recipientRuleError(rail.railKey, values); setError(problem ?? ''); if (!problem) setStage('amount') }}>{missing ? 'Fill in their details' : 'Continue'}</PageButton> })}
         {verifySheet}
       </>
     )
@@ -340,14 +419,17 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   if (stage === 'review' && cur && quote) {
     return (
       <>
-        {page('Review',
+        {page('Review transfer',
           <div style={{ fontFamily: F, color: TEXT, paddingBottom: 16 }}>
-            <div style={{ textAlign: 'center', padding: '4px 0 14px' }}>
-              <div style={{ fontSize: 16, color: MUTED }}>They get</div>
-              <div style={{ marginTop: 4, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
+            <div ref={card} style={{ background: SOFT, borderRadius: 20, padding: '22px 16px', marginBottom: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
+              {avatar(64)}
+              <div style={{ marginTop: 10, fontSize: 14 }}>{who} receives</div>
+              <div style={{ marginTop: 2, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
+              <div style={{ fontSize: 13, color: MUTED }}>{where}</div>
             </div>
+            <div data-fade>
             <Card>
-              <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
+              <Line k="From" v="Your USD balance" />
               <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
               <Line k="Transfer fee" v={`$${fmt(quote.transferFeeUsd)}`} />
               {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
@@ -356,6 +438,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
               {quote.transferAmountUsd > 0 && Number(amount) > 0 ? <Line k="Rate" v={`1 USD = ${fmt(Number(amount) / quote.transferAmountUsd, 4)} ${cur.code}`} /> : null}
               <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
             </Card>
+            </div>
             {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 && (
               <div style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: MUTED }}>The transfer fee is a fixed charge for this payment route, so it costs more on small amounts. Sending a larger amount in one payment lowers the fee as a share of what you send.</div>
             )}
@@ -364,7 +447,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
             {error && <Err text={error} />}
             {busy && <SendingScreen detail={`${cur.code} ${fmt(Number(amount))}`} note={progress} />}
           </div>,
-          { back: () => { setStage('form'); setError('') }, footer: <PageButton disabled={busy || !/^\d{4,6}$/.test(pin)} onClick={() => void send()}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</PageButton> })}
+          { back: () => { setStage('amount'); setError('') }, footer: <PageButton disabled={busy || !/^\d{4,6}$/.test(pin)} onClick={() => void send()}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</PageButton> })}
         {verifySheet}
       </>
     )
