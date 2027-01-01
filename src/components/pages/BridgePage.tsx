@@ -1128,7 +1128,12 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
     }
 
     // Wagmi browser wallet path
-    if (!connector || !isConnected) return
+    if (!connector || !isConnected) {
+      // The wallet dropped (or was never connected on this device): say so instead of leaving the screen on "bridging".
+      setErrMsg('Your wallet is not connected. Connect it, then try again.')
+      setStatus('error')
+      return
+    }
     try {
       // Switch to the source chain BEFORE getting the provider — the provider
       // reflects the currently connected chain and must match fromChain.

@@ -42,8 +42,19 @@ function signerKind(env: WagmiEnv): SignerKind {
   const auth = useAppStore.getState().auth
   if (env.address) return 'wagmi'              // same precedence as BridgePage / SwapPage
   if (auth?.isPasskeyUser) return 'passkey'
-  if (auth?.userToken) return 'ucw'
+  // An email or Google wallet is known by its address even while its session key is not in memory yet (it is memory only, so it is gone after a reload):
+  // the PIN step asks for a fresh one, and says so plainly if it cannot.
+  if (auth?.userToken || auth?.circleWalletAddress) return 'ucw'
   throw new Error('No wallet available. Sign in with email or passkey, or connect a browser wallet.')
+}
+
+/** The session of an email or Google wallet, fresh: the one in memory, or a new one from the server after a reload. */
+async function ucwSession(): Promise<{ userToken: string; encryptionKey?: string }> {
+  const creds = await ensureCircleCreds()
+  const auth = useAppStore.getState().auth
+  const userToken = creds.userToken ?? auth?.userToken
+  if (!userToken) throw new Error(SESSION_EXPIRED_MSG)
+  return { userToken, encryptionKey: creds.encryptionKey ?? auth?.encryptionKey }
 }
 
 // ── Chains (labels and kit names match BridgePage CHAINS) ─────────────────────
@@ -152,15 +163,21 @@ export async function runAgentBridge(
     status: 'confirmed', counterparty: dest.label, txHash: txHash || undefined, agentInitiated: true,
   })
 
+  // A passkey wallet cannot sign on another network, so money minted to its own address there could not be moved again.
+  // The Bridge page asks for, and confirms, an address the person controls on that network; the chat has no safe way to do that.
+  if (kind === 'passkey') {
+    throw new Error(`Bridging from a passkey wallet needs a receiving address on ${dest.label} that you control. Open Bridge, enter that address and confirm it there.`)
+  }
+
   // Email / Google (Circle user-controlled wallet): server creates challenge, user approves PIN
   if (kind === 'ucw') {
     const auth = store.auth
-    if (!auth?.userToken) throw new Error('Please sign in again to continue. Your money is safe.')
-    let walletId = auth.circleWalletId
-    let walletAddress = auth.circleWalletAddress
+    const session = await ucwSession()
+    let walletId = auth?.circleWalletId
+    let walletAddress = auth?.circleWalletAddress
     if (!walletId || !walletAddress) {
       try {
-        const wr = await fetch('/api/wallet', { headers: { 'x-user-token': auth.userToken } })
+        const wr = await fetch('/api/wallet', { headers: { 'x-user-token': session.userToken } })
         const wd = await wr.json() as { wallets?: { id: string; address: string }[] }
         walletId = wd.wallets?.[0]?.id
         walletAddress = wd.wallets?.[0]?.address
@@ -170,18 +187,18 @@ export async function runAgentBridge(
 
     notify(`Preparing the bridge of ${params.amount} USDC to ${dest.label}…`)
     const start = await postWallet<{ challengeId?: string }>({
-      action: 'ucw-bridge-start', userToken: auth.userToken, walletAddress, walletId,
+      action: 'ucw-bridge-start', userToken: session.userToken, walletAddress, walletId,
       destChain: dest.kitName, amount: params.amount,
     })
     if (!start.challengeId) throw new Error('Bridge could not be started.')
 
     notify('Approve the bridge in the Circle PIN window that just opened.')
-    const txId = await executeCircleChallenge(start.challengeId, auth.userToken, auth.encryptionKey)
+    const txId = await executeCircleChallenge(start.challengeId, session.userToken, session.encryptionKey)
 
     let finalHash = txId
     if (txId) {
       notify('Approved. Waiting for the transfer to confirm on-chain…')
-      const confirm = await postWallet<{ txHash?: string }>({ action: 'ucw-bridge-confirm', userToken: auth.userToken, transactionId: txId })
+      const confirm = await postWallet<{ txHash?: string }>({ action: 'ucw-bridge-confirm', userToken: session.userToken, transactionId: txId })
       finalHash = confirm.txHash ?? txId
     }
     record(finalHash)
@@ -190,11 +207,9 @@ export async function runAgentBridge(
 
   // Passkey and browser wallet: App Kit signs client-side
   const appKit = new AppKit()
-  notify(kind === 'passkey'
-    ? `Bridging ${params.amount} USDC to ${dest.label}. Approve with your passkey when prompted…`
-    : `Bridging ${params.amount} USDC to ${dest.label}. Confirm in your wallet when prompted…`)
+  notify(`Bridging ${params.amount} USDC to ${dest.label}. Confirm in your wallet when prompted…`)
   const adapter = await getAppKitAdapter(kind, env)
-  const recipient = kind === 'wagmi' ? env.address : store.auth?.circleWalletAddress
+  const recipient = env.address
   if (!recipient) throw new Error('Could not determine your wallet address.')
   type Chain = Parameters<InstanceType<typeof AppKit>['bridge']>[0]['from']['chain']
   const result = await appKit.bridge({
@@ -262,8 +277,9 @@ export async function runAgentSwap(
     if (kind === 'ucw') {
       const auth = store.auth
       const walletAddress = auth?.circleWalletAddress
-      if (!auth?.userToken || !auth.circleWalletId || !walletAddress) throw new Error('Please sign in again to continue. Your money is safe.')
-      const base = { userToken: auth.userToken, walletAddress, walletId: auth.circleWalletId, tokenIn, tokenOut, slippageBps: SLIPPAGE_BPS }
+      if (!auth?.circleWalletId || !walletAddress) throw new Error('Please sign in again to continue. Your money is safe.')
+      const session = await ucwSession()
+      const base = { userToken: session.userToken, walletAddress, walletId: auth.circleWalletId, tokenIn, tokenOut, slippageBps: SLIPPAGE_BPS }
 
       notify(`Getting a quote for ${params.amount} ${tokenIn} → ${tokenOut}…`)
       const est = await postWallet<{ estimate?: { estimatedOutput?: { amount?: string } } }>({ action: 'ucw-swap-estimate', ...base, amountIn: params.amount })
@@ -272,12 +288,12 @@ export async function runAgentSwap(
       const start = await postWallet<{ challengeId?: string }>({ action: 'ucw-swap-start', ...base, amountIn: params.amount })
       if (!start.challengeId) throw new Error('Could not start the swap.')
       notify(`Quote: about ${outAmount ?? '-'} ${tokenOut}. Approve the swap in the Circle PIN window.`)
-      const txId = await executeCircleChallenge(start.challengeId, auth.userToken, auth.encryptionKey)
+      const txId = await executeCircleChallenge(start.challengeId, session.userToken, session.encryptionKey)
 
       let hash = txId
       let url: string | undefined
       if (txId) {
-        const confirm = await postWallet<{ result?: { txHash?: string; explorerUrl?: string } }>({ action: 'ucw-swap-confirm', userToken: auth.userToken, transactionId: txId })
+        const confirm = await postWallet<{ result?: { txHash?: string; explorerUrl?: string } }>({ action: 'ucw-swap-confirm', userToken: session.userToken, transactionId: txId })
         hash = confirm.result?.txHash ?? txId
         url = confirm.result?.explorerUrl
       }
