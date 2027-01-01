@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronLeft, Delete } from 'lucide-react'
 import { cardFlip } from './cardFlip'
 import { BankLogo } from './BankLogo'
+import { CurrencyPill } from '../ui/CurrencyPill'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 
@@ -58,7 +59,7 @@ export function BankAmountPage(p: BankAmountProps) {
   }
   const num = p.amount ? group(p.amount) : '0'
   const soft = 'rgba(127,137,165,0.11)', muted = 'var(--nan-text2)'
-  const box = { background: soft, borderRadius: 18, padding: '6px 16px', marginTop: 6, flexShrink: 0 } as const
+  const box = { background: soft, borderRadius: 22, padding: '8px 18px', marginTop: 6, flexShrink: 0 } as const
   const big = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: num.length <= 10 ? 28 : 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
   const chip = { height: 34, minHeight: 0, padding: '0 8px', borderRadius: 12, border: 'none', background: soft, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13, fontWeight: 600, cursor: 'pointer', flex: 1, minWidth: 0, whiteSpace: 'nowrap' } as const
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
@@ -94,7 +95,7 @@ export function BankAmountPage(p: BankAmountProps) {
 
         <div data-fade style={box}>
           <div style={{ fontSize: 13, color: muted }}>You pay · {p.balanceText} available</div>
-          <div style={big}><output>{youPay}</output><span style={{ fontSize: 15 }}>{paysNaira ? 'NGN' : 'USDC'}</span></div>
+          <div style={big}><output>{youPay}</output>{paysNaira ? <CurrencyPill code="NGN" /> : <CurrencyPill token="USDC" />}</div>
         </div>
         {p.sources && p.sources.length > 1 && (
           <div role="radiogroup" aria-label="Pay from" style={{ display: 'flex', gap: 8, marginTop: 6, flexShrink: 0 }}>
@@ -105,7 +106,7 @@ export function BankAmountPage(p: BankAmountProps) {
         )}
         <div data-fade style={box}>
           <div style={{ fontSize: 13, color: muted }}>Recipient gets</div>
-          <div style={big}><output style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{theyGet}</output><span style={{ fontSize: 15 }}>NGN</span></div>
+          <div style={big}><output style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{theyGet}</output><CurrencyPill code="NGN" /></div>
         </div>
 
         <div style={{ flexShrink: 0, padding: '6px 4px 0', fontSize: 13, color: muted, textAlign: 'center' }}>
@@ -126,7 +127,7 @@ export function BankAmountPage(p: BankAmountProps) {
         <div data-fade style={{ marginTop: 'auto', paddingTop: 8, flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           {keys.map(k => (
             <button key={k} type="button" className="nan-sap-key" onClick={() => press(k)} aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-              style={{ height: 'clamp(30px, 5dvh, 50px)', minHeight: 0, border: 'none', borderRadius: 14, background: soft, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 21, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+              style={{ height: 'clamp(30px, 5dvh, 50px)', minHeight: 0, border: 'none', borderRadius: 20, background: soft, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 21, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
               {k === 'back' ? <Delete size={22} aria-hidden /> : k}
             </button>
           ))}

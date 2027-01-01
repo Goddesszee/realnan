@@ -5,13 +5,12 @@
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, Loader2, Search } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, Delete, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
   corridorNotice, describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText, readCorridorStatus, type CorridorState,
   type PayoutCurrency, type PayoutPhase, type PayoutQuote, type PayoutRail,
 } from '../../lib/proxim-payouts'
-import { currencyFlag } from '../../lib/display-currency'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -26,7 +25,8 @@ import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
 import { useWalletFunding } from '../cards/useWalletFunding'
 import { UnlockDevice } from '../cards/UnlockDevice'
-import { Flag } from '../ui/Flag'
+import { CurrencyPill, currencySymbol, groupTyped } from '../ui/CurrencyPill'
+import { FlagBadge } from '../ui/FlagBadge'
 import { SendingScreen } from '../ui/SendingScreen'
 import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 
@@ -247,8 +247,8 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   }
 
   const chosenTag = cur ? (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px', borderRadius: 22, background: '#EEF4FF', color: '#1D4ED8', fontSize: 17, fontWeight: 700 }}>
-      <span style={{ fontSize: 22, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>{cur.code} · {cur.name}
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px 0 8px', borderRadius: 22, background: '#EEF4FF', color: '#1D4ED8', fontSize: 17, fontWeight: 700 }}>
+      <FlagBadge code={cur.code} size={28} />{cur.code} · {cur.name}
     </div>
   ) : null
 
@@ -286,7 +286,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
           {grid.map(c => (
             <button key={c.code} type="button" onClick={() => choose(c)} aria-label={`${c.code}, ${nameOf(c)}`}
               style={{ minWidth: 0, minHeight: 0, padding: '6px 4px', borderRadius: 28, border: '1.5px solid #E6E8F7', background: 'transparent', fontFamily: F, color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' }}>
-              <span aria-hidden style={{ fontSize: 'clamp(30px, 5.4dvh, 42px)', lineHeight: 1.1 }}><Flag>{currencyFlag(c.code)}</Flag></span>
+              <FlagBadge code={c.code} size={44} />
               <span style={{ fontSize: 'clamp(18px, 2.9dvh, 22px)', fontWeight: 700, letterSpacing: '-0.01em', marginTop: 2 }}>{c.code}</span>
               <span style={{ maxWidth: '100%', fontSize: 12.5, lineHeight: 1.2, color: MUTED, textAlign: 'center', padding: '0 4px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{nameOf(c)}</span>
             </button>
@@ -323,7 +323,8 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   // Step 4: how much they get, on a keypad, with what it costs underneath.
   if (stage === 'amount' && cur && rail) {
     const price = live?.key === liveKey && amountOk ? live.quote : null
-    const box = { background: SOFT, borderRadius: 18, padding: '7px 16px', marginTop: 6 } as const
+    const box = { background: SOFT, borderRadius: 22, padding: '10px 18px', marginTop: 6 } as const
+    const sym = currencySymbol(cur.code)
     const big = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } as const
     return (
       <>
@@ -333,20 +334,20 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
               <button type="button" onClick={() => { setError(''); setStage('form') }} aria-label="Edit recipient" style={{ ...box, marginTop: 0, width: '100%', border: 'none', display: 'flex', alignItems: 'center', gap: 12, fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
                 {avatar(38)}
                 <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 16 }}>{who}</b><span style={{ fontSize: 13, color: MUTED }}>{where}</span></span>
-                <span aria-hidden>⌄</span>
+                <ChevronDown size={18} aria-hidden />
               </button>
             </div>
             <div data-fade style={box}>
               <div style={{ fontSize: 13, color: MUTED }}>You pay</div>
-              <div style={big}><span>{price ? `$${fmt(price.totalDebitUsd + price.nanFeeUsd)}` : '$–'}</span><span style={{ fontSize: 16 }}>USD</span></div>
+              <div style={big}><output>{price ? `$${fmt(price.totalDebitUsd + price.nanFeeUsd)}` : '$–'}</output><CurrencyPill code="USD" /></div>
             </div>
-            <div data-fade style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 16px 0', fontSize: 13, color: MUTED }}>
-              <span>{price && price.transferAmountUsd > 0 ? `1 USD = ${fmt(Number(amount) / price.transferAmountUsd, 4)} ${cur.code}` : amountOk ? 'Getting the rate…' : 'Enter an amount'}</span>
+            <div data-fade style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 16px 0', fontSize: 13, color: MUTED }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><ArrowLeftRight size={14} aria-hidden />{price && price.transferAmountUsd > 0 ? `1 USD = ${fmt(Number(amount) / price.transferAmountUsd, 4)} ${cur.code}` : amountOk ? 'Getting the rate…' : 'Enter an amount'}</span>
               <span>{price ? `Includes $${fmt(price.transferFeeUsd + price.nanFeeUsd)} in fees` : ''}</span>
             </div>
             <div data-fade style={box}>
               <div style={{ fontSize: 13, color: MUTED }}>Recipient gets</div>
-              <div style={big}><output style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{amount || '0'}</output><span style={{ fontSize: 16, whiteSpace: 'nowrap' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code}</span></div>
+              <div style={big}><output style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{sym}{groupTyped(amount || '0')}</output><CurrencyPill code={cur.code} /></div>
             </div>
             {ruleProblem && amount && <div role="alert" style={{ marginTop: 8, fontSize: 14, color: RED }}>{ruleProblem}</div>}
             {corridorNotice(cur.code, corridors[cur.code]) && <div role="alert" style={{ marginTop: 8, fontSize: 14, color: RED }}>{corridorNotice(cur.code, corridors[cur.code])}</div>}
@@ -354,7 +355,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
             <div data-fade style={{ marginTop: 'auto', paddingTop: 10, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {KEYS.map(k => (
                 <button key={k} type="button" aria-label={k === 'del' ? 'Delete' : k} onClick={() => { setError(''); setAmount(a => press(a, k)) }}
-                  style={{ height: 'clamp(34px, 6dvh, 52px)', border: 'none', borderRadius: 14, background: SOFT, color: TEXT, fontFamily: F, fontSize: 21, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
+                  style={{ height: 'clamp(38px, 6.4dvh, 56px)', border: 'none', borderRadius: 20, background: SOFT, color: TEXT, fontFamily: F, fontSize: 24, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>{k === 'del' ? <Delete size={22} aria-hidden /> : k}</button>
               ))}
             </div>
           </div>,
@@ -413,7 +414,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
         {page('Send money',
           <div style={{ fontFamily: F, color: TEXT, paddingBottom: 4 }}>
             <div style={{ ...fieldBox, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px' }}>
-              <span style={{ fontSize: 26, lineHeight: 1 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
+              <FlagBadge code={cur.code} size={38} />
               <span><b style={{ display: 'block', fontSize: 16 }}>{cur.code} · {cur.name}</b><span style={{ fontSize: 13, color: MUTED }}>by {rail.label}</span></span>
             </div>
             {rail.fields.length === 0 && <div style={{ marginTop: 16, fontSize: 16, color: MUTED }}>The partner needs no extra details for this currency.</div>}
@@ -436,7 +437,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
             <div ref={card} style={{ background: SOFT, borderRadius: 20, padding: '10px 14px', marginBottom: 8, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', overflow: 'hidden' }}>
               {avatar(40)}
               <div style={{ marginTop: 4, fontSize: 13 }}>{who} receives</div>
-              <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}><FlagBadge code={cur.code} size={30} />{cur.code} {fmt(Number(amount))}</div>
               <div style={{ fontSize: 13, color: MUTED }}>{where}</div>
             </div>
             <div data-fade>
