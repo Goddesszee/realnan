@@ -5,7 +5,7 @@
  * The money leaves the person's payout wallet (the same wallet as their card wallet), which they can top up here.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
+import { AlertTriangle, Check, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
   describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText,
@@ -34,7 +34,7 @@ import { amountRuleError, recipientRuleError } from '../../lib/payout-rules'
 type Stage = 'pick' | 'rail' | 'amount' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
-const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
+const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED', 'AUD']
 
 export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
   const goBackView = useGoBack('send-abroad')
@@ -206,30 +206,30 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     </div>
   ) : null
 
-  // Step 1: always ask which currency they get. The list is the only place to choose it.
+  // Step 1: always ask which currency they get. The grid is the only place to choose it.
   if (stage === 'pick') {
-    return page('Send abroad',
+    return page('',
       <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Which currency do they get?</div>
-        <div style={{ position: 'relative', margin: '12px 0 4px' }}>
-          <Search size={18} color={T3} style={{ position: 'absolute', left: 16, top: 15 }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency" aria-label="Search currency" className="nan-bare-input"
-            style={{ width: '100%', boxSizing: 'border-box', height: 48, paddingLeft: 46, borderRadius: 20, background: '#EDF3FF', fontFamily: F, fontSize: 17, color: '#0A0F24', outline: 'none' }} />
+        <h2 style={{ margin: '2px 0 0', fontSize: 'clamp(30px, 5.4dvh, 40px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Which currency<br />do they get?</h2>
+        <div style={{ position: 'relative', margin: 'clamp(14px, 3dvh, 28px) 0 clamp(12px, 2.4dvh, 20px)', flexShrink: 0 }}>
+          <Search size={22} color="#525C74" style={{ position: 'absolute', left: 20, top: 15 }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency or code" aria-label="Search currency or code" className="nan-bare-input"
+            style={{ width: '100%', boxSizing: 'border-box', height: 52, paddingLeft: 56, borderRadius: 26, background: '#EDF0F8', fontFamily: F, fontSize: 19, color: '#0A0F24', outline: 'none' }} />
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
           {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
           {loadError && <Err text={loadError} />}
           {list !== null && shown.length === 0 && !loadError && <div style={{ padding: '16px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
-          {shown.map(c => (
-            <button key={c.code} type="button" onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 60, padding: '6px 0', border: 'none', borderBottom: `1px solid ${LINE}`, background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
-              <span aria-hidden style={{ fontSize: 32, lineHeight: 1, width: 40, textAlign: 'center' }}><Flag>{currencyFlag(c.code)}</Flag></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{c.code}</span>
-                <span style={{ display: 'block', fontSize: 15, color: MUTED }}>{c.name}</span>
-              </span>
-              <ChevronRight size={18} color={T3} />
-            </button>
-          ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, paddingBottom: 12 }}>
+            {shown.map(c => (
+              <button key={c.code} type="button" onClick={() => choose(c)} aria-label={`${c.code}, ${c.name}`}
+                style={{ minWidth: 0, minHeight: 'clamp(104px, 16dvh, 128px)', padding: '10px 4px', borderRadius: 30, border: '1.5px solid #E6E8F7', background: 'transparent', fontFamily: F, color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                <span aria-hidden style={{ fontSize: 44, lineHeight: 1.15 }}><Flag>{currencyFlag(c.code)}</Flag></span>
+                <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', marginTop: 4 }}>{c.code}</span>
+                <span style={{ maxWidth: '100%', fontSize: 13, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px' }}>{c.name}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>)
   }
