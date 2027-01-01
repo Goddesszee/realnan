@@ -251,7 +251,7 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
 
   const detail = (want: RegExp, skip?: RegExp) => (rail?.fields ?? [])
     .filter(f => want.test(`${f.key} ${f.label}`) && !skip?.test(`${f.key} ${f.label}`))
-    .map(f => values[f.key]?.trim()).filter(Boolean) as string[]
+    .map(f => values[f.key]?.trim()).filter(Boolean)
   const who = detail(/name|holder|beneficiary/i, /bank|branch|user.?name/i).join(' ') || 'Recipient'
   const bankName = detail(/bank.?name/i)[0]
   const acct = detail(/account.?(number|no)|iban|phone|mobile|wallet|email/i, /type/i)[0]
