@@ -206,30 +206,35 @@ export function SendAbroadPage({ onClose }: { onClose?: () => void } = {}) {
     </div>
   ) : null
 
-  // Step 1: always ask which currency they get. The grid is the only place to choose it.
+  // Step 1: always ask which currency they get. Nine popular ones fill the screen; everything else is found by search.
   if (stage === 'pick') {
+    const query = search.trim()
+    const grid = query ? shown.slice(0, 12) : shown.filter(c => POPULAR.includes(c.code)).slice(0, 9)
+    const nameOf = (c: PayoutCurrency) => {
+      if (c.name && c.name.trim().toUpperCase() !== c.code) return c.name
+      try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(c.code) ?? c.code } catch { return c.code }
+    }
     return page('',
       <div style={{ fontFamily: F, color: TEXT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <h2 style={{ margin: '2px 0 0', fontSize: 'clamp(30px, 5.4dvh, 40px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Which currency<br />do they get?</h2>
-        <div style={{ position: 'relative', margin: 'clamp(14px, 3dvh, 28px) 0 clamp(12px, 2.4dvh, 20px)', flexShrink: 0 }}>
-          <Search size={22} color="#525C74" style={{ position: 'absolute', left: 20, top: 15 }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency or code" aria-label="Search currency or code" className="nan-bare-input"
-            style={{ width: '100%', boxSizing: 'border-box', height: 52, paddingLeft: 56, borderRadius: 26, background: '#EDF0F8', fontFamily: F, fontSize: 19, color: '#0A0F24', outline: 'none' }} />
-        </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
-          {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-          {loadError && <Err text={loadError} />}
-          {list !== null && shown.length === 0 && !loadError && <div style={{ padding: '16px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, paddingBottom: 12 }}>
-            {shown.map(c => (
-              <button key={c.code} type="button" onClick={() => choose(c)} aria-label={`${c.code}, ${c.name}`}
-                style={{ minWidth: 0, minHeight: 'clamp(104px, 16dvh, 128px)', padding: '10px 4px', borderRadius: 30, border: '1.5px solid #E6E8F7', background: 'transparent', fontFamily: F, color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                <span aria-hidden style={{ fontSize: 44, lineHeight: 1.15 }}><Flag>{currencyFlag(c.code)}</Flag></span>
-                <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', marginTop: 4 }}>{c.code}</span>
-                <span style={{ maxWidth: '100%', fontSize: 13, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px' }}>{c.name}</span>
-              </button>
-            ))}
-          </div>
+        <div role="heading" aria-level={1} style={{ margin: '2px 0 0', fontSize: 'clamp(30px, 5.4dvh, 40px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Which currency<br />do they get?</div>
+        {/* The pill draws the fill; the field inside stays bare. */}
+        <label style={{ margin: 'clamp(12px, 2.6dvh, 24px) 0', flexShrink: 0, height: 52, borderRadius: 26, background: '#EDF0F8', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+          <Search size={22} color="#525C74" aria-hidden style={{ flexShrink: 0 }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search currency or code" aria-label="Search currency or code" autoComplete="off" className="nan-bare-input"
+            style={{ flex: 1, minWidth: 0, height: 44, border: 'none', outline: 'none', background: 'transparent', padding: 0, fontFamily: F, fontSize: 18, color: '#0A0F24' }} />
+        </label>
+        {list === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
+        {loadError && <Err text={loadError} />}
+        {list !== null && grid.length === 0 && !loadError && <div style={{ padding: '8px 0', fontSize: 16, color: MUTED }}>No currency matches that search.</div>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: 'minmax(0, 1fr)', gap: 10, flex: 1, minHeight: 0, maxHeight: query ? undefined : 'min(100%, 420px)', paddingBottom: 12 }}>
+          {grid.map(c => (
+            <button key={c.code} type="button" onClick={() => choose(c)} aria-label={`${c.code}, ${nameOf(c)}`}
+              style={{ minWidth: 0, minHeight: 0, padding: '6px 4px', borderRadius: 28, border: '1.5px solid #E6E8F7', background: 'transparent', fontFamily: F, color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' }}>
+              <span aria-hidden style={{ fontSize: 'clamp(30px, 5.4dvh, 42px)', lineHeight: 1.1 }}><Flag>{currencyFlag(c.code)}</Flag></span>
+              <span style={{ fontSize: 'clamp(18px, 2.9dvh, 22px)', fontWeight: 700, letterSpacing: '-0.01em', marginTop: 2 }}>{c.code}</span>
+              <span style={{ maxWidth: '100%', fontSize: 12.5, lineHeight: 1.2, color: MUTED, textAlign: 'center', padding: '0 4px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{nameOf(c)}</span>
+            </button>
+          ))}
         </div>
       </div>)
   }

@@ -31,15 +31,19 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen,
       <section aria-label="International accounts" style={{ fontFamily: F, color: C.text }}>
         {mine.length > 0 && (
           <>
-            <div style={{ fontSize: 16, fontWeight: 700, margin: '4px 0 12px' }}>Your accounts</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+            <div style={{ fontSize: 16, fontWeight: 700, margin: '0 0 10px' }}>Your accounts</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               {mine.map(c => (
                 <button key={c} type="button" onClick={() => openIt(c)} aria-label={`${displayCode(c)} account details`}
-                  style={{ minWidth: 0, textAlign: 'left', padding: '18px 18px 16px', borderRadius: 28, border: 'none', background: C.isDark ? C.surf2 : '#EDF4FF', fontFamily: F, color: C.text, cursor: 'pointer', display: 'flex', flexDirection: 'column' }}>
-                  <FlagBadge code={displayCode(c)} size={58} />
-                  <span style={{ marginTop: 'clamp(14px, 3dvh, 26px)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{displayCode(c)}</span>
-                  <span style={{ marginTop: 2, fontSize: 15, color: C.t2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(c)}</span>
-                  <span style={{ marginTop: 10, fontSize: 16, fontWeight: 700, color: '#2563EB' }}>View details ›</span>
+                  style={{ minWidth: 0, textAlign: 'left', padding: '12px 14px', borderRadius: 22, border: 'none', background: C.isDark ? C.surf2 : '#EDF4FF', fontFamily: F, color: C.text, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <FlagBadge code={displayCode(c)} size={38} />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{displayCode(c)}</span>
+                      <span style={{ display: 'block', marginTop: 1, fontSize: 13, color: C.t2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(c)}</span>
+                    </span>
+                  </span>
+                  <span style={{ fontSize: 14.5, fontWeight: 700, color: '#2563EB' }}>View details ›</span>
                 </button>
               ))}
             </div>
@@ -47,18 +51,18 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen,
         )}
         {others.length > 0 && (
           <>
-            <div style={{ fontSize: 16, fontWeight: 700, margin: mine.length ? '26px 0 6px' : '4px 0 6px' }}>{mine.length ? 'Open another' : 'Open an account'}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, margin: mine.length ? 'clamp(10px, 2.4dvh, 20px) 0 2px' : '0 0 2px' }}>{mine.length ? 'Open another' : 'Open an account'}</div>
             {others.map(c => {
               const paused = c === 'NGN2' && !accountCurrencyOpen('NGN')
               return (
-                <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 72, borderBottom: `1px solid ${C.bdr}` }}>
-                  <FlagBadge code={displayCode(c)} size={42} />
+                <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 'clamp(50px, 8dvh, 62px)', borderBottom: `1px solid ${C.bdr}` }}>
+                  <FlagBadge code={displayCode(c)} size={36} />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{displayCode(c)}</span>
-                    <span style={{ display: 'block', fontSize: 15, color: C.t2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{paused ? 'Temporarily unavailable' : name(c)}</span>
+                    <span style={{ display: 'block', fontSize: 16.5, fontWeight: 700, lineHeight: 1.2 }}>{displayCode(c)}</span>
+                    <span style={{ display: 'block', fontSize: 13.5, color: C.t2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{paused ? 'Temporarily unavailable' : name(c)}</span>
                   </span>
                   <button type="button" disabled={paused} onClick={() => openIt(c)} aria-label={`${paused ? 'Paused' : verified || c === 'NGN' ? 'Open' : 'Verify'} ${displayCode(c)} account`}
-                    style={{ minWidth: 76, height: 46, padding: '0 18px', borderRadius: 23, border: 'none', background: paused ? C.surf2 : C.isDark ? C.surf2 : '#EDF4FF', color: paused ? C.t3 : '#2563EB', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: paused ? 'default' : 'pointer' }}>
+                    style={{ minWidth: 70, height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: paused ? C.surf2 : C.isDark ? C.surf2 : '#EDF4FF', color: paused ? C.t3 : '#2563EB', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: paused ? 'default' : 'pointer' }}>
                     {paused ? 'Paused' : verified || c === 'NGN' ? 'Open' : 'Verify'}
                   </button>
                 </div>
