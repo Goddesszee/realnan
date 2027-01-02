@@ -3,7 +3,7 @@
  * it is unread, the title, the whole message, and the time on the left and "View" on the right, which opens the details right there. The three dots in the page header (NotificationsMenu)
  * mark everything as read or clear what was read. The header, with the back arrow and the title beside it, comes from the shell around it.
  */
-import { useEffect, useState, type ElementType } from 'react'
+import { useEffect, useRef, useState, type ElementType } from 'react'
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Bell, ChevronRight, FileText, MessageSquare, MoreVertical } from 'lucide-react'
 import { BrandLockup } from '../BrandLockup'
 import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
@@ -85,8 +85,20 @@ export function NotificationsMenu() {
 export function NotificationsPage() {
   const { fetchNotifications, markNotificationRead, setActiveView } = useAppStore()
   // The open workspace's notifications only.
-  const { items: notifications } = useVisibleNotifications()
+  const { items: notifications, kind } = useVisibleNotifications()
   const [openId, setOpenId] = useState<string | null>(null)
+
+  // Having looked at the list counts as reading it: when the person leaves (or closes the app) after a real look, this workspace's notices are marked read,
+  // so they are not "New" again the next time. While the page is open the red dots stay, so it is clear what arrived. A brief mount (a dev double-render) is not a look.
+  const openedAt = useRef(0)
+  const workspace = useRef(kind)
+  useEffect(() => { workspace.current = kind }, [kind])
+  useEffect(() => {
+    openedAt.current = Date.now()
+    const done = () => { if (Date.now() - openedAt.current > 1500) useAppStore.getState().markAllNotificationsRead(workspace.current) }
+    window.addEventListener('pagehide', done)
+    return () => { window.removeEventListener('pagehide', done); done() }
+  }, [])
 
   useEffect(() => { void fetchNotifications() }, [fetchNotifications])
 

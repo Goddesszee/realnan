@@ -45,6 +45,9 @@ const money = (code: string, amount: number): string => {
   try { return new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(amount) } catch { return `${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code}` }
 }
 
+/** Every bank row already handled on this phone, across addresses and workspaces. */
+const TOLD_KEY = 'nan_dep_told'
+
 /** True until the first read of a bank account in this session: only then is Notifications opened for money that arrived while the person was away. */
 let firstReadOfSession = true
 
@@ -66,9 +69,14 @@ export function notifyNewDeposits(address: string, kind: 'personal' | 'business'
     const raw = localStorage.getItem(key)
     const seen = new Set<string>(raw ? (JSON.parse(raw) as string[]) : [])
     const recent = (r: DepositRow) => { const t = r.at ? Date.parse(r.at) : NaN; return Number.isFinite(t) && Date.now() - t < FIRST_LOOK_MS }
-    const fresh = (raw === null ? done.filter(recent) : done.filter(r => !seen.has(r.id))).sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
-    done.forEach(r => seen.add(r.id))
+    // A row is told once on this phone, whichever address or workspace read it (the same person can be read under a second address after a sign-in
+    // on another method), so an old payment never comes back as a new notice.
+    const toldRaw = localStorage.getItem(TOLD_KEY)
+    const told = new Set<string>(toldRaw ? (JSON.parse(toldRaw) as string[]) : [])
+    const fresh = (raw === null ? done.filter(recent) : done.filter(r => !seen.has(r.id))).filter(r => !told.has(r.id)).sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
+    done.forEach(r => { seen.add(r.id); told.add(r.id) })
     localStorage.setItem(key, JSON.stringify([...seen].slice(-800)))
+    localStorage.setItem(TOLD_KEY, JSON.stringify([...told].slice(-1500)))
     // A burst is a few notices and one line for the rest, so a busy day is not a flood.
     for (const r of fresh.slice(0, 4).reverse()) {
       const where = r.code === 'NGN' ? 'naira account' : `${r.code} account`
