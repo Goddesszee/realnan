@@ -81,10 +81,12 @@ interface Props {
   recipientLabel: string   // e.g. "@alice" or "Hoperite Nigeria Ltd"
   currency?: string
   /** True on a pay page: the card payment goes to the owner of the link (toAddress), not to the person paying. */
+  /** Leaves out the explaining text. */
+  brief?: boolean
   forRecipient?: boolean
 }
 
-export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 'USDC', forRecipient = false }: Props) {
+export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 'USDC', forRecipient = false, brief }: Props) {
   const [state, setState]     = useState<OnrampState>('idle')
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady]     = useState(false)
@@ -188,10 +190,12 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           {error}
         </div>
       )}
+      {!brief && (
       <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 16 }}>
         Pay with a debit card, Apple Pay or Google Pay. Circle converts your payment to {currency} and sends it
         directly to <strong style={{ color: '#111827' }}>{recipientLabel}</strong>. No crypto wallet needed.
       </p>
+      )}
       {amount <= 0 && (
         <div style={{ fontSize: 12, color: '#6B7280', textAlign: 'center', marginBottom: 10 }}>
           Enter an amount above to continue.
@@ -221,7 +225,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
             : <><CreditCard size={18} />Pay {amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} with Card</>}
       </button>
       <p style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
-        Powered by Circle · Debit card, Apple Pay, Google Pay · Fees shown at checkout
+        {brief ? 'Fees shown at checkout' : 'Powered by Circle · Debit card, Apple Pay, Google Pay · Fees shown at checkout'}
       </p>
       <style>{`@keyframes onramp-spin { to { transform: rotate(360deg) } }`}</style>
     </div>

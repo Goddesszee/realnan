@@ -7,27 +7,25 @@ import { QRCodeSVG } from 'qrcode.react'
 import {
   FileText, CreditCard, CheckCircle2,
   Copy, Check, AlertCircle, Loader, QrCode,
-  ChevronRight, Printer, Wallet, Globe,
+  ChevronRight, ChevronLeft, ChevronDown, Download, Wallet, Globe, Landmark,
 } from 'lucide-react'
 import { useAppStore, type Invoice } from '../../store/appStore'
 import { LocalWorth } from '../ui/LocalWorth'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
-import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPrintStyles, PayTopBar, TearLine } from '../pay/PayParts'
+import { PayPrintStyles } from '../pay/PayParts'
+import { NanMark } from '../NanMark'
+import { RoundBack } from '../ui/RoundBack'
 import { PayBankDetails } from '../pay/PayBankDetails'
 import { PayInPanel } from '../pay/PayInPanel'
-import { PayMethodPicker } from '../pay/PayMethodPicker'
-import { PaySafety } from '../pay/PayParts'
 import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { PaymentSuccess } from '../ui/PaymentSuccess'
 import type { ReceiptData } from '../../lib/receipt'
 
-const F     = "'DM Sans', -apple-system, sans-serif"
+const F     = "var(--nan-font, 'DM Sans', -apple-system, sans-serif)"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
-const BLUE_L = 'rgba(18,89,245,0.08)'
-const BLUE_M = 'rgba(18,89,245,0.18)'
 const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
 const AMBER = '#F59E0B'
@@ -103,6 +101,9 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const invoice: Invoice | undefined = remoteInvoice ?? localInvoice ?? undefined
 
   const [tab, setTab] = useState<Tab>('card')
+  /** First the request and how to pay it, then the chosen way's own panel. */
+  const [step, setStep] = useState<'choose' | 'pay'>('choose')
+  const [more, setMore] = useState(false)
   const [showQr, setShowQr] = useState(false)
   const [nanPaid, setNanPaid] = useState(false)
   const [paid, setPaid] = useState(false)
@@ -221,50 +222,63 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const amountStr = invoice.amountDue.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const hasBreakdown = invoice.discountTotal > 0 || invoice.taxTotal > 0
 
+  const logo = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(invoice.logoUrl ?? '') ? invoice.logoUrl : undefined
+  const ways: Array<{ id: Tab; title: string; icon: React.ReactNode }> = [
+    { id: 'nan', title: 'My Nαn account', icon: <Wallet size={18} /> },
+    { id: 'naira', title: 'Bank transfer', icon: <Landmark size={18} /> },
+    { id: 'card', title: 'Card', icon: <CreditCard size={18} /> },
+  ]
+  const others: typeof ways = [
+    { id: 'universal', title: 'Any chain', icon: <Globe size={18} /> },
+    { id: 'address', title: 'Crypto', icon: <QrCode size={18} /> },
+  ]
+  const stepTitle = [...ways, ...others].find(w => w.id === tab)?.title ?? 'Pay'
+  const title = isRequest ? 'Payment request' : 'Invoice'
+
   return (
-    <div className="pay-page" style={{ minHeight: '100dvh', background: '#F3F5F9', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
+    <div className="pay-page ipay">
       <PayPrintStyles />
-      <PayTopBar />
+      <style>{IPAY_CSS}</style>
+      <div className="ip-wrap">
+        <header className="pay-noprint ip-head">
+          <RoundBack onClick={() => { if (step === 'pay') setStep('choose'); else if (window.history.length > 1) window.history.back(); else window.location.assign('/') }} />
+          <h1>{step === 'pay' ? stepTitle : title}</h1>
+          {step === 'choose' && <button type="button" className="ip-round" aria-label="Print or save as PDF" onClick={() => window.print()}><Download size={18} /></button>}
+        </header>
 
-      <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 80px' }}>
-
-        {/* ── Invoice card ── */}
-        <PayDocument style={{ marginBottom: 20 }}>
-
-          {/* Who it is from, the amount, and the tear line */}
-          <PayIssuer label={isRequest ? 'Payment request from' : 'Invoice from'} name={senderName} logoUrl={invoice.logoUrl} handle={invoice.payToNanHandle} initial={initial} />
-          <PayAmount
-            amount={amountStr}
-            currency={invoice.currency}
-            chip={invoice.dueDate ? <PayChip>Due {fmtDate(invoice.dueDate)}</PayChip> : undefined}
-          />
-          <TearLine />
-
+        {/* The document: hidden on screen while paying, always printed. */}
+        <div className={`pay-doc ip-card${step === 'pay' ? ' ip-away' : ''}`}>
+          <div aria-hidden className="ip-wm"><NanMark height={122} color="currentColor" /><div>Borderless payment</div></div>
+          <div style={{ position: 'relative' }}>
+            <div className="ip-av">{logo ? <img src={logo} alt={`${senderName} logo`} /> : initial}</div>
+            <div className="ip-mu">{senderName} {isRequest ? 'is requesting' : 'sent you an invoice'}{invoice.dueDate ? ` · Due ${fmtDate(invoice.dueDate)}` : ''}</div>
+            {invoice.payToNanHandle && <div style={{ fontSize: 12, fontWeight: 600, color: BLUE }}>@{invoice.payToNanHandle.replace(/^@/, '')}</div>}
+            <div className="ip-amt">{amountStr}<small>{invoice.currency}</small></div>
           {/* ── Invoice details ── */}
-          <div style={{ padding: '20px 24px 4px' }}>
+          <div style={{ textAlign: 'left' }}>
             {isRequest ? (
               <>
                 {invoice.customerName && <DetailRow label="For" value={invoice.customerName} />}
-                {(invoice.notes || invoice.items[0]?.name) && <DetailRow label="Note" value={invoice.notes || invoice.items[0]?.name || ''} muted />}
-                <DetailRow label="Reference" value={invoice.number} mono last />
+                {(invoice.notes || invoice.items[0]?.name) && <DetailRow label="Note" value={invoice.notes || invoice.items[0]?.name || ''} />}
+                <DetailRow label="Reference" value={invoice.number} last />
               </>
             ) : (
               <>
                 <DetailRow label="Bill to" value={invoice.customerName} />
-                <DetailRow label="Invoice #" value={invoice.number} mono />
+                <DetailRow label="Invoice #" value={invoice.number} />
                 {invoice.businessEmail && <DetailRow label="Email" value={invoice.businessEmail} />}
 
                 {/* Line items */}
                 {invoice.items.length > 0 && (
                   <div style={{ margin: '16px 0 4px' }}>
-                    <div style={{ fontSize: 10, fontWeight: 600, color: GREY, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Items</div>
+                    <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--ip-mu)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Items</div>
                     {invoice.items.map((item, i) => (
-                      <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 12, marginBottom: i < invoice.items.length - 1 ? 0 : 4, borderBottom: i < invoice.items.length - 1 ? `1px solid ${BORDER}` : 'none' }}>
+                      <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingBottom: 12, marginBottom: i < invoice.items.length - 1 ? 0 : 4, borderBottom: i < invoice.items.length - 1 ? '1px solid var(--ip-ln)' : 'none' }}>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', marginBottom: 2 }}>{item.name}</div>
-                          <div style={{ fontSize: 12, color: GREY }}>{item.quantity} × {fmtAmt(item.unitPrice, invoice.currency)}</div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ip-tx)', marginBottom: 2 }}>{item.name}</div>
+                          <div style={{ fontSize: 12, color: 'var(--ip-mu)' }}>{item.quantity} × {fmtAmt(item.unitPrice, invoice.currency)}</div>
                         </div>
-                        <span style={{ fontSize: 14, fontWeight: 600, color: '#111827', fontFamily: MONO, flexShrink: 0, whiteSpace: 'nowrap' }}>{(item.quantity * item.unitPrice).toLocaleString('en', { minimumFractionDigits: 2 })}</span>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ip-tx)', fontFamily: MONO, flexShrink: 0, whiteSpace: 'nowrap' }}>{(item.quantity * item.unitPrice).toLocaleString('en', { minimumFractionDigits: 2 })}</span>
                       </div>
                     ))}
                   </div>
@@ -272,7 +286,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
                 {/* Totals */}
                 {hasBreakdown && (
-                  <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 12, marginTop: 8 }}>
+                  <div style={{ borderTop: '1px solid var(--ip-ln)', paddingTop: 12, marginTop: 8 }}>
                     <SummaryRow label="Subtotal" value={fmtAmt(invoice.subtotal, invoice.currency)} />
                     {invoice.discountTotal > 0 && <SummaryRow label="Discount" value={`−${fmtAmt(invoice.discountTotal, invoice.currency)}`} green />}
                     {invoice.taxTotal > 0 && <SummaryRow label="Tax" value={fmtAmt(invoice.taxTotal, invoice.currency)} />}
@@ -280,14 +294,14 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 )}
 
                 {/* Total due */}
-                <div style={{ borderTop: `2px solid ${BORDER}`, margin: '12px 0', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>Total due</span>
+                <div style={{ borderTop: `2px solid var(--ip-ln)`, margin: '12px 0', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ip-tx)' }}>Total due</span>
                   <span style={{ fontSize: 18, fontWeight: 600, color: BLUE, fontFamily: MONO, letterSpacing: '-0.02em' }}>{fmtAmt(invoice.amountDue, invoice.currency)}</span>
                 </div>
                 <div style={{ marginTop: -6, marginBottom: 12, textAlign: 'right' }}><LocalWorth amount={invoice.amountDue} token={invoice.currency} /></div>
 
                 {invoice.notes && (
-                  <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 10, background: SURF, border: `1px solid ${BORDER}`, fontSize: 13, color: GREY, lineHeight: 1.55 }}>
+                  <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 10, background: 'var(--ip-bg)', border: '1px solid var(--ip-ln)', fontSize: 13, color: 'var(--ip-mu)', lineHeight: 1.55 }}>
                     {invoice.notes}
                   </div>
                 )}
@@ -295,37 +309,30 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             )}
           </div>
 
-          {/* Naira and international bank details: part of the card, so they print with the invoice */}
-          <PayBankDetails address={invoice.payToAddress} />
-        </PayDocument>
-
-        <button className="pay-noprint" onClick={() => window.print()}
-          style={{ width: '100%', height: 44, marginBottom: 20, background: '#fff', border: `1.5px solid ${BORDER}`, borderRadius: 12, color: '#374151', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-          <Printer size={15} color={BLUE} /> Print or save as PDF
-        </button>
-
-        {/* ── Payment section ── */}
-        <div className="pay-noprint" style={{ margin: '0 -24px' }}><PaySafety name={invoice.businessName || `Invoice ${invoice.number}`} fixedAmount /></div>
-        <div className="pay-noprint" style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${BORDER}` }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 14 }}>Pay with</div>
-            {/* Three clear choices; the rest are under "More ways to pay" */}
-            <PayMethodPicker
-              active={tab}
-              onChange={id => setTab(id as Tab)}
-              primary={[
-                { id: 'nan', title: 'Pay with my Nαn account', hint: 'Open Nαn and confirm with your PIN', icon: <Wallet size={18} /> },
-                { id: 'naira', title: 'Pay by bank transfer', hint: 'Naira, dollars, euros and more', icon: <span style={{ fontSize: 16, fontWeight: 600 }}>₦</span> },
-                { id: 'card', title: 'Pay by card', hint: 'Debit card, Apple Pay or Google Pay', icon: <CreditCard size={18} /> },
-              ]}
-              more={[
-                { id: 'universal', label: 'Any chain', icon: <Globe size={14} /> },
-                { id: 'address', label: 'Crypto', icon: <QrCode size={14} /> },
-              ]}
-            />
+            <div className="ip-bank"><PayBankDetails address={invoice.payToAddress} /></div>
           </div>
+        </div>
 
-          <div style={{ padding: '20px' }}>
+        {step === 'choose' ? (
+          <div className="pay-noprint ip-choose">
+            <h2>Pay with</h2>
+            <div role="radiogroup" aria-label="How do you want to pay?">
+              {[...ways, ...(more || others.some(o => o.id === tab) ? others : [])].map(w => (
+                <button key={w.id} type="button" role="radio" aria-checked={tab === w.id} className="ip-opt" onClick={() => setTab(w.id)}>
+                  <i aria-hidden>{w.icon}</i>
+                  <span>{w.title}</span>
+                  <u aria-hidden />
+                </button>
+              ))}
+            </div>
+            <button type="button" className="ip-more" aria-expanded={more} onClick={() => setMore(m => !m)}>More ways to pay <ChevronDown size={14} style={{ transform: more ? 'rotate(180deg)' : 'none' }} /></button>
+            <div className="ip-foot">
+              <button type="button" className="ip-pay" onClick={() => setStep('pay')}>Pay {fmtAmt(invoice.amountDue, invoice.currency)}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="pay-noprint ip-panel">
+          <div style={{ padding: '18px' }}>
 
             {/* ── Card tab ── */}
             {tab === 'card' && (
@@ -335,6 +342,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                   toAddress={invoice.payToAddress}
                   amount={invoice.amountDue}
                   recipientLabel={invoice.businessName || 'merchant'}
+                  brief
                   currency={invoice.currency}
                 />
               ) : (
@@ -373,20 +381,6 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                     </div>
                     <div style={{ fontSize: 11, color: GREY, marginBottom: 16 }}>
                       Network: <span style={{ color: BLUE, fontWeight: 600 }}>Arc (USDC)</span>
-                    </div>
-
-                    {/* Steps */}
-                    <div style={{ background: SURF, borderRadius: 12, padding: '14px 16px', marginBottom: 16, border: `1px solid ${BORDER}` }}>
-                      {['Open your wallet (MetaMask, Trust, etc.)',
-                        `Send exactly ${fmtAmt(invoice.amountDue, invoice.currency)}`,
-                        'Paste the address above as recipient',
-                        'Select Arc network and confirm',
-                      ].map((step, i) => (
-                        <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: i < 3 ? 10 : 0 }}>
-                          <div style={{ width: 22, height: 22, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
-                          <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.5 }}>{step}</div>
-                        </div>
-                      ))}
                     </div>
 
                     {/* QR */}
@@ -437,16 +431,6 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               <div>
                 {!nanPaid ? (
                   <>
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', background: BLUE_L, borderRadius: 14, marginBottom: 20, border: `1px solid ${BLUE_M}` }}>
-                      <div style={{ width: 36, height: 36, borderRadius: 10, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="12" height="18"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your Nαn wallet</div>
-                        <div style={{ fontSize: 13, color: '#1259F5', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
-                      </div>
-                    </div>
-
                     {/* Summary */}
                     <div style={{ background: SURF, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '14px 16px', marginBottom: 18 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -457,15 +441,6 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                         <div style={{ fontSize: 12, color: GREY }}>Amount</div>
                         <div style={{ fontSize: 16, fontWeight: 600, color: BLUE }}>{fmtAmt(invoice.amountDue, invoice.currency)}</div>
                       </div>
-                    </div>
-
-                    <div style={{ marginBottom: 20 }}>
-                      {['Tap "Open Nαn" below', 'Log in or create a free wallet (30 sec)', 'Send payment. Arrives instantly', 'Come back and tap "I\'ve paid"'].map((step, i) => (
-                        <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: i < 3 ? 10 : 0 }}>
-                          <div style={{ width: 22, height: 22, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
-                          <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.4 }}>{step}</div>
-                        </div>
-                      ))}
                     </div>
 
                     {(invoice.payToNanHandle || invoice.payToAddress) ? (
@@ -497,9 +472,8 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               </div>
             )}
           </div>
-        </div>
-
-        <PayFooter />
+          </div>
+        )}
       </div>
 
       <style>{`
@@ -510,12 +484,38 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   )
 }
 
+/** Colours come from the app's own theme, so the page is always all light or all dark, never a mix. */
+const IPAY_CSS = `
+.ipay{--ip-bg:var(--nan-bg,#fff);--ip-tx:var(--nan-text,#0b0d12);--ip-mu:var(--nan-text2,#5b6472);--ip-ln:rgba(127,137,165,.2);--ip-wm:#1259f5;--ip-wmo:.05;min-height:100dvh;padding:0!important;background:var(--ip-bg)!important;color:var(--ip-tx);font-family:${F}}
+[data-theme=dark] .ipay{--ip-wm:#fff;--ip-wmo:.04}
+.ipay *{box-sizing:border-box}
+.ip-wrap{max-width:480px;min-height:100dvh;margin:0 auto;padding:env(safe-area-inset-top) 24px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.ip-head{padding:0!important;display:flex;align-items:center;gap:8px;min-height:64px;background:none!important;border:0!important}.ip-head h1{flex:1;margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ip-tx)}
+.ip-round{width:44px;height:44px;margin-right:-12px;padding:0;border:0;background:none;color:var(--ip-tx);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ip-card{position:relative;overflow:hidden;text-align:center}
+.ip-wm{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-12deg);color:var(--ip-wm);opacity:var(--ip-wmo);pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.ip-wm div{margin-top:5px;font-size:17px;font-weight:700;white-space:nowrap}
+.ip-av{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;overflow:hidden;background:#2563eb;color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}.ip-av img{width:100%;height:100%;object-fit:contain;background:#fff}
+.ip-mu{font-size:14px;color:var(--ip-mu)}.ip-amt{margin:4px 0 14px;font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}.ip-amt small{margin-left:6px;font-size:16px;letter-spacing:0;color:var(--ip-mu)}
+.ip-bank{background:#fff;color:#0b1220;border-radius:14px;overflow:hidden}.ip-bank:empty{display:none}
+.ip-choose{flex:1;display:flex;flex-direction:column}.ip-choose h2{margin:22px 0 4px;font-size:19px;font-weight:700;color:var(--ip-tx)}
+.ip-opt{width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:0;text-align:left;border:0;border-bottom:1px solid var(--ip-ln);background:none;color:var(--ip-tx);font:500 15px ${F};cursor:pointer}
+.ip-opt i{display:flex;color:var(--ip-mu)}.ip-opt span{flex:1;min-width:0}
+.ip-opt u{width:22px;height:22px;flex-shrink:0;border-radius:50%;border:2px solid var(--ip-ln)}.ip-opt[aria-checked=true] u{border:7px solid #2563eb;background:#fff}
+.ip-more{align-self:center;border:0;background:none;margin-top:8px;min-height:36px;color:var(--ip-mu);font:600 13px ${F};display:flex;align-items:center;gap:5px;cursor:pointer}
+.ip-foot{margin-top:auto;padding-top:14px}
+.ip-pay{width:100%;height:57px;border:0;border-radius:29px;background:#2563eb;color:#fff;font:600 17px ${F};cursor:pointer}
+.ip-panel{background:#fff;color:#111827;border-radius:18px;border:1px solid var(--ip-ln);overflow:hidden}
+.ip-away{display:none}
+@media print{.ipay{--ip-bg:#fff;--ip-tx:#0b0d12;--ip-mu:#5b6472}.ip-away{display:block}.ip-wrap{min-height:0;padding:0}}
+`
+
 // ── Tiny helpers ──────────────────────────────────────────────────────────────
-function DetailRow({ label, value, mono, muted, last }: { label: string; value: string; mono?: boolean; muted?: boolean; last?: boolean }) {
+function DetailRow({ label, value, last }: { label: string; value: string; mono?: boolean; muted?: boolean; last?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, padding: '10px 0', borderBottom: last ? 'none' : `1px solid ${BORDER}` }}>
-      <span style={{ fontSize: 13, color: GREY, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: muted ? 400 : 600, color: muted ? GREY : '#111827', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0, fontFamily: mono ? MONO : "'DM Sans', sans-serif" }}>{value}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, padding: '3px 0', borderBottom: last ? 'none' : '1px solid var(--ip-ln)' }}>
+      <span style={{ fontSize: 13, color: 'var(--ip-mu)', flexShrink: 0 }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ip-tx)', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{value}</span>
     </div>
   )
 }
@@ -523,8 +523,8 @@ function DetailRow({ label, value, mono, muted, last }: { label: string; value: 
 function SummaryRow({ label, value, green }: { label: string; value: string; green?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
-      <span style={{ fontSize: 13, color: GREY }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: green ? GREEN : '#374151', fontFamily: MONO }}>{value}</span>
+      <span style={{ fontSize: 13, color: 'var(--ip-mu)' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: green ? GREEN : 'var(--ip-tx)', fontFamily: MONO }}>{value}</span>
     </div>
   )
 }
