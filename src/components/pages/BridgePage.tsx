@@ -779,6 +779,15 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const fromChain = CHAINS[fromIdx]
   const toChain   = CHAINS[toIdx]
 
+  // A browser wallet can also pay into the person's own Nαn wallet on Arc (a deposit from another network). Only offered when the two differ,
+  // the money is coming to Arc from elsewhere, and the Nαn address is the signed-in account's own (never typed).
+  const nanAddress = auth?.circleWalletAddress ?? auth?.walletAddress
+  const [toNan, setToNan] = useState(false)
+  const canDepositToNan = !!wagmiAddress && !!nanAddress && /^0x[0-9a-fA-F]{40}$/.test(nanAddress) && nanAddress.toLowerCase() !== wagmiAddress.toLowerCase()
+    && toChain.chainId === 5042 && fromChain.chainId !== 5042
+  const depositToNan = canDepositToNan && toNan
+  const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
+
   // ── Live CCTP fee fetch ───────────────────────────────────────────────────
   const fetchLiveFee = useCallback(async () => {
     const src = fromChain.cctpDomain
@@ -810,11 +819,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { void fetchLiveFee() }, [fetchLiveFee])
 
-  // Circle's Forwarding Service fee — only applies to UCW/passkey users who use useForwarder:true.
-  // Wagmi users sign the mint themselves on the destination chain; no forwarding fee applies.
+  // Circle's Forwarding Service fee. Every path uses it when the money changes network (email, passkey and browser wallets alike): the service
+  // submits the mint on the destination chain and takes its fee in USDC, so the person never needs gas there.
   const [fwdFee, setFwdFee] = useState(0)
   useEffect(() => {
-    const usesForwarder = isCircleUser || isPasskeyUser
+    const usesForwarder = isCircleUser || isPasskeyUser || !!wagmiAddress
     const src = fromChain.cctpDomain, dst = toChain.cctpDomain
     if (!usesForwarder || src < 0 || dst < 0 || src === dst) { setFwdFee(0); return }
     let alive = true
@@ -829,7 +838,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       } catch { if (alive) setFwdFee(0) }
     })()
     return () => { alive = false }
-  }, [fromChain.cctpDomain, toChain.cctpDomain, isCircleUser, isPasskeyUser])
+  }, [fromChain.cctpDomain, toChain.cctpDomain, isCircleUser, isPasskeyUser, wagmiAddress])
 
   const updateStep = (name: StepName, patch: Partial<StepState>) =>
     setSteps(prev => prev.map(s => s.name === name ? { ...s, ...patch } : s))
@@ -1177,7 +1186,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           // Circle's Forwarding Service submits the mint on the destination chain and takes its fee in USDC,
           // so the user never needs ETH (or any gas token) there — gas is effectively paid in USDC.
           to:   wagmiAddress && fromChain.chainId !== toChain.chainId
-            ? { chain: toChain.kitName as AppKitChain, recipientAddress: wagmiAddress, useForwarder: true }
+            ? { chain: toChain.kitName as AppKitChain, recipientAddress: depositToNan && nanAddress ? nanAddress : wagmiAddress, useForwarder: true }
             : { adapter, chain: toChain.kitName as AppKitChain },
           amount,
           config: { ...bridgeCustomFee(parseFloat(amount)) },
@@ -1206,7 +1215,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       if (topState === 'success' || allStepsDone) {
         setStatus('done')
         const mintHash = result.steps?.find(s => s.name === 'mint')?.txHash
-        addActivity({ type:'bridge', description:`Bridge to ${toChain.label}`, amount:gross, sign:'-', status:'confirmed', counterparty:toChain.label, txHash:mintHash })
+        addActivity({ type:'bridge', description: depositToNan ? `Deposit to your Nαn wallet from ${fromChain.label}` : `Bridge to ${toChain.label}`, amount:gross, sign:'-', status:'confirmed', counterparty:toChain.label, txHash:mintHash })
       } else if (topState === 'pending') {
         setStatus('done')
         addActivity({ type:'bridge', description:`Bridge to ${toChain.label}`, amount:gross, sign:'-', status:'confirmed', counterparty:toChain.label })
@@ -1371,6 +1380,19 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         </TradeField>
         </TradeCard>
       </div>
+
+      {/* A browser wallet paying into the person's own Nαn wallet: the choice is shown, with both addresses, before anything is sent */}
+      {canDepositToNan && nanAddress && wagmiAddress && (
+        <div role="radiogroup" aria-label="Where the USDC arrives on Arc" style={{ margin: '8px 0 0', display: 'flex', gap: 8 }}>
+          {([{ on: !depositToNan, label: 'Connected wallet', addr: wagmiAddress, pick: () => setToNan(false) }, { on: depositToNan, label: 'Your Nαn wallet', addr: nanAddress, pick: () => setToNan(true) }] as const).map(o => (
+            <button key={o.label} type="button" role="radio" aria-checked={o.on} onClick={o.pick} disabled={status === 'bridging'}
+              style={{ flex: 1, minWidth: 0, minHeight: 48, padding: '6px 10px', borderRadius: 14, border: `1.5px solid ${o.on ? c.blue : c.bdr}`, background: o.on ? c.blueDim : c.surf, color: c.text, fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700 }}>{o.label}</span>
+              <span style={{ display: 'block', fontSize: 12, color: c.t2, fontVariantNumeric: 'tabular-nums' }}>{shortAddr(o.addr)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Passkey wallets name the receiving address on the other chain */}
       {isPasskeyUser && (
