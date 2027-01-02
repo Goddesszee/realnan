@@ -20,7 +20,7 @@ const RED  = 'var(--nan-red)'
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize:11, fontWeight:600, color:T3, textTransform:'uppercase', letterSpacing:'0.07em', padding:'14px 2px 6px' }}>
+    <div style={{ fontSize:13, fontWeight:600, color:T2, padding:'12px 0 6px' }}>
       {children}
     </div>
   )
