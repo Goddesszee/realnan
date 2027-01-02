@@ -11,9 +11,10 @@ import { restoreSession } from '../lib/session-restore'
 import { getClientKey } from '../lib/circle-session'
 import { registerPasskeyRecovery } from './CirclePasskeyLogin'
 import { AddEmailSheet } from './AddEmailPrompt'
+import { ChevronRight, KeyRound, Link2, LogOut, UserPlus } from 'lucide-react'
+import { SettingText, settingRow } from './ui/SettingRow'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const SURF = 'var(--nan-surface)'
 const BDR = 'var(--nan-bdr)'
 const TEXT = 'var(--nan-text)'
 const T2 = 'var(--nan-text2)'
@@ -79,38 +80,35 @@ export function AccountSecurityCard() {
     setBusy(false)
   }
 
-  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 16px', borderBottom: `1px solid ${BDR}`, fontFamily: F }
   const link: React.CSSProperties = { background: 'none', border: 'none', color: BLUE, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, padding: 0 }
+  const pill: React.CSSProperties = { border: 'none', borderRadius: 18, background: '#2563EB', color: '#fff', fontFamily: F, fontSize: 12.5, fontWeight: 600, padding: '9px 10px', whiteSpace: 'nowrap', cursor: 'pointer' }
+  const tap: React.CSSProperties = { ...settingRow, cursor: busy ? 'not-allowed' : 'pointer' }
+  const end = <ChevronRight size={16} color="var(--nan-text2)" aria-hidden />
 
   return (
-    <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 20, overflow: 'hidden' }}>
-      <div style={row}>
-        <div>
-          <div style={{ fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{auth.email || 'No verified email yet'}</div>
-          <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>
-            {auth.legacy ? 'Add Google so your email is verified and tied to this account.' : 'Verified email tied to your account.'}
-          </div>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--nan-surface)', borderRadius: 18, padding: 12, fontFamily: F }}>
+        <span aria-hidden style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, background: '#2563EB', color: '#fff', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(auth.email?.[0] ?? 'N').toUpperCase()}</span>
+        <div style={{ flex: '1 1 0', minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, overflowWrap: 'anywhere' }}>{auth.email || 'No email yet'}</div>
+          <div style={{ fontSize: 12, color: T2 }}>{auth.legacy ? 'Email not verified' : 'Verified email'}</div>
         </div>
         {auth.legacy && (
-          <div style={{ display: 'flex', gap: 14 }}>
-            {!auth.email && <button style={link} onClick={() => setEmailOpen(true)}>Add email</button>}
-            <button style={link} onClick={() => setAdding(a => !a)}>{adding ? 'Close' : 'Add Google'}</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {!auth.email && <button style={pill} onClick={() => setEmailOpen(true)}>Add email</button>}
+            <button style={pill} onClick={() => setAdding(a => !a)}>{adding ? 'Close' : 'Add Google'}</button>
           </div>
         )}
       </div>
       {emailOpen && <AddEmailSheet onClose={() => setEmailOpen(false)} onDone={() => setNote('Email added. Thank you.')} />}
-      {adding && <div style={{ padding: 16, borderBottom: `1px solid ${BDR}` }}><GoogleAccountLogin onBack={() => setAdding(false)} onSignedIn={onGoogle} /></div>}
+      {adding && <div style={{ padding: '16px 0' }}><GoogleAccountLogin onBack={() => setAdding(false)} onSignedIn={onGoogle} /></div>}
       {auth.isPasskeyUser && !recovered && !phrase && (
-        <div style={row}>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>Back up your passkey wallet</div>
-            <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>Without a recovery phrase, a lost passkey means a lost wallet.</div>
-          </div>
-          <button style={link} onClick={() => void backUp()} disabled={busy}>{busy ? 'Setting up…' : 'Back up'}</button>
-        </div>
+        <button type="button" style={tap} onClick={() => void backUp()} disabled={busy}>
+          <SettingText icon={<KeyRound size={20} />} label={busy ? 'Setting up…' : 'Back up your passkey wallet'} sub="A lost passkey without it means a lost wallet" />{end}
+        </button>
       )}
       {phrase && (
-        <div style={{ padding: 16, borderBottom: `1px solid ${BDR}`, fontFamily: F }}>
+        <div style={{ padding: '14px 0', fontFamily: F }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
           <div style={{ fontSize: 15, lineHeight: 1.8, color: TEXT, background: 'var(--nan-surface2)', border: `1px solid ${BDR}`, borderRadius: 12, padding: 12, wordSpacing: 4 }}>{phrase}</div>
           <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down. It shows once. Never share it.</div>
@@ -118,20 +116,17 @@ export function AccountSecurityCard() {
         </div>
       )}
       {wagmiAddress && !linked && (
-        <div style={row}>
-          <div style={{ fontSize: 13, color: T2 }}>Use the connected wallet to sign in too</div>
-          <button style={link} onClick={() => void linkWallet()} disabled={busy}>Link wallet</button>
-        </div>
+        <button type="button" style={tap} onClick={() => void linkWallet()} disabled={busy}>
+          <SettingText icon={<Link2 size={20} />} label="Link connected wallet" sub="Use it to sign in too" />{end}
+        </button>
       )}
-      <div style={row}>
-        <div style={{ fontSize: 13, color: T2 }}>Make another passkey account, with its own Google email</div>
-        <button style={link} onClick={addAnother} disabled={busy}>Add account</button>
-      </div>
-      <div style={{ ...row, borderBottom: 'none' }}>
-        <div style={{ fontSize: 13, color: T2 }}>Ends every session, on every device</div>
-        <button style={{ ...link, color: 'var(--nan-red)' }} onClick={() => void signOutAll()} disabled={busy}>Sign out everywhere</button>
-      </div>
-      {note && <div role="status" style={{ padding: '10px 16px', fontSize: 12, color: T2, borderTop: `1px solid ${BDR}`, fontFamily: F }}>{note}</div>}
+      <button type="button" style={tap} onClick={addAnother} disabled={busy}>
+        <SettingText icon={<UserPlus size={20} />} label="Add another account" sub="New passkey account" />{end}
+      </button>
+      <button type="button" style={tap} onClick={() => void signOutAll()} disabled={busy}>
+        <SettingText icon={<LogOut size={20} />} label="Sign out everywhere" sub="All devices" danger />{end}
+      </button>
+      {note && <div role="status" style={{ padding: '10px 0', fontSize: 12, color: T2, fontFamily: F }}>{note}</div>}
     </div>
   )
 }
